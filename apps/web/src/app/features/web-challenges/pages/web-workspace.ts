@@ -20,10 +20,12 @@ import type {
 } from '@pracstack/api-contracts';
 import { WEB_VERDICT_LABELS } from '@pracstack/api-contracts';
 import {
+  parseRegions,
   WEB_FRAMEWORK_LABELS,
   type WebChallenge,
   type WebFramework,
   type WebImplementation,
+  type WebTask,
 } from '@pracstack/content-model';
 import { errorMessage } from '../../../shared/async/async-state';
 import { InstructionBlocks } from '../../../shared/content/instruction-blocks/instruction-blocks';
@@ -42,16 +44,27 @@ import {
   writeLocalDraft,
   writeLocalRequests,
 } from '../data-access/web-challenges.service';
+import { restoreDraft } from '../data-access/draft-migration';
 import { explainDiagnostic } from '../editor/hints';
 import { projectSymbols } from '../editor/project-symbols';
-import { FileTree } from '../ui/file-tree';
+import { FileTree, type TreeFilter } from '../ui/file-tree';
 import { HttpClient } from '../ui/http-client';
-import { ProjectEditor } from '../ui/project-editor';
+import { type EditorTarget, ProjectEditor } from '../ui/project-editor';
+import { ReferencePanel } from '../ui/reference-panel';
 import { RunResults } from '../ui/run-results';
+import { TaskPanel, type TaskStatus } from '../ui/task-panel';
 
 type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'saved-locally';
-type BottomTab = 'tests' | 'http' | 'output';
-type SideTab = 'files' | 'instructions';
+type BottomTab = 'tests' | 'http' | 'output' | 'reference';
+type SideTab = 'files' | 'tasks' | 'instructions';
+
+/** One editable region to complete (Next/Previous TODO goes through these in order). */
+interface TodoTarget {
+  readonly path: string;
+  readonly region: string;
+  readonly startLine: number;
+  readonly endLine: number;
+}
 
 interface Loaded {
   readonly challenge: WebChallenge;
@@ -84,6 +97,8 @@ interface Loaded {
     HttpClient,
     RunResults,
     ConfirmDialog,
+    TaskPanel,
+    ReferencePanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './web-workspace.html',
@@ -98,6 +113,12 @@ export class WebWorkspace {
   private readonly service = inject(WebChallengesService);
   private readonly router = inject(Router);
   private readonly resetDialog = viewChild<ConfirmDialog>('resetDialog');
+  private readonly editor = viewChild(ProjectEditor);
+  private readonly taskPanel = viewChild(TaskPanel);
+  private readonly shortcutsDialog = viewChild<{ nativeElement: HTMLDialogElement }>('shortcuts');
+  private readonly previousDraftDialog = viewChild<{ nativeElement: HTMLDialogElement }>(
+    'previousDraft',
+  );
 
   protected readonly labels = WEB_FRAMEWORK_LABELS;
 
@@ -112,7 +133,18 @@ export class WebWorkspace {
   protected readonly recovery = signal<{
     version: number;
     files: Readonly<Record<string, string>>;
+    reason: string;
   } | null>(null);
+  /** The draft was carried over from an older version of the assignment. */
+  protected readonly migrated = signal<{
+    from: number;
+    dropped: readonly { path: string; region: string }[];
+    files: Readonly<Record<string, string>>;
+  } | null>(null);
+  protected readonly treeFilter = signal<TreeFilter>('all');
+  protected readonly referenceFocus = signal<string | undefined>(undefined);
+  /** The latest result of every test seen this session: visible ids, and `hidden:<category>`. */
+  private readonly testOutcomes = signal<ReadonlyMap<string, boolean>>(new Map());
   protected readonly sideTab = signal<SideTab>('files');
   protected readonly bottomTab = signal<BottomTab>('tests');
   protected readonly run = signal<WebRun | undefined>(undefined);
@@ -136,16 +168,84 @@ export class WebWorkspace {
   > = {};
   private destroyed = false;
 
-  protected readonly sideTabs: readonly TabItem[] = [
+  protected readonly guide = computed(() => this.loaded()?.project.guide);
+
+  protected readonly sideTabs = computed<readonly TabItem[]>(() => [
+    ...(this.guide() ? [{ id: 'tasks', label: 'Tasks' }] : []),
     { id: 'files', label: 'Files' },
     { id: 'instructions', label: 'Instructions' },
-  ];
+  ]);
 
   protected readonly bottomTabs = computed<readonly TabItem[]>(() => [
     { id: 'tests', label: 'Tests' },
     { id: 'http', label: 'HTTP client' },
     { id: 'output', label: 'Output' },
+    ...(this.guide() ? [{ id: 'reference', label: 'Reference' }] : []),
   ]);
+
+  /** Every editable region to complete, in task order (the import sections are not TODOs). */
+  protected readonly todos = computed<readonly TodoTarget[]>(() => {
+    const loaded = this.loaded();
+    if (!loaded) return [];
+    const contents = this.contents();
+    const order = [
+      ...new Set([
+        ...(loaded.project.guide?.tasks ?? []).map((t) => t.file),
+        ...this.editableFiles(),
+      ]),
+    ];
+    const out: TodoTarget[] = [];
+    for (const path of order) {
+      const parsed = parseRegions(contents[path] ?? '');
+      if (!parsed.ok) continue;
+      for (const r of parsed.regions) {
+        if (r.id !== 'imports') {
+          out.push({ path, region: r.id, startLine: r.startLine, endLine: r.endLine });
+        }
+      }
+    }
+    return out;
+  });
+
+  protected readonly todoCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const t of this.todos()) counts.set(t.path, (counts.get(t.path) ?? 0) + 1);
+    return counts;
+  });
+
+  protected readonly errorFiles = computed(
+    () => new Set(this.diagnostics().flatMap((d) => (d.file ? [d.file] : []))),
+  );
+
+  /** A task is verified only when every test that checks it passed in the latest run with it. */
+  protected readonly taskStatus = computed<ReadonlyMap<string, TaskStatus>>(() => {
+    const outcomes = this.testOutcomes();
+    const status = new Map<string, TaskStatus>();
+    for (const task of this.guide()?.tasks ?? []) {
+      const known = task.verifiedBy.map((t) => outcomes.get(t));
+      status.set(
+        task.id,
+        known.some((k) => k === false)
+          ? 'failing'
+          : known.every((k) => k === true)
+            ? 'verified'
+            : 'not-run',
+      );
+    }
+    return status;
+  });
+
+  protected readonly referenceTitle = computed(() => {
+    const titles = new Map((this.guide()?.references ?? []).map((r) => [r.id, r.title]));
+    return (id: string) => titles.get(id) ?? id;
+  });
+
+  /** The timed session started on another version of the assignment (it was updated since). */
+  protected readonly timedVersionChanged = computed(() => {
+    const t = this.timedSession();
+    const v = this.loaded()?.challenge.version;
+    return t?.challengeVersion !== undefined && v !== undefined && t.challengeVersion !== v;
+  });
 
   protected readonly editableFiles = computed(() =>
     (this.loaded()?.project.files ?? []).filter((f) => f.editable).map((f) => f.path),
@@ -276,11 +376,27 @@ export class WebWorkspace {
       const candidates = [local, account].filter((d): d is NonNullable<typeof d> => !!d);
       const newest = candidates.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
       let contents: Record<string, string> = { ...starter };
-      if (newest && newest.challengeVersion === version) {
-        contents = { ...starter, ...pickEditable(newest.files, project) };
-      } else if (newest) {
-        // Written for another version of the challenge: never applied silently, never discarded silently.
-        this.recovery.set({ version: newest.challengeVersion, files: newest.files });
+      this.migrated.set(null);
+      if (newest) {
+        const editable = project.files.filter((f) => f.editable).map((f) => f.path);
+        const restored = restoreDraft(newest, starter, editable, version);
+        if (restored.kind === 'incompatible') {
+          // Never applied silently, never discarded silently: the learner can view and copy it.
+          this.recovery.set({
+            version: newest.challengeVersion,
+            files: pickEditable(newest.files, project),
+            reason: restored.reason,
+          });
+        } else {
+          contents = { ...starter, ...restored.files };
+          if (restored.kind === 'migrated') {
+            this.migrated.set({
+              from: restored.fromVersion,
+              dropped: restored.dropped,
+              files: pickEditable(newest.files, project),
+            });
+          }
+        }
       }
 
       if (timedId) {
@@ -301,7 +417,10 @@ export class WebWorkspace {
       this.savedRequests.set(readLocalRequests(id, fw));
       this.openTabs.set([project.entryFile]);
       this.active.set(project.entryFile);
-      this.saveStatus.set('saved');
+      this.sideTab.set(project.guide ? 'tasks' : 'files');
+      this.testOutcomes.set(new Map());
+      this.saveStatus.set(this.migrated() ? 'unsaved' : 'saved');
+      if (this.migrated()) setTimeout(() => this.flushLocal());
     } catch (err) {
       this.loadError.set(errorMessage(err));
     } finally {
@@ -335,6 +454,10 @@ export class WebWorkspace {
     return this.editableFiles().includes(path);
   }
 
+  protected accessOf(path: string): string | undefined {
+    return this.loaded()?.project.files.find((f) => f.path === path)?.access;
+  }
+
   protected onChange(change: { path: string; content: string }): void {
     if (!this.isEditable(change.path)) return;
     this.contents.update((c) => ({ ...c, [change.path]: change.content }));
@@ -343,6 +466,73 @@ export class WebWorkspace {
     this.saveTimer = setTimeout(() => this.flushLocal(), 600);
     clearTimeout(this.accountTimer);
     this.accountTimer = setTimeout(() => void this.saveToAccount(), 3000);
+  }
+
+  /* ---------- Tasks, TODO navigation and reference ---------- */
+
+  protected openTask(task: WebTask): void {
+    this.goTo({ path: task.file, region: task.region });
+  }
+
+  protected goTo(target: EditorTarget): void {
+    this.openFile(target.path);
+    // The editor shows the place as soon as the file is its visible model.
+    this.editor()?.reveal(target);
+  }
+
+  protected openReference(id: string): void {
+    this.bottomTab.set('reference');
+    this.referenceFocus.set(undefined);
+    queueMicrotask(() => this.referenceFocus.set(id));
+  }
+
+  /** The next (or previous) TODO region after the cursor, across files, wrapping around. */
+  protected nextTodo(direction: 1 | -1): void {
+    const todos = this.todos();
+    if (todos.length === 0) return;
+    const cursor = this.editor()?.cursor();
+    let index: number;
+    const here = cursor
+      ? todos.findIndex((t) => t.path === cursor.path && cursor.line <= t.endLine + 1)
+      : -1;
+    if (here < 0) index = direction === 1 ? 0 : todos.length - 1;
+    else {
+      const t = todos[here]!;
+      const inside = cursor && cursor.line >= t.startLine - 1 && cursor.line <= t.endLine + 1;
+      index = direction === 1 ? (inside ? here + 1 : here) : here - 1;
+    }
+    const target = todos[(index + todos.length) % todos.length]!;
+    this.goTo({ path: target.path, region: target.region });
+    const task = this.guide()?.tasks.find(
+      (x) => x.file === target.path && x.region === target.region,
+    );
+    if (task) this.taskPanel()?.expand(task.id);
+    this.announce(
+      `TODO ${((index + todos.length) % todos.length) + 1} of ${todos.length}: ${this.fileName(target.path)}, ${target.region}`,
+    );
+  }
+
+  protected openShortcuts(): void {
+    this.shortcutsDialog()?.nativeElement.showModal();
+  }
+
+  protected closeShortcuts(): void {
+    this.shortcutsDialog()?.nativeElement.close();
+  }
+
+  /** Remembers what the tests said, for the task checklist. */
+  private recordOutcomes(run: WebRun): void {
+    const result = run.result;
+    if (!result || run.mode === 'requests') return;
+    if (result.visible.length === 0 && result.hidden.length === 0) return;
+    const next = new Map(this.testOutcomes());
+    for (const v of result.visible) next.set(v.id, v.passed);
+    const byCategory = new Map<string, boolean>();
+    for (const h of result.hidden) {
+      byCategory.set(h.category, (byCategory.get(h.category) ?? true) && h.passed);
+    }
+    for (const [category, passed] of byCategory) next.set(`hidden:${category}`, passed);
+    this.testOutcomes.set(next);
   }
 
   protected openDiagnostic(d: WebDiagnostic): void {
@@ -385,15 +575,27 @@ export class WebWorkspace {
     }
   }
 
-  protected restoreRecovery(): void {
-    const r = this.recovery();
-    const loaded = this.loaded();
-    if (!r || !loaded) return;
-    this.contents.update((c) => ({ ...c, ...pickEditable(r.files, loaded.project) }));
-    this.recovery.set(null);
-    this.saveStatus.set('unsaved');
-    this.flushLocal();
-    void this.saveToAccount();
+  /** Shows the old draft's files (read-only) so their code can be copied. */
+  protected viewPreviousDraft(): void {
+    this.previousDraftDialog()?.nativeElement.showModal();
+  }
+
+  protected closePreviousDraft(): void {
+    this.previousDraftDialog()?.nativeElement.close();
+  }
+
+  protected previousDraftFiles(): readonly { path: string; content: string }[] {
+    const files = this.recovery()?.files ?? this.migrated()?.files ?? {};
+    return Object.entries(files).map(([path, content]) => ({ path, content }));
+  }
+
+  protected async copy(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.announce('Copied to the clipboard.');
+    } catch {
+      this.announce('Copying is not available here: select the text and copy it.');
+    }
   }
 
   protected discardRecovery(): void {
@@ -412,6 +614,7 @@ export class WebWorkspace {
     const loaded = this.loaded();
     if (!loaded) return;
     this.contents.set({ ...loaded.starter });
+    this.migrated.set(null);
     removeLocalDraft(this.id(), this.framework() as WebFramework);
     void this.service
       .deleteAccountDraft(this.id(), this.framework() as WebFramework)
@@ -489,6 +692,7 @@ export class WebWorkspace {
           return;
         }
         this.latest.set(kind);
+        this.recordOutcomes(res.run);
         const verdict = res.run.result?.verdict ?? 'infrastructure-error';
         const what =
           res.run.mode === 'submit'

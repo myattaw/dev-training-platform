@@ -3,6 +3,8 @@ import {
   OBSERVATION_WINDOW_LABELS,
   QUESTION_FORMATS,
 } from '@pracstack/content-model';
+import csharpApi from '../../apps/web/src/app/features/web-challenges/editor/catalog/csharp-api.json';
+import javaApi from '../../apps/web/src/app/features/web-challenges/editor/catalog/java-api.json';
 import type { FileSet } from './build';
 
 /**
@@ -32,7 +34,35 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'associatedtype',
   'Requirements',
   'notifications',
+  // A web-challenge file access value (schema, like the question formats above).
+  'configuration',
 ]);
+
+/**
+ * Names of public library APIs (the web IDE's generated Java and C# catalogs, which are
+ * themselves in the bundle): `ResponseEntity`, `ResponseEntity.created`,
+ * `@RestController`. Guided assignments name them in their reference
+ * signatures (served with the project, so counted as private) and Skill
+ * Mastery answers sometimes are one; the editor must know them all, so a
+ * bundle containing such a name reveals nothing. Prose, code and test values
+ * are never exempt.
+ */
+export const API_VOCABULARY: ReadonlySet<string> = (() => {
+  const names = new Set<string>();
+  interface Catalog {
+    types: { name: string; members: { name: string }[] }[];
+  }
+  const types = [javaApi, csharpApi].flatMap((c) => (c as unknown as Catalog).types);
+  for (const t of types) {
+    const simple = t.name.slice(t.name.lastIndexOf('.') + 1);
+    for (const n of new Set([t.name, simple])) {
+      names.add(n);
+      names.add(`@${n}`);
+      for (const m of t.members) names.add(`${n}.${m.name}`);
+    }
+  }
+  return names;
+})();
 
 /**
  * Finds private content inside a browser bundle.
@@ -56,7 +86,12 @@ export function sensitiveStrings(privateFiles: FileSet, publicFiles: FileSet): s
   const sensitive = new Set<string>();
   for (const value of privateFiles.values()) {
     collectStrings(value, (s) => {
-      if (s.length >= MIN_SENSITIVE_LENGTH && !publicValues.has(s) && !SCHEMA_VOCABULARY.has(s)) {
+      if (
+        s.length >= MIN_SENSITIVE_LENGTH &&
+        !publicValues.has(s) &&
+        !SCHEMA_VOCABULARY.has(s) &&
+        !API_VOCABULARY.has(s)
+      ) {
         sensitive.add(s);
       }
     });

@@ -283,3 +283,30 @@
     min-height: 320px;
   }
 }
+
+/* Tasks, TODO navigation, reference and dialogs. */
+.filter {
+  display: block;
+  padding: var(--space-1) var(--space-2) 0;
+}
+.todo-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding-right: var(--space-2);
+  font-size: var(--font-size-xs, 12px);
+}
+.todo-nav .flip {
+  transform: rotate(180deg);
+}
+.file-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px var(--space-3);
+  border-bottom: 1px solid var(--color-border-divider);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-xs, 12px);
+}

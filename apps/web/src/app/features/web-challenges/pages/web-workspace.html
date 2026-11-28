@@ -60,6 +60,15 @@
             </button>
           }
         }
+        <button
+          type="button"
+          class="btn btn--sm"
+          (click)="openShortcuts()"
+          aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts (Ctrl+Shift+/)"
+        >
+          Shortcuts
+        </button>
         <button type="button" class="btn btn--sm" (click)="askReset()" [disabled]="timedOver()">
           <app-icon name="reset" /> Reset
         </button>
@@ -100,18 +109,42 @@
       <app-alert
         type="warning"
         class="banner"
-        heading="A saved draft was written for an earlier version of this challenge"
+        heading="This assignment was updated since you saved your draft"
       >
-        The starter project changed since you saved it (version {{ r.version }}). Restore your draft
-        into the current project, or discard it.
+        Your draft (version {{ r.version }}) cannot be carried into the new starter project
+        automatically: {{ r.reason }} The project shows the new starter code. View your old code to
+        copy what you need into the editable regions, or discard the old draft.
         <span alertAction class="recovery-actions">
-          <button type="button" class="btn btn--sm" (click)="restoreRecovery()">
-            Restore my draft
+          <button type="button" class="btn btn--sm" (click)="viewPreviousDraft()">
+            View my old draft
           </button>
           <button type="button" class="btn btn--sm btn--link" (click)="discardRecovery()">
             Discard
           </button>
         </span>
+      </app-alert>
+    }
+    @if (migrated(); as m) {
+      <app-alert type="info" class="banner" heading="This assignment was updated">
+        Your work from version {{ m.from }} was carried into the editable regions of the new
+        version.
+        @if (m.dropped.length > 0) {
+          Some old regions no longer exist ({{ m.dropped.length }}): view your old draft to copy
+          that code.
+        }
+        @if (m.dropped.length > 0) {
+          <span alertAction class="recovery-actions">
+            <button type="button" class="btn btn--sm" (click)="viewPreviousDraft()">
+              View my old draft
+            </button>
+          </span>
+        }
+      </app-alert>
+    }
+    @if (timedVersionChanged()) {
+      <app-alert type="info" class="banner">
+        This assignment was updated after your timed session started. Your deadline is unchanged;
+        runs and submissions use the current version.
       </app-alert>
     }
     @if (timedSession(); as t) {
@@ -148,26 +181,58 @@
           <app-tabs
             idPrefix="side"
             label="Sidebar"
-            [tabs]="sideTabs"
+            [tabs]="sideTabs()"
             [selected]="sideTab()"
             (selectedChange)="sideTab.set($any($event))"
             class="pane-tabs"
           />
-          @if (sideTab() === 'files') {
+          @if (sideTab() === 'tasks' && l.project.guide; as g) {
+            <div
+              role="tabpanel"
+              id="side-panel-tasks"
+              aria-labelledby="side-tab-tasks"
+              class="side-panel"
+            >
+              <app-task-panel
+                [tasks]="g.tasks"
+                [status]="taskStatus()"
+                [timed]="!!timedSession()"
+                [referenceTitle]="referenceTitle()"
+                (openTask)="openTask($event)"
+                (openReference)="openReference($event)"
+              />
+            </div>
+          } @else if (sideTab() === 'files') {
             <div
               role="tabpanel"
               id="side-panel-files"
               aria-labelledby="side-tab-files"
               class="side-panel"
             >
+              <label class="filter">
+                <span class="sr-only">Show</span>
+                <select
+                  class="select select--sm"
+                  [value]="treeFilter()"
+                  (change)="treeFilter.set($any($event.target).value)"
+                >
+                  <option value="all">All files</option>
+                  <option value="assignment">Assignment files</option>
+                  <option value="todo">Files with TODOs</option>
+                </select>
+              </label>
               <app-file-tree
                 [files]="l.project.files"
                 [active]="active()"
                 [modified]="modified()"
+                [todos]="todoCounts()"
+                [errors]="errorFiles()"
+                [filter]="treeFilter()"
                 (open)="openFile($event)"
               />
               <p class="legend text-secondary">
-                <app-icon name="lock" /> read-only template · ● edited · {{ l.project.runtime }}
+                TODO n: regions to complete · <app-icon name="lock" /> provided, read-only · ●
+                edited · {{ l.project.runtime }}
               </p>
             </div>
           } @else {
@@ -234,7 +299,40 @@
                   </div>
                 }
                 <span class="tab-path text-secondary">{{ active() }}</span>
+                @if (todos().length > 0) {
+                  <span class="todo-nav">
+                    <button
+                      type="button"
+                      class="btn btn--icon btn--sm"
+                      (click)="nextTodo(-1)"
+                      aria-label="Previous TODO (Alt+[)"
+                      title="Previous TODO (Alt+[)"
+                    >
+                      <app-icon name="chevron-right" class="flip" />
+                    </button>
+                    <span class="text-secondary">TODO</span>
+                    <button
+                      type="button"
+                      class="btn btn--icon btn--sm"
+                      (click)="nextTodo(1)"
+                      aria-label="Next TODO (Alt+])"
+                      title="Next TODO (Alt+])"
+                    >
+                      <app-icon name="chevron-right" />
+                    </button>
+                  </span>
+                }
               </div>
+              @if (!isEditable(active())) {
+                <p class="file-note text-secondary">
+                  <app-icon name="lock" />
+                  {{
+                    accessOf(active()) === 'configuration'
+                      ? 'Project configuration provided by PracStack: read-only in this assignment.'
+                      : 'This file is provided by PracStack and is read-only. You can inspect it to understand the project.'
+                  }}
+                </p>
+              }
               <app-project-editor
                 class="editor"
                 [namespace]="namespace()"
@@ -246,6 +344,10 @@
                 [revealLine]="revealLine()"
                 (changed)="onChange($event)"
                 (runRequested)="runTests('visible')"
+                (submitRequested)="runTests('submit')"
+                (todoRequested)="nextTodo($event)"
+                (navigate)="goTo($event)"
+                (shortcutsRequested)="openShortcuts()"
               />
             </section>
 
@@ -301,6 +403,20 @@
                     (openDiagnostic)="openDiagnostic($event)"
                   />
                 </div>
+              } @else if (bottomTab() === 'reference' && l.project.guide; as g) {
+                <div
+                  role="tabpanel"
+                  id="bottom-panel-reference"
+                  aria-labelledby="bottom-tab-reference"
+                  class="bottom-panel"
+                >
+                  <app-reference-panel
+                    [topics]="g.references"
+                    [files]="l.project.files"
+                    [focusTopic]="referenceFocus()"
+                    (openFile)="openFile($event)"
+                  />
+                </div>
               } @else {
                 <div
                   role="tabpanel"
@@ -324,6 +440,88 @@
       </app-split-pane>
     </div>
   </div>
+
+  <dialog #shortcuts class="ws-dialog" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <table class="shortcuts">
+      <tbody>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td>
+          <td>Show suggestions</td>
+        </tr>
+        <tr>
+          <td><kbd>Enter</kbd> / <kbd>Tab</kbd></td>
+          <td>Accept a suggestion (adds its import)</td>
+        </tr>
+        <tr>
+          <td><kbd>Esc</kbd></td>
+          <td>Dismiss suggestions</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd></td>
+          <td>Parameter hints</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>.</kbd></td>
+          <td>Quick fix (add an import, fix a name)</td>
+        </tr>
+        <tr>
+          <td><kbd>F12</kbd></td>
+          <td>Go to definition (project code)</td>
+        </tr>
+        <tr>
+          <td><kbd>Alt</kbd>+<kbd>]</kbd> / <kbd>Alt</kbd>+<kbd>[</kbd></td>
+          <td>Next / previous TODO region</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></td>
+          <td>Find / replace in the file</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td>
+          <td>Undo / redo</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td>
+          <td>Run tests</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td>
+          <td>Submit</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd></td>
+          <td>This list</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="text-secondary">
+      Shortcuts work while the editor has focus. Edits are only accepted inside the highlighted
+      editable regions. There is no code formatter for Java, C# or Python in the browser.
+    </p>
+    <div class="ws-dialog-actions">
+      <button type="button" class="btn" (click)="closeShortcuts()">Close</button>
+    </div>
+  </dialog>
+
+  <dialog #previousDraft class="ws-dialog ws-dialog--wide" aria-labelledby="previous-draft-title">
+    <h2 id="previous-draft-title">Your old draft (read-only)</h2>
+    <p class="text-secondary">
+      Copy the code you need into the editable regions of the current project.
+    </p>
+    @for (f of previousDraftFiles(); track f.path) {
+      <section class="old-file">
+        <header>
+          <strong>{{ f.path }}</strong>
+          <button type="button" class="btn btn--sm" (click)="copy(f.content)">Copy</button>
+        </header>
+        <pre>{{ f.content }}</pre>
+      </section>
+    }
+    <div class="ws-dialog-actions">
+      <button type="button" class="btn" (click)="closePreviousDraft()">Close</button>
+    </div>
+  </dialog>
 
   <app-confirm-dialog
     #resetDialog

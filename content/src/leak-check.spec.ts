@@ -22,6 +22,14 @@ describe('leak check', { timeout: 120_000 }, () => {
     expect(sensitive.length).toBeGreaterThan(50);
   });
 
+  it('exempts only public API names, never web-challenge test values', () => {
+    // Named in guided-assignment references and known to the editor's public catalog.
+    expect(sensitive).not.toContain('HttpStatus.CONFLICT');
+    expect(sensitive).not.toContain('@RestController');
+    // Hidden-test inputs stay private.
+    expect(sensitive).toContain('katherine.johnson@example.com');
+  });
+
   it('does not treat schema vocabulary such as question format names as content', () => {
     expect(sensitive).not.toContain('multiple-choice');
     expect(sensitive).not.toContain('fill-in-blank');

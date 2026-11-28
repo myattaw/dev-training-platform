@@ -5,6 +5,13 @@ import { gunzipSync } from 'node:zlib';
 import { Language, Parser } from 'web-tree-sitter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { explainDiagnostic } from '../../../apps/web/src/app/features/web-challenges/editor/hints';
+import javaApi from '../../../apps/web/src/app/features/web-challenges/editor/catalog/java-api.json';
+import {
+  type ApiCatalog,
+  ApiLibrary,
+  setJavaLibraryForTests,
+} from '../../../apps/web/src/app/features/web-challenges/editor/library';
+import { findJavaMemberProblems } from '../../../apps/web/src/app/features/web-challenges/editor/members';
 import { findJavaNameProblems } from '../../../apps/web/src/app/features/web-challenges/editor/names';
 import { projectSymbols } from '../../../apps/web/src/app/features/web-challenges/editor/project-symbols';
 
@@ -80,6 +87,25 @@ describe('web-challenge editor checks on correct projects', () => {
       }
     }
     expect(found).toEqual([]);
+  });
+
+  it('finds no unknown members of project or library types in any Spring Boot project', () => {
+    // The generated catalog (JDK and Spring types) loaded, as in the browser.
+    setJavaLibraryForTests(new ApiLibrary(javaApi as unknown as ApiCatalog, 'java'));
+    try {
+      const found: string[] = [];
+      for (const { name, files } of projects('spring-boot')) {
+        for (const path of Object.keys(files)) {
+          if (!path.endsWith('.java')) continue;
+          for (const p of findJavaMemberProblems(files, path)) {
+            found.push(`${name}/${path}:${p.line}: ${p.message}`);
+          }
+        }
+      }
+      expect(found).toEqual([]);
+    } finally {
+      setJavaLibraryForTests(undefined);
+    }
   });
 
   it('finds no syntax errors in any Java or C# file', () => {

@@ -12,88 +12,132 @@ const skip = process.env['PRACSTACK_SKIP_DOCKER_TESTS'] === '1';
 const root = 'content/src/web-challenges/employee-rest-api';
 const reference = (path: string): string => readFileSync(`${root}/${path}`, 'utf8');
 
-/** Replaces the active Monaco model's content (pasting avoids auto-closing brackets). */
-async function setEditor(page: Page, text: string): Promise<void> {
-  const editor = page.locator('app-project-editor .monaco-editor').first();
-  await editor.click();
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.evaluate((t) => navigator.clipboard.writeText(t), text);
-  await page.keyboard.press('ControlOrMeta+V');
-}
-
 async function openFile(page: Page, name: string): Promise<void> {
   await page.getByRole('treeitem', { name: new RegExp(`^${name.replace('.', '\\.')}`) }).click();
   await expect(page.locator('.tab.active')).toContainText(name);
 }
 
+/** The contents of each editable region of a file, by region id. */
+function regionsOf(text: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const re =
+    /^[ \t]*(?:\/\/|#) BEGIN EDITABLE: ([a-z0-9-]+)\n([\s\S]*?)\n[ \t]*(?:\/\/|#) END EDITABLE: \1$/gm;
+  for (const m of text.replace(/\r\n/g, '\n').matchAll(re)) out.set(m[1]!, m[2]!);
+  return out;
+}
+
+/** Opens a task (its file and region) from the Tasks tab and replaces the region's code. */
+async function replaceRegion(page: Page, task: RegExp, code: string): Promise<void> {
+  await page.getByRole('tab', { name: 'Tasks' }).click();
+  await page.locator('app-task-panel').getByRole('button', { name: task }).first().click();
+  // Ctrl+A in a file with editable regions selects the region at the cursor.
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.evaluate((t) => navigator.clipboard.writeText(t), code);
+  await page.keyboard.press('ControlOrMeta+V');
+}
+
+const lines = (page: Page) => page.locator('app-project-editor .monaco-editor .view-lines');
+const suggestions = (page: Page) => page.locator('.monaco-editor .suggest-widget .monaco-list-row');
+
 /*
- * Editor help in the browser (no runner needed): an unknown or unimported
- * class name is marked while typing, a quick fix corrects it and adds the
- * import, and a suggestion adds its import when picked.
+ * The IDE problems found in a real attempt at Build an Employee REST API (no
+ * runner needed): Spring annotations and the ResponseEntity builder had no
+ * suggestions, imports had to be found by hand, and nothing stopped edits to
+ * provided code.
  */
-test.describe('web challenge editor help', () => {
-  test('marks the ResponseBody typo, fixes it, and imports on completion', async ({ page }) => {
+test.describe('web challenge editor (Spring Boot)', () => {
+  test('@PostMap suggests @PostMapping and adds its import inside the editable region', async ({
+    page,
+  }) => {
     await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
     await expect(page.locator('.tab.active')).toContainText('EmployeeController.java');
-    await setEditor(
-      page,
-      [
-        'package com.pracstack.employees.web;',
-        '',
-        'import com.pracstack.employees.model.Employee;',
-        'import com.pracstack.employees.service.EmployeeService;',
-        'import org.springframework.web.bind.annotation.RestController;',
-        '',
-        '@RestController',
-        'public class EmployeeController {',
-        '    private final EmployeeService employees;',
-        '',
-        '    public EmployeeController(EmployeeService employees) {',
-        '        this.employees = employees;',
-        '    }',
-        '',
-        '    public Object first() {',
-        '        return ResponseBody.ok(employees);',
-        '    }',
-        '}',
-        '',
-      ].join('\n'),
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(page.locator('app-task-panel')).toContainText('Answer POST /api/employees');
+    const protectedBefore = await lines(page).innerText();
+
+    await replaceRegion(page, /Answer POST/, '    ');
+    await page.keyboard.press('End');
+    await page.keyboard.type('@PostMap');
+    const postMapping = suggestions(page).filter({ hasText: 'PostMapping' });
+    await expect(postMapping.first()).toBeVisible();
+    await expect(postMapping.first()).toContainText('org.springframework.web.bind.annotation');
+    await page.keyboard.press('Enter');
+    await expect(lines(page)).toContainText('@PostMapping');
+    await expect(lines(page)).toContainText(
+      'import org.springframework.web.bind.annotation.PostMapping;',
     );
-    const lines = page.locator('app-project-editor .monaco-editor .view-lines');
 
-    // Marked while typing, before any run.
-    await expect(page.locator('app-project-editor .squiggly-warning')).toBeVisible({
-      timeout: 10_000,
-    });
+    // Typing continues normally after accepting.
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('public Object made() {');
+    await expect(lines(page)).toContainText('public Object made() {');
 
-    // Quick fix (Ctrl+.): "Change to ResponseEntity", which also adds the import.
-    await page.locator('.monaco-editor .view-line', { hasText: 'ResponseBody.ok' }).click();
-    await page.keyboard.press('End');
-    for (let i = 0; i < 'ResponseBody.ok(employees);'.length - 3; i++) {
-      await page.keyboard.press('ArrowLeft');
+    // The provided code outside the regions is unchanged.
+    const after = await lines(page).innerText();
+    for (const line of [
+      '@RestController',
+      '@RequestMapping("/api/employees")',
+      'public List<Employee> getAll() {',
+    ]) {
+      expect(protectedBefore).toContain(line);
+      expect(after).toContain(line);
     }
-    await page.keyboard.press('ControlOrMeta+.');
-    const fix = page.locator('.action-widget', { hasText: 'Change to ResponseEntity' });
-    await expect(fix).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(lines).toContainText('return ResponseEntity.ok(employees);');
-    await expect(lines).toContainText('import org.springframework.http.ResponseEntity;');
-    await expect(page.locator('app-project-editor .squiggly-warning')).toHaveCount(0, {
-      timeout: 10_000,
-    });
+  });
 
-    // A suggestion adds its import: "HttpSta" → HttpStatus.
-    await page.locator('.monaco-editor .view-line', { hasText: 'return ResponseEntity' }).click();
+  test('methods of the ResponseEntity builder are suggested after created(…)', async ({ page }) => {
+    await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
+    await replaceRegion(
+      page,
+      /Answer POST/,
+      '    Object made() {\n        return ResponseEntity.created(URI.create("/api/employees/1"))',
+    );
+    await page.keyboard.type('.');
+    const rows = suggestions(page);
+    await expect(rows.filter({ hasText: /^body/ }).first()).toBeVisible();
+    await expect(rows.filter({ hasText: /^build/ }).first()).toBeVisible();
+    await expect(rows.filter({ hasText: /^header/ }).first()).toBeVisible();
+    // Static factories of ResponseEntity are not members of the builder.
+    await expect(rows.filter({ hasText: /^created/ })).toHaveCount(0);
+    await page.keyboard.type('bo');
+    await page.keyboard.press('Enter');
+    await expect(lines(page)).toContainText('.body(');
+    // Parameter hints with the real parameter name.
+    await expect(page.locator('.parameter-hints-widget')).toContainText('body');
+  });
+
+  test('provided code cannot be edited, and says why', async ({ page }) => {
+    await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
+    await expect(page.locator('.tab.active')).toContainText('EmployeeController.java');
+    await page
+      .locator('.monaco-editor .view-line', { hasText: 'public class EmployeeController' })
+      .click();
     await page.keyboard.press('End');
-    await page.keyboard.press('Enter');
-    await page.keyboard.type('Object status = HttpSta');
-    const suggestion = page.locator('.monaco-editor .suggest-widget .monaco-list-row', {
-      hasText: 'HttpStatus',
-    });
-    await expect(suggestion.first()).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(lines).toContainText('import org.springframework.http.HttpStatus;');
-    await expect(lines).toContainText('Object status = HttpStatus');
+    await page.keyboard.type('x');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await expect(page.locator('.monaco-editor-overlaymessage')).toContainText('read-only');
+    await expect(lines(page)).toContainText('public class EmployeeController {');
+    // A read-only file says what it is.
+    await page.getByRole('tab', { name: 'Files' }).click();
+    await openFile(page, 'EmployeeRepository.java');
+    await expect(page.locator('.file-note')).toContainText(
+      'provided by PracStack and is read-only',
+    );
+  });
+
+  test('the reference panel explains ResponseEntity.created without the solution', async ({
+    page,
+  }) => {
+    await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
+    await page.getByRole('tab', { name: 'Reference' }).click();
+    const panel = page.locator('app-reference-panel');
+    await panel.getByRole('searchbox').fill('created');
+    await expect(panel).toContainText('ResponseEntity.created(URI): 201 with Location');
+    await expect(panel).toContainText('/api/books/');
+    await expect(panel).not.toContainText('/api/employees/');
+    // Provided project code is listed from the project.
+    await panel.getByRole('searchbox').fill('findByEmail');
+    await expect(panel).toContainText('EmployeeRepository');
   });
 });
 
@@ -124,17 +168,20 @@ test.describe('web development challenges', () => {
     await expect(page.getByLabel('Framework')).toHaveValue('django');
 
     // A syntax error is reported with its file and line.
-    await setEditor(page, 'def broken(:\n');
+    await replaceRegion(page, /Answer POST/, '        def broken(:');
     await page.getByRole('button', { name: 'Run tests' }).click();
     await expect(page.getByText('Visible tests: Compilation error', { exact: true })).toBeVisible({
       timeout: 90_000,
     });
-    await expect(page.getByRole('button', { name: /employees\/views\.py:1/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /employees\/views\.py:\d+/ })).toBeVisible();
 
-    // The reference solution, in two files.
-    await setEditor(page, reference('django/reference/employees/views.py'));
-    await openFile(page, 'serializers.py');
-    await setEditor(page, reference('django/reference/employees/serializers.py'));
+    // The reference solution, region by region (as a learner can edit it).
+    const views = regionsOf(reference('django/reference/employees/views.py'));
+    const serializers = regionsOf(reference('django/reference/employees/serializers.py'));
+    await replaceRegion(page, /Answer POST/, views.get('create') ?? '');
+    await replaceRegion(page, /Read one employee/, views.get('get-by-id') ?? '');
+    await replaceRegion(page, /Validate the email/, serializers.get('field-validation') ?? '');
+    await page.getByRole('tab', { name: 'Tasks' }).click();
 
     // The HTTP client: two requests, sent in order to one fresh application.
     await page.getByRole('button', { name: 'HTTP client' }).click();
@@ -165,6 +212,9 @@ test.describe('web development challenges', () => {
       timeout: 120_000,
     });
     await expect(page.getByText('Solved. Your progress is saved.')).toBeVisible();
+    // Every task is verified by the tests of the accepted submission.
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(page.locator('app-task-panel')).toContainText('3 of 3 tasks verified by tests');
 
     await page.goto('/web-challenges/employee-rest-api');
     await expect(
@@ -175,7 +225,7 @@ test.describe('web development challenges', () => {
   test('drafts survive a reload and stay separate per framework', async ({ page }) => {
     await page.goto('/web-challenges/employee-rest-api/aspnetcore/workspace');
     await expect(page.locator('.tab.active')).toContainText('EmployeesController.cs');
-    await setEditor(page, '// my ASP.NET Core draft\n');
+    await replaceRegion(page, /Read one employee/, '    // my ASP.NET Core draft');
     await expect(page.getByText(/Saved in this browser|All changes saved/)).toBeVisible({
       timeout: 10_000,
     });
@@ -188,7 +238,8 @@ test.describe('web development challenges', () => {
     await page.getByLabel('Framework').selectOption('aspnetcore');
     await expect(page.locator('app-project-editor')).toContainText('my ASP.NET Core draft');
     // Read-only template files are marked and cannot be edited.
-    await expect(page.getByRole('treeitem', { name: /Program\.cs.*read-only/ })).toBeVisible();
+    await page.getByRole('tab', { name: 'Files' }).click();
+    await expect(page.getByRole('treeitem', { name: /Program\.cs.*configuration/ })).toBeVisible();
   });
 
   test('timed mode: the server deadline survives a reload', async ({ page }) => {

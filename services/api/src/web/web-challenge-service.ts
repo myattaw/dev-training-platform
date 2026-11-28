@@ -345,6 +345,7 @@ export class WebChallengeService {
       deadline: new Date(now.getTime() + request.durationMinutes * 60_000).toISOString(),
       status: 'active',
       submissions: 0,
+      challengeVersion: content.challenge.version,
       revision: 1,
     };
     await this.deps.store.createWebTimedSession(record);
@@ -454,6 +455,7 @@ function publicTimed(r: WebTimedSessionRecord): WebTimedSession {
     submissions: r.submissions,
     ...(r.finishedAt ? { finishedAt: r.finishedAt } : {}),
     ...(r.best ? { best: r.best } : {}),
+    ...(r.challengeVersion !== undefined ? { challengeVersion: r.challengeVersion } : {}),
   };
 }
 

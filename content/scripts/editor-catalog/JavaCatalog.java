@@ -79,7 +79,9 @@ public class JavaCatalog {
                 out.append("{\"name\":").append(str(((Enum<?>) constant).name())).append(",\"kind\":\"constant\",\"static\":true,\"returns\":").append(str(simple(c))).append('}');
             }
         }
-        for (Field f : c.getDeclaredFields()) {
+        Field[] fields = c.getDeclaredFields();
+        Arrays.sort(fields, Comparator.comparing(Field::getName));
+        for (Field f : fields) {
             int m = f.getModifiers();
             if (!Modifier.isPublic(m) || f.isEnumConstant() || f.isSynthetic() || f.isAnnotationPresent(Deprecated.class)) continue;
             if (!first) out.append(',');
@@ -88,7 +90,9 @@ public class JavaCatalog {
             out.append(",\"static\":").append(Modifier.isStatic(m)).append(",\"returns\":").append(str(render(f.getGenericType()))).append('}');
         }
         if (!c.isInterface() && !Modifier.isAbstract(c.getModifiers())) {
-            for (Constructor<?> k : c.getDeclaredConstructors()) {
+            Constructor<?>[] constructors = c.getDeclaredConstructors();
+            Arrays.sort(constructors, Comparator.comparing(Constructor::toGenericString));
+            for (Constructor<?> k : constructors) {
                 if (!Modifier.isPublic(k.getModifiers()) || k.isSynthetic() || k.isAnnotationPresent(Deprecated.class)) continue;
                 if (!first) out.append(',');
                 first = false;
@@ -98,7 +102,7 @@ public class JavaCatalog {
             }
         }
         Method[] methods = c.getDeclaredMethods();
-        Arrays.sort(methods, Comparator.comparing(Method::getName).thenComparing(x -> x.getParameterCount()));
+        Arrays.sort(methods, Comparator.comparing(Method::getName).thenComparing(x -> x.getParameterCount()).thenComparing(Method::toGenericString));
         for (Method x : methods) {
             int m = x.getModifiers();
             if (!Modifier.isPublic(m) || x.isSynthetic() || x.isBridge() || x.isAnnotationPresent(Deprecated.class)) continue;

@@ -49,12 +49,12 @@ const content = createContentSource(
 
 const reference = (framework: string): Record<string, string> =>
   employee.implementations.find((i) => i.framework === framework)?.reference ?? {};
-const starter = (framework: string, path: string): string =>
+const starterFile = (framework: string, path: string): string =>
   employee.implementations.find((i) => i.framework === framework)?.starter[path] ?? '';
 const VERSION = employee.challenge.version;
 /** The starter file with one editable region's content replaced (what the editor allows). */
 const withRegion = (framework: string, path: string, id: string, code: string): string =>
-  fillRegions(starter(framework, path), new Map([[id, code]]));
+  fillRegions(starterFile(framework, path), new Map([[id, code]]));
 
 const body = <T>(res: { status: number; body: unknown }, status = 200): T => {
   expect(res.status, JSON.stringify(res.body)).toBe(status);
@@ -191,7 +191,7 @@ describe('web challenges API (no execution)', () => {
       [
         'a protected import',
         {
-          [service]: starter('spring-boot', service).replace(
+          [service]: starterFile('spring-boot', service).replace(
             'package com.pracstack.employees.service;',
             'package com.pracstack.employees.service;\nimport java.io.File;',
           ),
@@ -448,7 +448,7 @@ describe.skipIf(skip)('web challenges API (real framework runners)', { timeout: 
     );
     const failed = await waitForRun(t, broken.run.id);
     expect(failed.result?.verdict).toBe('compilation-error');
-    const parsed = parseRegions(starter('django', 'employees/views.py'));
+    const parsed = parseRegions(starterFile('django', 'employees/views.py'));
     const line = parsed.ok ? parsed.regions.find((r) => r.id === 'create')?.startLine : undefined;
     expect(failed.result?.diagnostics[0]).toMatchObject({ file: 'employees/views.py', line });
     const starter = body<WebRunResponse>(
