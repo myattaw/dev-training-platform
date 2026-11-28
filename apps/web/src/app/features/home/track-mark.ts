@@ -47,7 +47,13 @@ export function trackAccent(id: string): string {
   },
   template: `
     @if (logo(); as l) {
-      <svg viewBox="0 0 24 24" focusable="false" [attr.fill]="l.color ?? 'currentColor'">
+      <svg
+        [attr.viewBox]="l.viewBox ?? '0 0 24 24'"
+        [style.width.%]="l.size ?? null"
+        [style.height.%]="l.size ?? null"
+        focusable="false"
+        [attr.fill]="l.color ?? 'currentColor'"
+      >
         <path [attr.d]="l.path" />
       </svg>
     } @else {
