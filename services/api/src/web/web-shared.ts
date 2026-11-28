@@ -16,6 +16,7 @@ import type {
 import {
   assembleProject,
   type BatchRun,
+  enforceRegions,
   type ProbeResponse,
   validateSubmittedFiles,
   type WebProject,
@@ -53,11 +54,14 @@ export function prepareProject(
   const validation = validateSubmittedFiles(submitted, editable);
   if (!validation.ok) throw badRequest(validation.message);
   const starterFiles = Object.fromEntries(starter.files.map((f) => [f.path, f.content]));
+  // Protected code (outside editable regions) is rebuilt from the trusted template.
+  const enforced = enforceRegions(validation.files, starterFiles, { balanced: true });
+  if (!enforced.ok) throw badRequest(enforced.message);
   return {
-    files: validation.files,
+    files: enforced.files,
     project: {
       framework: framework as WebRunnerFramework,
-      files: assembleProject(starterFiles, validation.files),
+      files: assembleProject(starterFiles, enforced.files),
       ...(grading.spring ? { spring: grading.spring } : {}),
     },
   };

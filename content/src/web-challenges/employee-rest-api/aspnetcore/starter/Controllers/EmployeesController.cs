@@ -1,6 +1,8 @@
+// BEGIN EDITABLE: imports
 using EmployeeApi.Models;
 using EmployeeApi.Services;
 using Microsoft.AspNetCore.Mvc;
+// END EDITABLE: imports
 
 namespace EmployeeApi.Controllers;
 
@@ -8,13 +10,18 @@ namespace EmployeeApi.Controllers;
 [Route("api/employees")]
 public class EmployeesController(EmployeeService employees) : ControllerBase
 {
-    // GET /api/employees
+    /// <summary>GET /api/employees (provided): every employee, ordered by id.</summary>
     [HttpGet]
     public IReadOnlyList<Employee> GetAll() => employees.All();
 
-    // TODO: GET /api/employees/{id}: 200 with the employee, or 404.
+    // BEGIN EDITABLE: get-by-id
+    // TODO (task "Read one employee"): GET /api/employees/{id}
+    // 200 with the employee, or 404 Not Found when there is none.
+    // END EDITABLE: get-by-id
 
-    // TODO: POST /api/employees: 201 with a Location header and the new employee,
-    // 400 with { "errors": { field: [messages] } } for invalid input,
-    // 409 when the email address is already in use.
+    // BEGIN EDITABLE: create
+    // TODO (task "Answer POST /api/employees"): call employees.Create(request) and turn
+    // its result into a response: Created -> 201 with a Location header and the employee,
+    // Invalid -> 400 with { "errors": ... }, Duplicate -> 409.
+    // END EDITABLE: create
 }
