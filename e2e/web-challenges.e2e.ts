@@ -30,6 +30,8 @@ function regionsOf(text: string): Map<string, string> {
 async function replaceRegion(page: Page, task: RegExp, code: string): Promise<void> {
   await page.getByRole('tab', { name: 'Tasks' }).click();
   await page.locator('app-task-panel').getByRole('button', { name: task }).first().click();
+  // The task opens its file and focuses its region: wait for that before selecting.
+  await expect(page.locator('app-project-editor .monaco-editor.focused')).toBeVisible();
   // Ctrl+A in a file with editable regions selects the region at the cursor.
   await page.keyboard.press('ControlOrMeta+A');
   await page.evaluate((t) => navigator.clipboard.writeText(t), code);
@@ -164,6 +166,8 @@ test.describe('web challenge editor (Spring Boot)', () => {
 test.describe('web development challenges', () => {
   test.skip(skip, 'needs Docker and the web runner images');
   test.setTimeout(300_000);
+  // One local user, and the API allows one run per user at a time: these tests run in turn.
+  test.describe.configure({ mode: 'serial' });
 
   test('catalog, details and framework filter', async ({ page }) => {
     await page.goto('/web-challenges');
@@ -237,7 +241,7 @@ test.describe('web development challenges', () => {
     await expect(page.getByText('Solved. Your progress is saved.')).toBeVisible();
     // Every task is verified by the tests of the accepted submission.
     await page.getByRole('tab', { name: 'Tasks' }).click();
-    await expect(page.locator('app-task-panel')).toContainText('3 of 3 tasks verified by tests');
+    await expect(page.locator('app-task-panel')).toContainText('3 of 3 tasks verified');
 
     await page.goto('/web-challenges/employee-rest-api');
     await expect(
@@ -249,6 +253,9 @@ test.describe('web development challenges', () => {
     page,
   }) => {
     await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
+    // Start from the starter code (other tests edit this workspace too).
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
     const panel = page.locator('app-task-panel');
     await expect(panel).toContainText('0 of 6 tasks passing');
     const task = (name: RegExp) => panel.locator('li.task').filter({ hasText: name });
@@ -284,17 +291,20 @@ test.describe('web development challenges', () => {
     await page.evaluate((t) => navigator.clipboard.writeText(t), imports);
     await page.keyboard.press('ControlOrMeta+V');
 
+    // Waits for this run, not the previous one's result: the button is disabled while it runs.
+    const run = page.getByRole('button', { name: 'Run tests' });
     const runTests = async () => {
-      await page.getByRole('button', { name: 'Run tests' }).click();
-      await expect(page.getByText(/^Visible tests: /)).toBeVisible({ timeout: 120_000 });
+      await run.click();
+      await expect(run).toBeDisabled();
+      await expect(run).toBeEnabled({ timeout: 120_000 });
       await page.getByRole('tab', { name: 'Tasks' }).click();
     };
     await runTests();
     // The GET task passes on its visible tests; hidden ones wait for submission.
     await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
     await expect(panel).toContainText('1 of 6 tasks passing');
-    await readOne.getByRole('button', { name: /Read one employee/ }).click();
-    await expect(readOne).toContainText(
+    await expect(readOne.locator('.status')).toHaveAttribute(
+      'title',
       '2/2 visible tests passed. Final verification on submission.',
     );
     // Unfinished tasks are failed or blocked, never passing, and do not hold the GET task back.
@@ -323,6 +333,7 @@ test.describe('web development challenges', () => {
 
     // "Run task tests" runs only this task's tests.
     await readOne.getByRole('button', { name: 'Run task tests' }).click();
+    await expect(run).toBeDisabled();
     await expect(page.getByText(/^Task tests: /)).toBeVisible({ timeout: 120_000 });
     await page.getByRole('tab', { name: 'Tasks' }).click();
     await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');

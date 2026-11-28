@@ -42,7 +42,7 @@ export default defineConfig({
   ],
   webServer: {
     // Rate limits are raised: every test runs as the same local user, in parallel.
-    command: `npm run build && npx tsx services/api/src/local/server.ts --port ${PORT} --static dist/web/browser --data "${DATA_FILE}" --requests-per-minute 100000 --sql-per-minute 100000 --code-per-minute 100000`,
+    command: `npm run build && npx tsx services/api/src/local/server.ts --port ${PORT} --static dist/web/browser --data "${DATA_FILE}" --requests-per-minute 100000 --sql-per-minute 100000 --code-per-minute 100000 --web-per-minute 100000`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     // The command rebuilds everything: content build (~85 s, engine-checked
