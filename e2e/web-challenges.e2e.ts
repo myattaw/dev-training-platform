@@ -63,21 +63,23 @@ test.describe('web challenge editor (Spring Boot)', () => {
     await expect(postMapping.first()).toContainText('org.springframework.web.bind.annotation');
     await page.keyboard.press('Enter');
     await expect(lines(page)).toContainText('@PostMapping');
-    await expect(lines(page)).toContainText(
-      'import org.springframework.web.bind.annotation.PostMapping;',
-    );
 
     // Typing continues normally after accepting.
     await page.keyboard.press('Enter');
     await page.keyboard.type('public Object made() {');
     await expect(lines(page)).toContainText('public Object made() {');
 
-    // The provided code outside the regions is unchanged.
+    // The import was added in the imports region at the top (Monaco renders only
+    // the lines in view, so go there), and the provided code is unchanged.
+    await page.keyboard.press('ControlOrMeta+Home');
+    await expect(lines(page)).toContainText(
+      'import org.springframework.web.bind.annotation.PostMapping;',
+    );
     const after = await lines(page).innerText();
     for (const line of [
       '@RestController',
-      '@RequestMapping("/api/employees")',
-      'public List<Employee> getAll() {',
+      'package com.pracstack.employees.web;',
+      '// END EDITABLE: imports',
     ]) {
       expect(protectedBefore).toContain(line);
       expect(after).toContain(line);
@@ -162,6 +164,9 @@ test.describe('web development challenges', () => {
     page,
   }) => {
     await page.goto('/web-challenges/employee-rest-api/django/workspace');
+    // The workspace opens on the Tasks tab of a guided assignment.
+    await expect(page.locator('app-task-panel')).toBeVisible();
+    await page.getByRole('tab', { name: 'Files' }).click();
     await expect(page.getByRole('tree', { name: 'Project files' })).toBeVisible();
     await expect(page.locator('.tab.active')).toContainText('views.py');
     // The framework picker shows the project's framework (it once showed the first option).
