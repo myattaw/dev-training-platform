@@ -8,9 +8,14 @@
  * - Angular: Google, https://angular.dev/press-kit (logo licensed CC BY 4.0)
  * - PostgreSQL: PostgreSQL Community Association, https://www.postgresql.org/about/policies/trademarks/
  * - .NET: .NET Foundation, https://github.com/dotnet/brand (logo CC0 1.0)
+ * - Python: Python Software Foundation, https://www.python.org/psf/trademarks/
+ *   (nominative use of the unmodified logo)
+ * - Django: Django Software Foundation, https://www.djangoproject.com/trademarks/
+ *   (referring to Django is not limited by the license)
  *
  * Technologies whose owners do not permit this use (Azure, SQL Server, Power
- * Platform, Oracle, AWS) and C# (no permissive logo) keep text monograms.
+ * Platform, Oracle and Java, AWS, Spring, Swift) and C# (no permissive logo)
+ * keep text monograms.
  * See docs/third-party-assets.md.
  */
 
@@ -26,6 +31,14 @@ export interface TechLogo {
 }
 
 export const TECH_LOGOS: Readonly<Record<string, TechLogo>> = {
+  python: {
+    style: 'tile',
+    path: 'M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088',
+  },
+  django: {
+    style: 'tile',
+    path: 'M11.146 0h3.924v18.166c-2.013.382-3.491.535-5.096.535-4.791 0-7.288-2.166-7.288-6.32 0-4.002 2.65-6.6 6.753-6.6.637 0 1.121.05 1.707.203zm0 9.143a3.894 3.894 0 00-1.325-.204c-1.988 0-3.134 1.223-3.134 3.365 0 2.09 1.096 3.236 3.109 3.236.433 0 .79-.025 1.35-.102V9.142zM21.314 6.06v9.098c0 3.134-.229 4.638-.917 5.937-.637 1.249-1.478 2.039-3.211 2.905l-3.644-1.733c1.733-.815 2.574-1.53 3.109-2.625.561-1.121.739-2.421.739-5.835V6.059h3.924zM17.39.021h3.924v4.026H17.39z',
+  },
   typescript: {
     style: 'standalone',
     color: '#3178c6',
