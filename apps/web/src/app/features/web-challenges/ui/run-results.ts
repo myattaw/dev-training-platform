@@ -23,7 +23,7 @@ import { VERDICT_LABELS, VERDICT_STATUS } from './labels';
       } @else if (r.result; as result) {
         <div class="summary" role="status">
           <app-status-indicator [type]="verdictStatus[result.verdict]">
-            {{ r.mode === 'submit' ? 'Submission' : 'Visible tests' }}:
+            {{ r.mode === 'submit' ? 'Submission' : r.tests ? 'Task tests' : 'Visible tests' }}:
             {{ verdictLabels[result.verdict] }}
           </app-status-indicator>
           @if (counts(); as c) {

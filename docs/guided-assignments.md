@@ -107,6 +107,30 @@ HTTP 201 with a Location header, and it can be read back."
   are generic (a "book" resource), never the solution; `docUrl` points to official documentation.
   The panel also lists the provided read-only classes and their public members automatically.
 
+## 5b. Make every task verifiable on its own
+
+Learners get a green check per task as soon as that task's visible tests pass, so each task needs
+visible tests that exercise it, and only it, as far as possible:
+
+- `verifiedBy` lists at least one visible test (`content:build` fails otherwise) plus the hidden
+  categories that also check it. Hidden categories only count on submission.
+- When the only way to reach a task's code is through another task (a service method behind an
+  endpoint the learner also writes), add a **task test** (`taskTests` on the implementation, id
+  `task-…`) that calls the code through a **probe**: a small test-only endpoint under
+  `/__probe/` in `<framework>/probes/**`. The server adds probe files to the project for runs;
+  they are never shown in the workspace or served with the project, and hold no expected values.
+  Task tests run with Run tests (not in submissions: grading is unchanged). Use data no other
+  test uses: all tests share one running application. Example: employee-rest-api.
+- `requires` names tasks a task's tests go through. While one of them is not passing, a failing
+  test shows the task as "Cannot be verified yet" instead of failed. No cycles.
+
+Task states in the workspace (`data-access/task-status.ts`): not tested, failed, cannot be verified
+yet (a prerequisite, or the last run did not build or start), visible tests passing (hidden tests
+on submission), verified (visible and hidden passed), needs retesting (the task's region, or a
+prerequisite's, changed since). Results keep the code they ran against and the order of the runs,
+so edits mark only the affected tasks and a late result never replaces a newer one. All of this is
+feedback in the browser: progress, XP and "solved" still come only from graded submissions.
+
 ## 6. Check
 
 ```bash

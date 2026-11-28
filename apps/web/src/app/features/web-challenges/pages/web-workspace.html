@@ -195,11 +195,14 @@
             >
               <app-task-panel
                 [tasks]="g.tasks"
-                [status]="taskStatus()"
+                [views]="taskViews()"
                 [timed]="!!timedSession()"
+                [canRun]="l.executionAvailable && !timedOver()"
+                [busy]="running()"
                 [referenceTitle]="referenceTitle()"
                 (openTask)="openTask($event)"
                 (openReference)="openReference($event)"
+                (runTask)="runTask($event)"
               />
             </div>
           } @else if (sideTab() === 'files') {
@@ -372,7 +375,7 @@
                   }
                   <app-run-results
                     [run]="runShown()"
-                    [tests]="l.challenge.visibleTests"
+                    [tests]="visibleTests()"
                     (openDiagnostic)="openDiagnostic($event)"
                   />
                 </div>
