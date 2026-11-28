@@ -8,10 +8,11 @@
  * Allowed by the owners' brand terms: TypeScript, Angular, PostgreSQL, .NET,
  * Python, Django. Shown by the owner's decision (2026-11-28) although the
  * owners restrict third-party use, to be reviewed before public sign-ups or
- * paid plans: Java, Spring Boot, Swift, C#, Azure, AWS, Oracle (its ring
+ * paid plans: Java, Spring Boot, Swift, C#, Azure, AWS, Power Platform (the
+ * Power BI logo), Oracle (its ring
  * symbol, drawn here: the wordmark is unreadable in a tile). Remove an
- * entry to go back to its text monogram. Power Platform and SQL Server have
- * no glyph in these sets and keep monograms; Engineering practices uses a
+ * entry to go back to its text monogram. SQL Server has no glyph in these
+ * sets and keeps its monogram; Engineering practices uses a
  * generic gear (not a brand). See docs/third-party-assets.md.
  */
 
@@ -31,6 +32,12 @@ export interface TechLogo {
 }
 
 export const TECH_LOGOS: Readonly<Record<string, TechLogo>> = {
+  // Power Platform: the Power BI logo's three bars (Iconify logos, CC0), drawn as one color.
+  'power-platform': {
+    style: 'tile',
+    viewBox: '-43 0 342 342',
+    path: 'M14 171H58A14 14 0 0 1 72 185V328A14 14 0 0 1 58 342H14A14 14 0 0 1 0 328V185A14 14 0 0 1 14 171ZM106 85H150A14 14 0 0 1 164 99V328A14 14 0 0 1 150 342H106A14 14 0 0 1 92 328V99A14 14 0 0 1 106 85ZM198 0H242A14 14 0 0 1 256 14V328A14 14 0 0 1 242 342H198A14 14 0 0 1 184 328V14A14 14 0 0 1 198 0Z',
+  },
   csharp: {
     style: 'tile',
     viewBox: '0 0 128 128',
