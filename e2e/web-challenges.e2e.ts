@@ -53,7 +53,11 @@ test.describe('web challenge editor (Spring Boot)', () => {
     await expect(page.locator('.tab.active')).toContainText('EmployeeController.java');
     await page.getByRole('tab', { name: 'Tasks' }).click();
     await expect(page.locator('app-task-panel')).toContainText('Answer POST /api/employees');
-    const protectedBefore = await lines(page).innerText();
+    // Monaco renders spaces as non-breaking spaces.
+    const protectedBefore = (await lines(page).innerText()).replaceAll(
+      String.fromCharCode(160),
+      ' ',
+    );
 
     await replaceRegion(page, /Answer POST/, '    ');
     await page.keyboard.press('End');
@@ -75,7 +79,7 @@ test.describe('web challenge editor (Spring Boot)', () => {
     await expect(lines(page)).toContainText(
       'import org.springframework.web.bind.annotation.PostMapping;',
     );
-    const after = await lines(page).innerText();
+    const after = (await lines(page).innerText()).replaceAll(String.fromCharCode(160), ' ');
     for (const line of [
       '@RestController',
       'package com.pracstack.employees.web;',
