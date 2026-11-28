@@ -4,7 +4,7 @@
 # at run time. Learner code cannot add dependencies.
 #
 # Versions are pinned: Temurin 21 JDK; Spring Boot 4.1.3 (resolved at image build).
-FROM maven:3.9-eclipse-temurin-21 AS libs
+FROM maven:3.9-eclipse-temurin-26 AS libs
 WORKDIR /libs
 COPY libs/pom.xml ./
 RUN mvn -q -B dependency:copy-dependencies -DoutputDirectory=/opt/lib -DincludeScope=test
