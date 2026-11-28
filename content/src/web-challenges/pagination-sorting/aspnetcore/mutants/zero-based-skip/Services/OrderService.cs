@@ -1,32 +1,49 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
+// BEGIN EDITABLE: imports
 using OrderHistory.Data;
 using OrderHistory.Models;
+// END EDITABLE: imports
 
 namespace OrderHistory.Services;
 
 /// <summary>Pages through the order history.</summary>
 public class OrderService(IOrderRepository repository)
 {
+    public const int DefaultPage = 1;
     public const int DefaultPageSize = 10;
     public const int MaxPageSize = 50;
-    public static readonly string[] SortFields = ["id", "customer", "total", "orderDate"];
+    public const string DefaultSort = "id";
+    public const string DefaultDirection = "asc";
 
-    private static readonly Regex WholeNumber = new(@"^-?[0-9]+$");
+    /// <summary>The only accepted sort fields (exact spelling and case).</summary>
+    public static readonly string[] SortFields = ["id", "customer", "total", "orderDate"];
 
     /// <summary>
     /// One page of orders. Every argument is the raw query-string value, or null
-    /// when the parameter is missing.
+    /// when the parameter is missing. Returns Found with the page, or Invalid with
+    /// every invalid parameter (page, pageSize, sort, direction) and its messages.
     /// </summary>
     public PageResult GetPage(string? page, string? pageSize, string? sort, string? direction)
     {
+        // BEGIN EDITABLE: get-page
         var errors = new Dictionary<string, string[]>();
-        var pageNumber = ParseNumber("page", page, 1, 1, int.MaxValue, errors);
-        var size = ParseNumber("pageSize", pageSize, DefaultPageSize, 1, MaxPageSize, errors);
-        var field = Clean(sort) ?? "id";
+        var pageNumber = DefaultPage;
+        var pageText = QueryValues.Clean(page);
+        if (pageText is not null)
+        {
+            if (QueryValues.WholeNumber(pageText) is int value && value >= 1) pageNumber = value;
+            else errors["page"] = ["page must be a whole number of at least 1."];
+        }
+        var size = DefaultPageSize;
+        var sizeText = QueryValues.Clean(pageSize);
+        if (sizeText is not null)
+        {
+            if (QueryValues.WholeNumber(sizeText) is int value && value >= 1 && value <= MaxPageSize) size = value;
+            else errors["pageSize"] = [$"pageSize must be a whole number from 1 to {MaxPageSize}."];
+        }
+        var field = QueryValues.Clean(sort) ?? DefaultSort;
         if (!SortFields.Contains(field))
             errors["sort"] = [$"sort must be one of: {string.Join(", ", SortFields)}."];
-        var order = Clean(direction) ?? "asc";
+        var order = QueryValues.Clean(direction) ?? DefaultDirection;
         if (order is not ("asc" or "desc"))
             errors["direction"] = ["direction must be asc or desc."];
         if (errors.Count > 0) return new PageResult.Invalid(errors);
@@ -35,10 +52,10 @@ public class OrderService(IOrderRepository repository)
         var all = repository.All();
         var sorted = field switch
         {
-            "customer" => By(all, o => o.Customer, descending),
-            "total" => By(all, o => o.Total, descending),
-            "orderDate" => By(all, o => o.OrderDate, descending),
-            _ => By(all, o => o.Id, descending),
+            "customer" => By(o => o.Customer),
+            "total" => By(o => o.Total),
+            "orderDate" => By(o => o.OrderDate),
+            _ => By(o => o.Id),
         };
         var skip = (long)pageNumber * size;
         var items = skip >= all.Count
@@ -46,32 +63,9 @@ public class OrderService(IOrderRepository repository)
             : sorted.ThenBy(o => o.Id).Skip((int)skip).Take(size).ToList();
         var totalPages = (all.Count + size - 1) / size;
         return new PageResult.Found(new PagedResult<Order>(items, pageNumber, size, all.Count, totalPages));
-    }
 
-    private static IOrderedEnumerable<Order> By<TKey>(
-        IEnumerable<Order> orders, Func<Order, TKey> key, bool descending) =>
-        descending
-            ? orders.OrderByDescending(key, Comparer<TKey>.Default)
-            : orders.OrderBy(key, Comparer<TKey>.Default);
-
-    /// <summary>Trims a value; a blank value counts as missing (null).</summary>
-    private static string? Clean(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static int ParseNumber(
-        string name, string? raw, int fallback, int min, int max, Dictionary<string, string[]> errors)
-    {
-        var text = Clean(raw);
-        if (text is null) return fallback;
-        if (!WholeNumber.IsMatch(text) ||
-            !int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ||
-            value < min || value > max)
-        {
-            errors[name] = [max == int.MaxValue
-                ? $"{name} must be a whole number of at least {min}."
-                : $"{name} must be a whole number from {min} to {max}."];
-            return fallback;
-        }
-        return value;
+        IOrderedEnumerable<Order> By<TKey>(Func<Order, TKey> key) =>
+            descending ? all.OrderByDescending(key) : all.OrderBy(key);
+        // END EDITABLE: get-page
     }
 }

@@ -1,5 +1,6 @@
 package com.pracstack.orders.service;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.orders.data.OrderRepository;
 import com.pracstack.orders.model.Order;
 import com.pracstack.orders.model.PagedResult;
@@ -7,17 +8,19 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+// END EDITABLE: imports
 
 /** Pages through the order history. */
 @Service
 public class OrderService {
+    public static final int DEFAULT_PAGE = 1;
     public static final int DEFAULT_PAGE_SIZE = 10;
     public static final int MAX_PAGE_SIZE = 50;
+    public static final String DEFAULT_SORT = "id";
+    public static final String DEFAULT_DIRECTION = "asc";
+    /** The only accepted sort fields (exact spelling and case). */
     public static final List<String> SORT_FIELDS = List.of("id", "customer", "total", "orderDate");
-
-    private static final Pattern WHOLE_NUMBER = Pattern.compile("-?[0-9]+");
 
     private final OrderRepository repository;
 
@@ -27,17 +30,37 @@ public class OrderService {
 
     /**
      * One page of orders. Every argument is the raw query-string value, or null
-     * when the parameter is missing.
+     * when the parameter is missing. Returns Found with the page, or Invalid with
+     * every invalid parameter (page, pageSize, sort, direction) and its messages.
      */
     public PageResult getPage(String page, String pageSize, String sort, String direction) {
+        // BEGIN EDITABLE: get-page
         Map<String, List<String>> errors = new LinkedHashMap<>();
-        int pageNumber = parseNumber("page", page, 1, 1, Integer.MAX_VALUE, errors);
-        int size = parseNumber("pageSize", pageSize, DEFAULT_PAGE_SIZE, 1, MAX_PAGE_SIZE, errors);
-        String field = clean(sort) == null ? "id" : clean(sort);
+        int pageNumber = DEFAULT_PAGE;
+        String pageText = QueryValues.clean(page);
+        if (pageText != null) {
+            Integer value = QueryValues.wholeNumber(pageText);
+            if (value == null || value < 1) {
+                errors.put("page", List.of("page must be a whole number of at least 1."));
+            } else {
+                pageNumber = value;
+            }
+        }
+        int size = DEFAULT_PAGE_SIZE;
+        String sizeText = QueryValues.clean(pageSize);
+        if (sizeText != null) {
+            Integer value = QueryValues.wholeNumber(sizeText);
+            if (value == null || value < 1 || value > MAX_PAGE_SIZE) {
+                errors.put("pageSize", List.of("pageSize must be a whole number from 1 to " + MAX_PAGE_SIZE + "."));
+            } else {
+                size = value;
+            }
+        }
+        String field = QueryValues.clean(sort) == null ? DEFAULT_SORT : QueryValues.clean(sort);
         if (!SORT_FIELDS.contains(field)) {
             errors.put("sort", List.of("sort must be one of: " + String.join(", ", SORT_FIELDS) + "."));
         }
-        String order = clean(direction) == null ? "asc" : clean(direction);
+        String order = QueryValues.clean(direction) == null ? DEFAULT_DIRECTION : QueryValues.clean(direction);
         if (!order.equals("asc") && !order.equals("desc")) {
             errors.put("direction", List.of("direction must be asc or desc."));
         }
@@ -61,33 +84,6 @@ public class OrderService {
         List<Order> items = all.stream().sorted(comparator).skip(skip).limit(size).toList();
         int totalPages = all.size() / size;
         return new PageResult.Found(new PagedResult<>(items, pageNumber, size, all.size(), totalPages));
-    }
-
-    /** Trims a value; a blank value counts as missing (null). */
-    private static String clean(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static int parseNumber(
-            String name, String raw, int fallback, int min, int max, Map<String, List<String>> errors) {
-        String text = clean(raw);
-        if (text == null) {
-            return fallback;
-        }
-        Integer value = null;
-        if (WHOLE_NUMBER.matcher(text).matches()) {
-            try {
-                value = Integer.parseInt(text);
-            } catch (NumberFormatException tooLarge) {
-                value = null;
-            }
-        }
-        if (value == null || value < min || value > max) {
-            errors.put(name, List.of(max == Integer.MAX_VALUE
-                    ? name + " must be a whole number of at least " + min + "."
-                    : name + " must be a whole number from " + min + " to " + max + "."));
-            return fallback;
-        }
-        return value;
+        // END EDITABLE: get-page
     }
 }

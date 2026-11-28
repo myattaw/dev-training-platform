@@ -1,5 +1,6 @@
 package com.pracstack.products.web;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.products.model.Product;
 import com.pracstack.products.service.ProductSearchService;
 import com.pracstack.products.service.SearchResult;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+// END EDITABLE: imports
 
 @RestController
 @RequestMapping("/api/products")
@@ -20,7 +22,7 @@ public class ProductController {
         this.products = products;
     }
 
-    // GET /api/products?q=&category=&minPrice=&maxPrice=
+    // BEGIN EDITABLE: search
     @GetMapping
     public ResponseEntity<?> search(
             @RequestParam(required = false) String q,
@@ -33,9 +35,12 @@ public class ProductController {
                     ResponseEntity.badRequest().body(Map.of("errors", invalid.errors()));
         };
     }
+    // END EDITABLE: search
 
+    // BEGIN EDITABLE: get-by-id
     @GetMapping("/{id}")
     public ResponseEntity<Product> getById(@PathVariable long id) {
         return ResponseEntity.of(products.findById(id));
     }
+    // END EDITABLE: get-by-id
 }

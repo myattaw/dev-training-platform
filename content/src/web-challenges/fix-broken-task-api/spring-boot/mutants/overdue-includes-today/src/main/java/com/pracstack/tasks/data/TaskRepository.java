@@ -1,5 +1,6 @@
 package com.pracstack.tasks.data;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.tasks.model.TaskItem;
 import com.pracstack.tasks.model.TaskStatuses;
 import java.time.LocalDate;
@@ -8,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
+// END EDITABLE: imports
 
 /**
  * In-memory task storage (a singleton bean), seeded from SeedData. Ids start
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class TaskRepository {
+    // BEGIN EDITABLE: repository
     private final List<TaskItem> tasks = new ArrayList<>(SeedData.tasks());
     private long nextId = 8;
 
@@ -57,4 +60,5 @@ public class TaskRepository {
             }
         }
     }
+    // END EDITABLE: repository
 }

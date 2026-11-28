@@ -1,39 +1,41 @@
 """Central error handling: Django REST Framework calls api_exception_handler
-for every exception raised in a view (see REST_FRAMEWORK in config/settings.py)."""
+for every exception raised in a view (see REST_FRAMEWORK in config/settings.py).
+
+Every error response must use the documented format; error_response (in
+error_body.py) builds it. Returning None lets Django answer with its own 500 page.
+"""
+# BEGIN EDITABLE: imports
 import logging
 
 from django.http import Http404
 from rest_framework import exceptions
-from rest_framework.response import Response
 
+from .error_body import error_response
 from .errors import ConflictError, InvalidInputError, NotFoundError
+# END EDITABLE: imports
 
+
+# BEGIN EDITABLE: handler
 logger = logging.getLogger(__name__)
-
-
-def _error(status, code, message, fields=None):
-    error = {"code": code, "message": message}
-    if fields is not None:
-        error["fields"] = fields
-    return Response({"error": error}, status=status)
 
 
 def api_exception_handler(exc, context):
     if isinstance(exc, InvalidInputError):
-        return _error(400, "validation_failed", str(exc), exc.fields)
+        return error_response(400, "validation_failed", str(exc), exc.fields)
     if isinstance(exc, NotFoundError):
-        return _error(404, "not_found", str(exc))
+        return error_response(404, "not_found", str(exc))
     if isinstance(exc, ConflictError):
-        return _error(409, "conflict", str(exc))
+        return error_response(409, "conflict", str(exc))
     if isinstance(exc, exceptions.ParseError):
         # The parser's message quotes the JSON decoder's internals.
-        return _error(400, "validation_failed", "The request body could not be read.", {})
+        return error_response(400, "validation_failed", "The request body could not be read.", {})
     if isinstance(exc, (Http404, exceptions.NotFound)):
-        return _error(404, "not_found", "No endpoint matches this request.")
+        return error_response(404, "not_found", "No endpoint matches this request.")
     if isinstance(exc, exceptions.APIException) and exc.status_code < 500:
         # DRF's other client errors (unsupported method or media type, ...) keep their status.
-        return _error(exc.status_code, "validation_failed", "The request is not supported.", {})
+        return error_response(exc.status_code, "validation_failed", "The request is not supported.", {})
     # The details stay in the server log; the client gets a generic message.
     view = context.get("view")
     logger.error("Unhandled exception in %s", type(view).__name__, exc_info=exc)
     return None  # let Django answer with its own 500 page
+# END EDITABLE: handler

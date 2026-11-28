@@ -1,6 +1,8 @@
+# BEGIN EDITABLE: imports
 from rest_framework import serializers
 
 from .models import Order, OrderLine, Product
+# END EDITABLE: imports
 
 
 def money(source=None):
@@ -44,6 +46,7 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ["id", "customerId", "lines", "subtotal", "discount", "total"]
 
 
+# BEGIN EDITABLE: input-serializers
 class OrderLineInputSerializer(serializers.Serializer):
     productId = serializers.IntegerField()
     quantity = serializers.IntegerField(min_value=1, max_value=100)
@@ -59,3 +62,4 @@ class OrderInputSerializer(serializers.Serializer):
 
     customerId = serializers.CharField(max_length=50)
     lines = OrderLineInputSerializer(many=True, allow_empty=False)
+# END EDITABLE: input-serializers

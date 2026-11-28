@@ -1,5 +1,6 @@
 package com.pracstack.registration.web;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.registration.model.RegisterRequest;
 import com.pracstack.registration.model.RegistrationResponse;
 import com.pracstack.registration.service.RegisterResult;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+// END EDITABLE: imports
 
 @RestController
 @RequestMapping("/api/registrations")
@@ -25,12 +27,13 @@ public class RegistrationController {
         this.registrations = registrations;
     }
 
-    // GET /api/registrations/{id}
+    /** GET /api/registrations/{id} (provided): one account, without its password hash. */
     @GetMapping("/{id}")
     public ResponseEntity<RegistrationResponse> getById(@PathVariable long id) {
         return ResponseEntity.of(registrations.findById(id).map(RegistrationResponse::from));
     }
 
+    // BEGIN EDITABLE: register
     @PostMapping
     public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
         return switch (registrations.register(request)) {
@@ -44,4 +47,5 @@ public class RegistrationController {
                             "errors", Map.of("email", List.of("This email address is already registered."))));
         };
     }
+    // END EDITABLE: register
 }

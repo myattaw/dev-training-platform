@@ -1,5 +1,6 @@
 package com.pracstack.tasks.web;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.tasks.model.CreateTaskRequest;
 import com.pracstack.tasks.model.TaskItem;
 import com.pracstack.tasks.model.UpdateStatusRequest;
@@ -16,10 +17,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+// END EDITABLE: imports
 
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
+    // BEGIN EDITABLE: controller
     private final TaskService tasks;
 
     public TaskController(TaskService tasks) {
@@ -56,4 +59,5 @@ public class TaskController {
             case TaskResult.NotFound notFound -> ResponseEntity.notFound().build();
         };
     }
+    // END EDITABLE: controller
 }

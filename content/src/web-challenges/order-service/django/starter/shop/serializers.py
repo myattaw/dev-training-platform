@@ -1,6 +1,8 @@
+# BEGIN EDITABLE: imports
 from rest_framework import serializers
 
 from .models import Order, OrderLine, Product
+# END EDITABLE: imports
 
 
 def money(source=None):
@@ -44,11 +46,11 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ["id", "customerId", "lines", "subtotal", "discount", "total"]
 
 
+# BEGIN EDITABLE: input-serializers
+# TODO (task "Validate the order"): validate the body of POST /api/orders.
+# customerId: trimmed, 1-50 characters; lines: at least one line, each with a known
+# productId and a quantity from 1 to 100. Line errors must appear under
+# errors.lines[<index>].<field>: a nested serializer with many=True does exactly that.
 class OrderInputSerializer(serializers.Serializer):
-    """Validates the body of POST /api/orders.
-
-    TODO: `customerId` (trimmed, 1-50 characters) and `lines`: at least one
-    line, each with a known `productId` and a `quantity` from 1 to 100. Errors
-    for a line must appear under errors.lines[<index>].<field>; a nested
-    serializer with many=True does exactly that.
-    """
+    """Validates the body of POST /api/orders (to be written)."""
+# END EDITABLE: input-serializers

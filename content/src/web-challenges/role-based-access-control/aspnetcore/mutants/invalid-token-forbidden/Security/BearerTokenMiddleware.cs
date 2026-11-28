@@ -1,17 +1,28 @@
+// BEGIN EDITABLE: imports
+
+// END EDITABLE: imports
+
 namespace ExpenseApi.Security;
 
+/// <summary>
+/// Authenticates requests from their <c>Authorization: Bearer &lt;token&gt;</c> header.
+/// Runs for every request, before the controllers (see Program.cs).
+/// </summary>
 public sealed class BearerTokenMiddleware(RequestDelegate next, IdentityStore identities)
 {
     public async Task InvokeAsync(HttpContext context)
     {
+        // BEGIN EDITABLE: authenticate
         if (context.Request.Path.StartsWithSegments("/api/health"))
         {
             await next(context);
             return;
         }
-        var user = Authenticate(context.Request.Headers.Authorization.ToString());
+        var token = BearerToken.FromHeader(context.Request.Headers.Authorization.ToString());
+        var user = token is null ? null : identities.FindByToken(token);
         if (user is null)
         {
+            // 401: the server does not know who is calling (not 403, which means "known, but no").
             // Wrong: a header that is present but invalid is treated as "forbidden".
             context.Response.StatusCode = context.Request.Headers.ContainsKey("Authorization")
                 ? StatusCodes.Status403Forbidden
@@ -22,16 +33,6 @@ public sealed class BearerTokenMiddleware(RequestDelegate next, IdentityStore id
         }
         CurrentUser.Set(context, user);
         await next(context);
-    }
-
-    private AppUser? Authenticate(string header)
-    {
-        var space = header.IndexOf(' ');
-        if (space <= 0) return null;
-        var scheme = header[..space];
-        var token = header[(space + 1)..].Trim();
-        if (!scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase) || token.Length == 0)
-            return null;
-        return identities.FindByToken(token);
+        // END EDITABLE: authenticate
     }
 }

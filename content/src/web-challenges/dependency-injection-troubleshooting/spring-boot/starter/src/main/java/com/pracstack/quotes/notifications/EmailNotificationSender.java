@@ -1,7 +1,13 @@
 package com.pracstack.quotes.notifications;
 
+// BEGIN EDITABLE: imports
+
+// END EDITABLE: imports
+
 /** Sends notifications by email (through the outbox). */
-// TODO (support ticket): POST /api/notifications answers 500 Internal Server Error.
+// BEGIN EDITABLE: sender-annotations
+// TODO (task "Register the notification sender"): POST /api/notifications answers 500.
+// END EDITABLE: sender-annotations
 public class EmailNotificationSender implements NotificationSender {
     private final Outbox outbox;
 

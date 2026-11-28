@@ -1,5 +1,6 @@
 package com.pracstack.expenses.security;
 
+// BEGIN EDITABLE: imports
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
@@ -7,11 +8,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+// END EDITABLE: imports
 
 /**
  * Authenticates requests from their {@code Authorization: Bearer <token>} header.
- * Registered in WebConfig for /api/** except /api/health. Anything but a known
- * token is 401 with {@code WWW-Authenticate: Bearer}.
+ * Registered in WebConfig for /api/** except /api/health (provided).
  */
 @Component
 public class BearerTokenInterceptor implements HandlerInterceptor {
@@ -24,8 +25,11 @@ public class BearerTokenInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
-        Optional<AppUser> user = authenticate(request.getHeader(HttpHeaders.AUTHORIZATION));
+        // BEGIN EDITABLE: authenticate
+        Optional<AppUser> user = BearerToken.fromHeader(request.getHeader(HttpHeaders.AUTHORIZATION))
+                .flatMap(identities::findByToken);
         if (user.isEmpty()) {
+            // 401: the server does not know who is calling (not 403, which means "known, but no").
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -34,16 +38,6 @@ public class BearerTokenInterceptor implements HandlerInterceptor {
         }
         request.setAttribute(AppUser.REQUEST_ATTRIBUTE, user.get());
         return true;
-    }
-
-    /** "<scheme> <token>": the scheme is case-insensitive, the token is not. */
-    private Optional<AppUser> authenticate(String header) {
-        if (header == null) return Optional.empty();
-        int space = header.indexOf(' ');
-        if (space <= 0) return Optional.empty();
-        String scheme = header.substring(0, space);
-        String token = header.substring(space + 1).trim();
-        if (!scheme.equalsIgnoreCase("Bearer") || token.isEmpty()) return Optional.empty();
-        return identities.findByToken(token);
+        // END EDITABLE: authenticate
     }
 }

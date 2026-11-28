@@ -1,4 +1,6 @@
+// BEGIN EDITABLE: imports
 using TaskApi.Models;
+// END EDITABLE: imports
 
 namespace TaskApi.Data;
 
@@ -8,6 +10,7 @@ namespace TaskApi.Data;
 /// </summary>
 public sealed class TaskRepository
 {
+    // BEGIN EDITABLE: repository
     private readonly object _gate = new();
     private readonly List<TaskItem> _tasks = SeedData.Tasks().ToList();
     private int _nextId = 8;
@@ -54,4 +57,5 @@ public sealed class TaskRepository
             if (index >= 0) _tasks[index] = task;
         }
     }
+    // END EDITABLE: repository
 }

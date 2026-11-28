@@ -110,9 +110,7 @@ export function validateWebChallenges(sources: readonly WebChallengeSource[]): V
       if (impl.framework === 'spring-boot' && impl.status === 'available' && !impl.spring) {
         error(ipath, 'Spring Boot implementations need spring.mainClass and spring.librarySet');
       }
-      validateAssignment(ipath, impl, source, error, (p, m) =>
-        issues.push({ severity: 'warning', path: p, message: m }),
-      );
+      validateAssignment(ipath, impl, source, error);
     }
     if (available === 0) error(path, 'at least one framework implementation must be available');
     if (source.implementations.some((i) => i.guide) && !c.learning) {
@@ -139,7 +137,6 @@ function validateAssignment(
   impl: WebImplementationSource,
   source: WebChallengeSource,
   error: (path: string, message: string) => void,
-  warn: (path: string, message: string) => void = () => undefined,
 ): void {
   for (const file of impl.configuration ?? []) {
     if (!(file in impl.starter))
@@ -187,9 +184,8 @@ function validateAssignment(
 
   const guide = impl.guide;
   if (!guide) {
-    // TODO(guided-assignments): an error once every implementation has its guide.
     if (impl.status === 'available')
-      warn(ipath, 'available implementations need a guide (tasks, hints, references)');
+      error(ipath, 'available implementations need a guide (tasks, hints, references)');
     return;
   }
   if (guide.modes.length === 0) error(ipath, 'guide.modes must list at least one guidance mode');

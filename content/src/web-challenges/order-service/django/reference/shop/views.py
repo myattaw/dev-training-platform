@@ -1,3 +1,4 @@
+# BEGIN EDITABLE: imports
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -5,6 +6,7 @@ from rest_framework.views import APIView
 from . import services
 from .models import Order, Product
 from .serializers import OrderInputSerializer, OrderSerializer, ProductSerializer
+# END EDITABLE: imports
 
 
 def not_found():
@@ -28,7 +30,8 @@ class ProductDetailView(APIView):
 
 class OrderListView(APIView):
     def post(self, request):
-        """POST /api/orders"""
+        """POST /api/orders: place an order."""
+        # BEGIN EDITABLE: create
         serializer = OrderInputSerializer(data=request.data)
         if not serializer.is_valid():
             return Response({"errors": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
@@ -46,12 +49,15 @@ class OrderListView(APIView):
             status=status.HTTP_201_CREATED,
             headers={"Location": f"/api/orders/{order.pk}"},
         )
+        # END EDITABLE: create
 
 
 class OrderDetailView(APIView):
     def get(self, request, pk):
-        """GET /api/orders/<id>"""
+        """GET /api/orders/<id>: one order."""
+        # BEGIN EDITABLE: get-by-id
         order = Order.objects.filter(pk=pk).first()
         if order is None:
             return not_found()
         return Response(OrderSerializer(order).data)
+        # END EDITABLE: get-by-id

@@ -1,6 +1,8 @@
+// BEGIN EDITABLE: imports
 using Microsoft.AspNetCore.Mvc;
 using OrderApi.Models;
 using OrderApi.Services;
+// END EDITABLE: imports
 
 namespace OrderApi.Controllers;
 
@@ -8,10 +10,13 @@ namespace OrderApi.Controllers;
 [Route("api/orders")]
 public class OrdersController(OrderService orders) : ControllerBase
 {
+    // BEGIN EDITABLE: get-by-id
     [HttpGet("{id:int}")]
     public ActionResult<Order> GetById(int id) =>
         orders.Find(id) is { } order ? order : NotFound();
+    // END EDITABLE: get-by-id
 
+    // BEGIN EDITABLE: create
     [HttpPost]
     public IActionResult Create(CreateOrderRequest request) =>
         orders.Place(request) switch
@@ -26,4 +31,5 @@ public class OrdersController(OrderService orders) : ControllerBase
             }),
             _ => throw new InvalidOperationException(),
         };
+    // END EDITABLE: create
 }

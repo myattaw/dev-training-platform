@@ -1,57 +1,49 @@
-import re
-
+# BEGIN EDITABLE: imports
 from django.core.paginator import EmptyPage, Paginator
-
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Order
+from .query_values import clean, whole_number
 from .serializers import OrderSerializer
+# END EDITABLE: imports
 
+DEFAULT_PAGE = 1
 DEFAULT_PAGE_SIZE = 10
 MAX_PAGE_SIZE = 50
-# API sort field -> model field.
+DEFAULT_SORT = "id"
+DEFAULT_DIRECTION = "asc"
+# API sort field (exact spelling and case) -> model field.
 SORT_FIELDS = {"id": "id", "customer": "customer", "total": "total", "orderDate": "order_date"}
-
-WHOLE_NUMBER = re.compile(r"-?[0-9]{1,12}")
-LARGEST_PAGE = 2_147_483_647
-
-
-def clean(value):
-    """Trims a value; a blank value counts as missing (None)."""
-    if value is None or not value.strip():
-        return None
-    return value.strip()
-
-
-def parse_number(name, raw, default, minimum, maximum, errors):
-    text = clean(raw)
-    if text is None:
-        return default
-    value = int(text) if WHOLE_NUMBER.fullmatch(text) else None
-    if value is None or value < minimum or value > maximum:
-        if maximum == LARGEST_PAGE:
-            errors[name] = [f"{name} must be a whole number of at least {minimum}."]
-        else:
-            errors[name] = [f"{name} must be a whole number from {minimum} to {maximum}."]
-        return default
-    return value
 
 
 class OrderListView(APIView):
     def get(self, request):
         """GET /api/orders?page=&pageSize=&sort=&direction="""
+        # BEGIN EDITABLE: get-page
         params = request.query_params
         errors = {}
-        page = parse_number("page", params.get("page"), 1, 1, LARGEST_PAGE, errors)
-        page_size = parse_number(
-            "pageSize", params.get("pageSize"), DEFAULT_PAGE_SIZE, 1, MAX_PAGE_SIZE, errors
-        )
-        sort = clean(params.get("sort")) or "id"
+
+        def number(name, default, maximum=None):
+            text = clean(params.get(name))
+            if text is None:
+                return default
+            value = whole_number(text)
+            if value is None or value < 1 or (maximum is not None and value > maximum):
+                if maximum is None:
+                    errors[name] = [f"{name} must be a whole number of at least 1."]
+                else:
+                    errors[name] = [f"{name} must be a whole number from 1 to {maximum}."]
+                return default
+            return value
+
+        page = number("page", DEFAULT_PAGE)
+        page_size = number("pageSize", DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
+        sort = clean(params.get("sort")) or DEFAULT_SORT
         if sort not in SORT_FIELDS:
             errors["sort"] = [f"sort must be one of: {', '.join(SORT_FIELDS)}."]
-        direction = clean(params.get("direction")) or "asc"
+        direction = clean(params.get("direction")) or DEFAULT_DIRECTION
         if direction not in ("asc", "desc"):
             errors["direction"] = ["direction must be asc or desc."]
         if errors:
@@ -75,3 +67,4 @@ class OrderListView(APIView):
                 "totalPages": (total_count + page_size - 1) // page_size,
             }
         )
+        # END EDITABLE: get-page
