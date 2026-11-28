@@ -252,6 +252,47 @@ describe('web challenges API (no execution)', () => {
     ).toBe(400);
   });
 
+  it('runs only named visible or task tests, and never names them for submissions', async () => {
+    const post = (body: Record<string, unknown>) =>
+      api().call('POST', '/api/web-challenges/employee-rest-api/runs', {
+        framework: 'spring-boot',
+        files: {},
+        ...body,
+      });
+    // Known visible and task tests pass validation (then no runner here: 503).
+    expect(
+      (await post({ mode: 'visible', tests: ['gets-one-employee', 'task-validate-fields'] }))
+        .status,
+    ).toBe(503);
+    // Hidden tests, unknown ids, another framework's task tests, and submissions are refused.
+    expect((await post({ mode: 'visible', tests: ['email-rules'] })).status).toBe(400);
+    expect((await post({ mode: 'visible', tests: ['no-such-test'] })).status).toBe(400);
+    expect((await post({ mode: 'visible', tests: [] })).status).toBe(400);
+    expect((await post({ mode: 'submit', tests: ['gets-one-employee'] })).status).toBe(400);
+    expect(
+      (
+        await api().call('POST', '/api/web-challenges/employee-rest-api/runs', {
+          framework: 'django',
+          files: {},
+          mode: 'visible',
+          tests: ['task-store-employee'],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it('serves task tests with the project but never the probe files', async () => {
+    const project = body<WebProjectResponse>(
+      await api().call(
+        'GET',
+        '/api/web-challenges/employee-rest-api/frameworks/spring-boot/project',
+      ),
+    );
+    expect(project.project.taskTests?.map((t) => t.id)).toContain('task-validate-fields');
+    expect(project.project.files.some((f) => f.path.includes('TaskProbes'))).toBe(false);
+    expect(JSON.stringify(project)).not.toContain('class TaskProbes');
+  });
+
   it('keeps drafts per user and per framework', async () => {
     const t = api();
     const alice = withRegion('django', 'employees/views.py', 'create', '        # alice django');

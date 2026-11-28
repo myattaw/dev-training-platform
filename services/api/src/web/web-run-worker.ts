@@ -11,6 +11,7 @@ import type { WebRunRecord, WebStore, WebSubmissionRecord } from '../store/web-s
 import { RUN_LEASE_MS, userRunLease } from './web-challenge-service';
 import {
   prepareProject,
+  visibleTestsOf,
   publicProgress,
   recordTimedSubmission,
   toRequestsResult,
@@ -87,7 +88,16 @@ export class WebRunWorker {
       }
       // An HTTP-client run sends the learner's requests (one sequence, one application) and
       // grades nothing; a test run sends the tests' requests.
-      const visible = run.mode === 'requests' ? [] : content.challenge.visibleTests;
+      // Visible runs: the challenge's tests and the task tests (or the ones asked for);
+      // submissions: the challenge's visible tests and the hidden tests (the grading contract).
+      const visible =
+        run.mode === 'requests'
+          ? []
+          : run.mode === 'submit'
+            ? content.challenge.visibleTests
+            : visibleTestsOf(content, run.framework).filter(
+                (t) => !run.tests || run.tests.includes(t.id),
+              );
       const hidden = run.mode === 'submit' ? content.grading.hiddenTests : [];
       const tests: readonly WebTest[] = [...visible, ...hidden];
       const sequences: ProbeRequest[][] =

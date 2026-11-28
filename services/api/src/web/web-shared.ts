@@ -39,6 +39,18 @@ export interface WebChallengeContent {
   readonly grading: WebChallengeGrading;
 }
 
+/**
+ * The visible tests of a run of this framework: the challenge's, then the
+ * implementation's task tests (which check one task in isolation).
+ */
+export function visibleTestsOf(
+  content: WebChallengeContent,
+  framework: WebFramework,
+): readonly WebTest[] {
+  const project = content.projects.find((p) => p.framework === framework);
+  return [...content.challenge.visibleTests, ...(project?.taskTests ?? [])];
+}
+
 /** Validates the framework and the files; returns the project to run. */
 export function prepareProject(
   content: WebChallengeContent,
@@ -61,7 +73,8 @@ export function prepareProject(
     files: enforced.files,
     project: {
       framework: framework as WebRunnerFramework,
-      files: assembleProject(starterFiles, enforced.files),
+      // Probe endpoints for task tests are added by the server, never by the learner.
+      files: { ...assembleProject(starterFiles, enforced.files), ...(grading.probes ?? {}) },
       ...(grading.spring ? { spring: grading.spring } : {}),
     },
   };
