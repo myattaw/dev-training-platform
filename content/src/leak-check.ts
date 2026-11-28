@@ -36,6 +36,10 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'notifications',
   // A web-challenge file access value (schema, like the question formats above).
   'configuration',
+  // Editable-region ids of guided assignments (identifiers in starter files, like a
+  // URL path segment above), also plain words in third-party bundle code.
+  'authenticate',
+  'registrations',
 ]);
 
 /**
@@ -58,7 +62,11 @@ export const API_VOCABULARY: ReadonlySet<string> = (() => {
     for (const n of new Set([t.name, simple])) {
       names.add(n);
       names.add(`@${n}`);
-      for (const m of t.members) names.add(`${n}.${m.name}`);
+      for (const m of t.members) {
+        names.add(`${n}.${m.name}`);
+        // Member names on their own too (`CreatedAtAction`), as the editor suggests them.
+        if (m.name.length >= 12) names.add(m.name);
+      }
     }
   }
   return names;
