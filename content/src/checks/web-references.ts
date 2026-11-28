@@ -35,16 +35,22 @@ export async function checkWebChallenge(
   only?: { readonly framework?: string },
 ): Promise<WebCheckResult[]> {
   const { challenge, hiddenTests, implementations } = entry.source;
-  const tests: readonly WebTest[] = [...challenge.visibleTests, ...hiddenTests];
   const hiddenIds = new Set(hiddenTests.map((t) => t.id));
   const jobs: Promise<WebCheckResult>[] = [];
 
   for (const impl of implementations) {
     if (impl.status !== 'available' || !RUNNABLE.includes(impl.framework)) continue;
     if (only?.framework && impl.framework !== only.framework) continue;
+    // The challenge's tests, the implementation's task tests, and the hidden tests.
+    const tests: readonly WebTest[] = [
+      ...challenge.visibleTests,
+      ...(impl.taskTests ?? []),
+      ...hiddenTests,
+    ];
     const project = (files: Readonly<Record<string, string>>) => ({
       framework: impl.framework as WebRunnerFramework,
-      files: assembleProject(impl.starter, files),
+      // Probe endpoints for task tests, as the server adds them.
+      files: { ...assembleProject(impl.starter, files), ...(impl.probes ?? {}) },
       ...(impl.spring ? { spring: impl.spring } : {}),
     });
     const run = async (

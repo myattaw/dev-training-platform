@@ -47,11 +47,15 @@ export function parseCreateWebRun(body: unknown): CreateWebRunRequest {
   if (mode !== 'requests' && b['requests'] !== undefined) {
     throw badRequest('"requests" are only sent with mode "requests".');
   }
+  if (mode !== 'visible' && b['tests'] !== undefined) {
+    throw badRequest('"tests" are only sent with mode "visible".');
+  }
   return {
     framework: parseFramework(b['framework']),
     files: parseFiles(b['files']),
     mode,
     ...(mode === 'requests' ? { requests: parseWebHttpRequests(b['requests']) } : {}),
+    ...(b['tests'] !== undefined ? { tests: parseTestIds(b['tests']) } : {}),
     ...(b['timedSessionId'] !== undefined
       ? { timedSessionId: parseUuid(b['timedSessionId'], 'timedSessionId') }
       : {}),
@@ -61,6 +65,19 @@ export function parseCreateWebRun(body: unknown): CreateWebRunRequest {
 const HEADER_NAME =
   /^(content-type|accept|authorization|if-match|if-none-match|x-[a-z0-9-]{1,40})$/i;
 const REQUEST_PATH = /^\/(?!\/)[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]{0,2047}$/;
+
+/** A subset of visible test ids (checked against the challenge by the service). */
+function parseTestIds(value: unknown): readonly string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 50) {
+    throw badRequest('"tests" must be a list of 1 to 50 test ids.');
+  }
+  for (const id of value) {
+    if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 80) {
+      throw badRequest('"tests" must contain test ids.');
+    }
+  }
+  return [...new Set(value as string[])];
+}
 
 /** The HTTP client's requests (never trusted): count, then each one, then total size. */
 export function parseWebHttpRequests(value: unknown): readonly WebHttpRequest[] {

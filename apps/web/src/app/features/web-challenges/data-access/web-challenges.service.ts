@@ -1,3 +1,4 @@
+import type { TaskResults } from './task-status';
 import { Injectable, inject, signal } from '@angular/core';
 import type {
   CreateWebRunRequest,
@@ -169,4 +170,36 @@ export function writeLocalDraft(id: string, framework: WebFramework, draft: Loca
 
 export function removeLocalDraft(id: string, framework: WebFramework): void {
   removeKey(draftKey(id, framework));
+}
+
+/** Task results of guided assignments, kept in this browser per challenge version. */
+const taskResultsKey = (id: string, framework: WebFramework, version: number) =>
+  `web-task-results:${id}:${framework}:v${version}`;
+
+const isTaskResults = (v: unknown): v is TaskResults =>
+  typeof v === 'object' &&
+  v !== null &&
+  typeof (v as TaskResults).nextSeq === 'number' &&
+  typeof (v as TaskResults).outcomes === 'object' &&
+  (v as TaskResults).outcomes !== null;
+
+export function readTaskResults(
+  id: string,
+  framework: WebFramework,
+  version: number,
+): TaskResults | undefined {
+  return readJson(taskResultsKey(id, framework, version), isTaskResults);
+}
+
+export function writeTaskResults(
+  id: string,
+  framework: WebFramework,
+  version: number,
+  results: TaskResults,
+): void {
+  writeJson(taskResultsKey(id, framework, version), results);
+}
+
+export function removeTaskResults(id: string, framework: WebFramework, version: number): void {
+  removeKey(taskResultsKey(id, framework, version));
 }

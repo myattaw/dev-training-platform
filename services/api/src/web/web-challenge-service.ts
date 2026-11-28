@@ -19,7 +19,13 @@ import type { EntitlementService } from '../account/entitlements';
 import type { Caller } from '../auth';
 import { ApiError, badRequest, notFound } from '../http';
 import type { WebRunRecord, WebStore, WebTimedSessionRecord } from '../store/web-store';
-import { prepareProject, publicProgress, summaryOf, type WebChallengeContent } from './web-shared';
+import {
+  prepareProject,
+  publicProgress,
+  summaryOf,
+  visibleTestsOf,
+  type WebChallengeContent,
+} from './web-shared';
 
 export type { WebChallengeContent } from './web-shared';
 export { toRunResult } from './web-shared';
@@ -139,6 +145,12 @@ export class WebChallengeService {
   ): Promise<WebRunResponse> {
     const content = await this.accessible(user, challengeId);
     const { files } = prepareProject(content, request.framework, request.files);
+    if (request.tests) {
+      const known = new Set(visibleTestsOf(content, request.framework).map((t) => t.id));
+      if (request.tests.some((t) => !known.has(t))) {
+        throw badRequest('"tests" must name visible tests of this challenge and framework.');
+      }
+    }
     const acceptedAt = this.deps.now();
 
     let timed: WebTimedSessionRecord | undefined;
@@ -185,6 +197,7 @@ export class WebChallengeService {
       expiresAt: nowMs + RUN_RETENTION_MS,
       ...(timed ? { timedSessionId: timed.id } : {}),
       ...(request.mode === 'requests' ? { requests: request.requests ?? [] } : {}),
+      ...(request.tests ? { tests: request.tests } : {}),
     };
     await this.deps.store.createWebRun(run);
     // Grading continues elsewhere; the browser polls GET /api/web-runs/:id.
@@ -478,5 +491,6 @@ function publicRun(r: WebRunRecord): WebRun {
     ...(r.result ? { result: r.result } : {}),
     ...(r.progress ? { progress: r.progress } : {}),
     ...(r.timedSessionId ? { timedSessionId: r.timedSessionId } : {}),
+    ...(r.tests ? { tests: r.tests } : {}),
   };
 }

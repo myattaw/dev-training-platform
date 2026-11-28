@@ -238,6 +238,34 @@ export const source: WebChallengeSource = {
           }),
         ],
       ),
+      test(
+        'malformed-json',
+        'validation',
+        'A body that is not valid JSON returns HTTP 400 validation_failed with no field errors',
+        [
+          http.post('/api/items', '{"sku": "LMP-', {
+            status: 400,
+            json: [
+              json.equals('', {
+                error: {
+                  code: 'validation_failed',
+                  message: 'The request body could not be read.',
+                  fields: {},
+                },
+              }),
+            ],
+          }),
+        ],
+      ),
+      test(
+        'unknown-route',
+        'routing',
+        'An unknown route keeps HTTP 404 and an unsupported method keeps HTTP 405',
+        [
+          http.get('/api/suppliers', { status: 404 }),
+          http.delete('/api/items/MON-202', { status: 405 }),
+        ],
+      ),
     ],
   },
   hiddenTests: [
@@ -424,6 +452,20 @@ export const source: WebChallengeSource = {
       editable: ['Errors/ErrorHandling.cs', 'Errors/ApiExceptionHandler.cs'],
       configuration: ['InventoryApi.csproj', 'Program.cs'],
       entryFile: 'Errors/ErrorHandling.cs',
+      // Checks the debugging middleware is gone, whatever the handler answers yet.
+      taskTests: [
+        test(
+          'debug-details-removed',
+          'no-leaks',
+          'An unexpected failure no longer shows the exception type or stack trace',
+          [
+            http.get('/api/items/KBD-101/supplier-quote', {
+              status: 500,
+              json: [json.absent('exception'), json.absent('stackTrace')],
+            }),
+          ],
+        ),
+      ],
       guide: guide('aspnetcore'),
     }),
     implementation(dir, {
@@ -622,7 +664,7 @@ function guide(fw: Fw): WebImplementationGuide {
       'project-error-builder',
       'http-400',
     ],
-    verifiedBy: ['hidden:validation'],
+    verifiedBy: ['malformed-json', 'hidden:validation'],
   });
   const frameworkErrors: WebTask = {
     id: 'framework-errors',
@@ -665,7 +707,7 @@ function guide(fw: Fw): WebImplementationGuide {
       }),
       'http-404',
     ],
-    verifiedBy: ['hidden:routing'],
+    verifiedBy: ['unknown-route', 'hidden:routing'],
   };
   const tasks: WebTask[] = pick({
     aspnetcore: [
@@ -687,7 +729,7 @@ function guide(fw: Fw): WebImplementationGuide {
           'Replace the whole `app.Use(async (context, next) => { ... });` block with `app.UseExceptionHandler();` and keep `return app;`.',
         ],
         references: ['aspnet-middleware', 'aspnet-exception-handler'],
-        verifiedBy: ['unexpected-error', 'hidden:no-leaks', 'hidden:routing'],
+        verifiedBy: ['debug-details-removed', 'hidden:no-leaks', 'hidden:routing'],
       },
       {
         ...unreadable({ file: 'Errors/ErrorHandling.cs', region: 'add-services' }),
@@ -706,10 +748,11 @@ function guide(fw: Fw): WebImplementationGuide {
           'project-error-builder',
           'http-400',
         ],
-        verifiedBy: ['hidden:validation', 'invalid-item'],
+        verifiedBy: ['malformed-json', 'hidden:validation'],
       },
-      mapDomain,
-      hideInternal,
+      // The handler runs only once it is registered and the debug middleware is gone.
+      { ...mapDomain, requires: ['remove-debug-middleware', 'unreadable-body'] },
+      { ...hideInternal, requires: ['remove-debug-middleware', 'unreadable-body'] },
     ],
     'spring-boot': [mapDomain, unreadable(handler), frameworkErrors, hideInternal],
     django: [mapDomain, unreadable(handler), frameworkErrors, hideInternal],

@@ -202,6 +202,18 @@ function validateAssignment(
       error(tpath, 'docUrl must be an https URL');
   }
   const visible = new Set(source.challenge.visibleTests.map((t) => t.id));
+  const allIds = new Set([...visible, ...source.hiddenTests.map((t) => t.id)]);
+  for (const test of impl.taskTests ?? []) {
+    if (allIds.has(test.id)) error(ipath, `task test id "${test.id}" is already a test id`);
+    allIds.add(test.id);
+    visible.add(test.id);
+    validateTest(`${ipath}/task-test:${test.id}`, test, error);
+  }
+  for (const file of Object.keys(impl.probes ?? {})) {
+    if (!SAFE_PATH.test(file)) error(ipath, `unsafe probe path "${file}"`);
+    if (impl.editable.includes(file))
+      error(ipath, `probe "${file}" would replace an editable file`);
+  }
   const hidden = new Set(source.hiddenTests.map((t) => t.category));
   const taskIds = new Set<string>();
   const covered = new Map<string, Set<string>>();
@@ -230,6 +242,34 @@ function validateAssignment(
       const ok = v.startsWith('hidden:') ? hidden.has(v.slice(7)) : visible.has(v);
       if (!ok) error(tpath, `verifiedBy "${v}" is not a visible test id or hidden:<category>`);
     }
+    if (!task.verifiedBy.some((v) => !v.startsWith('hidden:'))) {
+      error(
+        tpath,
+        'at least one visible test must verify the task (it can show progress before submission)',
+      );
+    }
+  }
+  // Prerequisites: known tasks, no cycles.
+  const byId = new Map(guide.tasks.map((task) => [task.id, task]));
+  for (const task of guide.tasks) {
+    for (const r of task.requires ?? []) {
+      if (!byId.has(r)) error(`${ipath}/task:${task.id}`, `requires unknown task "${r}"`);
+      if (r === task.id) error(`${ipath}/task:${task.id}`, 'a task cannot require itself');
+    }
+  }
+  const visiting = new Set<string>();
+  const done = new Set<string>();
+  const cyclic = (id: string): boolean => {
+    if (done.has(id)) return false;
+    if (visiting.has(id)) return true;
+    visiting.add(id);
+    const found = (byId.get(id)?.requires ?? []).some(cyclic);
+    visiting.delete(id);
+    done.add(id);
+    return found;
+  };
+  for (const task of guide.tasks) {
+    if (cyclic(task.id)) error(`${ipath}/task:${task.id}`, 'task prerequisites form a cycle');
   }
   for (const [file, ids] of regions) {
     for (const id of ids) {

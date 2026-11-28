@@ -30,6 +30,8 @@ function regionsOf(text: string): Map<string, string> {
 async function replaceRegion(page: Page, task: RegExp, code: string): Promise<void> {
   await page.getByRole('tab', { name: 'Tasks' }).click();
   await page.locator('app-task-panel').getByRole('button', { name: task }).first().click();
+  // The task opens its file and focuses its region: wait for that before selecting.
+  await expect(page.locator('app-project-editor .monaco-editor.focused')).toBeVisible();
   // Ctrl+A in a file with editable regions selects the region at the cursor.
   await page.keyboard.press('ControlOrMeta+A');
   await page.evaluate((t) => navigator.clipboard.writeText(t), code);
@@ -131,6 +133,20 @@ test.describe('web challenge editor (Spring Boot)', () => {
     );
   });
 
+  test('the task sidebar wraps long text instead of scrolling sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
+    const panel = page.locator('app-task-panel');
+    await panel.getByRole('button', { name: /Answer POST/ }).click();
+    for (let i = 1; i <= 3; i++) {
+      await panel.getByRole('button', { name: new RegExp(`Show hint ${i} of 3`) }).click();
+    }
+    await expect(panel.locator('.refs')).toBeVisible();
+    const side = page.locator('.side-panel').first();
+    const overflow = await side.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
   test('the reference panel explains ResponseEntity.created without the solution', async ({
     page,
   }) => {
@@ -150,6 +166,8 @@ test.describe('web challenge editor (Spring Boot)', () => {
 test.describe('web development challenges', () => {
   test.skip(skip, 'needs Docker and the web runner images');
   test.setTimeout(300_000);
+  // One local user, and the API allows one run per user at a time: these tests run in turn.
+  test.describe.configure({ mode: 'serial' });
 
   test('catalog, details and framework filter', async ({ page }) => {
     await page.goto('/web-challenges');
@@ -223,12 +241,106 @@ test.describe('web development challenges', () => {
     await expect(page.getByText('Solved. Your progress is saved.')).toBeVisible();
     // Every task is verified by the tests of the accepted submission.
     await page.getByRole('tab', { name: 'Tasks' }).click();
-    await expect(page.locator('app-task-panel')).toContainText('3 of 3 tasks verified by tests');
+    await expect(page.locator('app-task-panel')).toContainText('3 of 3 tasks verified');
 
     await page.goto('/web-challenges/employee-rest-api');
     await expect(
       page.getByRole('radio', { name: /Django REST Framework/ }).locator('..'),
     ).toContainText('Completed');
+  });
+
+  test('a task shows progress as soon as its own visible tests pass (Spring Boot, Read one employee)', async ({
+    page,
+  }) => {
+    await page.goto('/web-challenges/employee-rest-api/spring-boot/workspace');
+    // Start from the starter code (other tests edit this workspace too).
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
+    const panel = page.locator('app-task-panel');
+    await expect(panel).toContainText('0 of 6 tasks passing');
+    const task = (name: RegExp) => panel.locator('li.task').filter({ hasText: name });
+    const readOne = task(/Read one employee/);
+    await expect(readOne.locator('.state-line')).toHaveText('Not tested');
+
+    // Implement only GET /api/employees/{id}.
+    const getById = [
+      '    @GetMapping("/{id}")',
+      '    public ResponseEntity<Employee> getById(@PathVariable long id) {',
+      '        return ResponseEntity.of(employees.findById(id));',
+      '    }',
+    ].join('\n');
+    const imports = [
+      'import com.pracstack.employees.model.CreateEmployeeRequest;',
+      'import com.pracstack.employees.model.Employee;',
+      'import com.pracstack.employees.service.CreateResult;',
+      'import com.pracstack.employees.service.EmployeeService;',
+      'import java.util.List;',
+      'import org.springframework.http.ResponseEntity;',
+      'import org.springframework.web.bind.annotation.GetMapping;',
+      'import org.springframework.web.bind.annotation.PathVariable;',
+      'import org.springframework.web.bind.annotation.RequestMapping;',
+      'import org.springframework.web.bind.annotation.RestController;',
+    ].join('\n');
+    await replaceRegion(page, /Read one employee/, getById);
+    // The imports region: Ctrl+A at the top of the file selects it.
+    await page.keyboard.press('ControlOrMeta+Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.evaluate((t) => navigator.clipboard.writeText(t), imports);
+    await page.keyboard.press('ControlOrMeta+V');
+
+    // Waits for this run, not the previous one's result: the button is disabled while it runs.
+    const run = page.getByRole('button', { name: 'Run tests' });
+    const runTests = async () => {
+      await run.click();
+      await expect(run).toBeDisabled();
+      await expect(run).toBeEnabled({ timeout: 120_000 });
+      await page.getByRole('tab', { name: 'Tasks' }).click();
+    };
+    await runTests();
+    // The GET task passes on its visible tests; hidden ones wait for submission.
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+    await expect(panel).toContainText('1 of 6 tasks passing');
+    await expect(readOne.locator('.status')).toHaveAttribute(
+      'title',
+      '2/2 visible tests passed. Final verification on submission.',
+    );
+    // Unfinished tasks are failed or blocked, never passing, and do not hold the GET task back.
+    await expect(task(/Answer POST/).locator('.state-line')).toHaveText(
+      /Failed|Cannot be verified yet/,
+    );
+    await expect(task(/Validate the fields/).locator('.state-line')).toHaveText('Failed');
+
+    // Editing the GET code makes its result stale.
+    await replaceRegion(
+      page,
+      /Read one employee/,
+      getById.replace('ResponseEntity.of(employees.findById(id))', 'null'),
+    );
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(readOne.locator('.state-line')).toHaveText('Needs retesting');
+
+    // Broken: returning null for an unknown employee fails the 404 test.
+    await runTests();
+    await expect(readOne.locator('.state-line')).toHaveText('Failed');
+
+    // Fixed again: the check returns.
+    await replaceRegion(page, /Read one employee/, getById);
+    await runTests();
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+
+    // "Run task tests" runs only this task's tests.
+    await readOne.getByRole('button', { name: 'Run task tests' }).click();
+    await expect(run).toBeDisabled();
+    await expect(page.getByText(/^Task tests: /)).toBeVisible({ timeout: 120_000 });
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+
+    // Results survive a reload (same code), and Reset clears them.
+    await page.reload();
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
   });
 
   test('drafts survive a reload and stay separate per framework', async ({ page }) => {

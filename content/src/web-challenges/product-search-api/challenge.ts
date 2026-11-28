@@ -3,6 +3,7 @@ import type {
   WebImplementationGuide,
   WebReferenceTopic,
   WebTask,
+  WebTest,
 } from '@pracstack/content-model';
 import {
   challengeDir,
@@ -23,6 +24,100 @@ import { SPRING_TOPICS } from '../references/spring-boot';
  * parameters. One HTTP contract, three framework implementations.
  */
 const dir = challengeDir(import.meta.url);
+
+/** Task test of the price parsing, through a test-only probe endpoint (<framework>/probes). */
+const PARSE_PRICE_TASK_TEST: WebTest = test(
+  'task-parse-price',
+  'task',
+  'Reading a price parameter accepts a trimmed number, ignores a blank value and rejects text and negatives',
+  [
+    http.post(
+      '/__probe/parse-price',
+      { name: 'minPrice', raw: ' 15.00 ' },
+      { status: 200, json: [json.equals('price', 15), json.equals('errors', {})] },
+    ),
+    http.post(
+      '/__probe/parse-price',
+      { name: 'minPrice', raw: '   ' },
+      { status: 200, json: [json.equals('price', null), json.equals('errors', {})] },
+    ),
+    http.post(
+      '/__probe/parse-price',
+      { name: 'maxPrice', raw: 'ten' },
+      { status: 200, json: [json.equals('price', null), json.exists('errors.maxPrice')] },
+    ),
+    http.post(
+      '/__probe/parse-price',
+      { name: 'minPrice', raw: '-1' },
+      { status: 200, json: [json.equals('price', null), json.exists('errors.minPrice')] },
+    ),
+  ],
+);
+
+/**
+ * Task tests of the service-based implementations (Spring Boot, ASP.NET Core):
+ * they call ProductSearchService through probe endpoints, so price parsing, the
+ * range check and filtering can each be checked before the controller passes
+ * the query parameters on.
+ */
+const SERVICE_TASK_TESTS: readonly WebTest[] = [
+  PARSE_PRICE_TASK_TEST,
+  test(
+    'task-validate-range',
+    'task',
+    'search(…) is Invalid when minPrice is above maxPrice or a price is not a number',
+    [
+      http.post(
+        '/__probe/search',
+        { minPrice: '60', maxPrice: '20' },
+        { status: 200, json: [json.equals('result', 'invalid'), json.exists('errors.maxPrice')] },
+      ),
+      http.post(
+        '/__probe/search',
+        { minPrice: 'abc' },
+        { status: 200, json: [json.equals('result', 'invalid'), json.exists('errors.minPrice')] },
+      ),
+    ],
+  ),
+  test(
+    'task-filter-catalog',
+    'task',
+    'search(…) filters by name, exact category and price, in id order',
+    [
+      http.post(
+        '/__probe/search',
+        { q: '  BOTTLE ' },
+        { status: 200, json: [json.equals('result', 'found'), json.equals('ids', [14])] },
+      ),
+      http.post(
+        '/__probe/search',
+        { category: 'Outdoor', maxPrice: '20' },
+        { status: 200, json: [json.equals('ids', [14, 15])] },
+      ),
+      http.post(
+        '/__probe/search',
+        { category: 'outdoor' },
+        { status: 200, json: [json.equals('ids', [])] },
+      ),
+    ],
+  ),
+];
+
+/** Task tests of the Django implementation: price parsing through a probe, the range check over HTTP. */
+const DJANGO_TASK_TESTS: readonly WebTest[] = [
+  PARSE_PRICE_TASK_TEST,
+  test(
+    'task-validate-range',
+    'task',
+    'A minPrice above maxPrice returns HTTP 400 with an error for maxPrice',
+    [
+      http.get('/api/products?minPrice=60&maxPrice=20', {
+        status: 400,
+        json: [json.exists('errors.maxPrice')],
+      }),
+    ],
+  ),
+];
 
 const HTTP_REFERENCES: readonly WebReferenceTopic[] = [
   HTTP_TOPICS.ok,
@@ -340,6 +435,7 @@ export const source: WebChallengeSource = {
       editable: ['Controllers/ProductsController.cs', 'Services/ProductSearchService.cs'],
       configuration: ['ProductCatalog.csproj', 'Program.cs'],
       entryFile: 'Controllers/ProductsController.cs',
+      taskTests: SERVICE_TASK_TESTS,
       guide: serviceGuide('csharp', {
         controller: 'Controllers/ProductsController.cs',
         service: 'Services/ProductSearchService.cs',
@@ -405,6 +501,7 @@ export const source: WebChallengeSource = {
         'src/main/java/com/pracstack/products/ProductApplication.java',
       ],
       entryFile: 'src/main/java/com/pracstack/products/web/ProductController.java',
+      taskTests: SERVICE_TASK_TESTS,
       spring: { mainClass: 'com.pracstack.products.ProductApplication', librarySet: 'core' },
       guide: serviceGuide('java', {
         controller: 'src/main/java/com/pracstack/products/web/ProductController.java',
@@ -477,6 +574,7 @@ export const source: WebChallengeSource = {
         'fixtures/seed.json',
       ],
       entryFile: 'products/views.py',
+      taskTests: DJANGO_TASK_TESTS,
       guide: {
         modes: ['guided', 'interview'],
         tasks: [
@@ -498,7 +596,7 @@ export const source: WebChallengeSource = {
               '`text = clean(raw)`; if it is `None` return `None`; `value = parse_decimal(text)`; if `value is None` add "must be a number" and return `None`; if `value < 0` add "must not be negative" and return `None`; else return `value`.',
             ],
             references: ['project-parse-decimal', 'python-decimal', 'http-400'],
-            verifiedBy: ['rejects-invalid-price', 'hidden:validation'],
+            verifiedBy: ['task-parse-price', 'hidden:validation'],
           },
           {
             id: 'validate-range',
@@ -518,7 +616,9 @@ export const source: WebChallengeSource = {
               'After both calls: `if min_price is not None and max_price is not None and min_price > max_price: errors["maxPrice"] = [...]`, then `if errors: return Response({"errors": errors}, status=status.HTTP_400_BAD_REQUEST)`.',
             ],
             references: ['drf-api-view', 'drf-response', 'http-400'],
-            verifiedBy: ['rejects-invalid-price', 'hidden:validation'],
+            verifiedBy: ['task-validate-range', 'rejects-invalid-price', 'hidden:validation'],
+            // The range check reads the prices with parse_price.
+            requires: ['parse-price'],
           },
           {
             id: 'filter-catalog',
@@ -546,6 +646,8 @@ export const source: WebChallengeSource = {
               'hidden:search',
               'hidden:edge-cases',
             ],
+            // Filtering by price reads the prices with parse_price.
+            requires: ['parse-price'],
           },
           {
             id: 'read-one',
@@ -648,7 +750,14 @@ function serviceGuide(
               'aspnet-anonymous-bodies',
               'csharp-switch-expression',
             ],
-        verifiedBy: ['searches-by-name', 'filters-by-category-and-price', 'rejects-invalid-price'],
+        verifiedBy: [
+          'lists-all-products',
+          'searches-by-name',
+          'filters-by-category-and-price',
+          'rejects-invalid-price',
+        ],
+        // These tests go through the service's search.
+        requires: ['parse-price', 'validate-range', 'filter-catalog'],
       },
       {
         id: 'parse-price',
@@ -675,7 +784,7 @@ function serviceGuide(
         references: java
           ? ['project-decimal-text', 'project-clean', 'java-big-decimal', 'java-collecting-errors']
           : ['project-decimal-text', 'project-clean', 'csharp-decimal', 'csharp-collecting-errors'],
-        verifiedBy: ['rejects-invalid-price', 'hidden:validation'],
+        verifiedBy: ['task-parse-price', 'hidden:validation'],
       },
       {
         id: 'validate-range',
@@ -702,7 +811,9 @@ function serviceGuide(
         references: java
           ? ['java-big-decimal', 'java-collecting-errors', 'http-400']
           : ['csharp-decimal', 'csharp-collecting-errors', 'http-400'],
-        verifiedBy: ['rejects-invalid-price', 'hidden:validation'],
+        verifiedBy: ['task-validate-range', 'hidden:validation'],
+        // The range check reads the prices with parsePrice.
+        requires: ['parse-price'],
       },
       {
         id: 'filter-catalog',
@@ -729,13 +840,9 @@ function serviceGuide(
         references: java
           ? ['java-streams', 'java-strings', 'java-big-decimal', 'project-search-result']
           : ['csharp-linq', 'csharp-strings', 'project-search-result'],
-        verifiedBy: [
-          'lists-all-products',
-          'searches-by-name',
-          'filters-by-category-and-price',
-          'hidden:search',
-          'hidden:edge-cases',
-        ],
+        verifiedBy: ['task-filter-catalog', 'hidden:search', 'hidden:edge-cases'],
+        // Filtering by price reads the prices with parsePrice.
+        requires: ['parse-price'],
       },
       {
         id: 'read-one',

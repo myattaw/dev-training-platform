@@ -3,6 +3,7 @@ import type {
   WebImplementationGuide,
   WebReferenceTopic,
   WebTask,
+  WebTest,
 } from '@pracstack/content-model';
 import {
   challengeDir,
@@ -39,6 +40,58 @@ const paging = (page: number, pageSize: number, totalPages: number) => [
   json.equals('pageSize', pageSize),
   json.equals('totalCount', 25),
   json.equals('totalPages', totalPages),
+];
+
+/**
+ * Task tests of the controller/service implementations (Spring Boot, ASP.NET
+ * Core): they call OrderService.getPage through a test-only probe endpoint
+ * (<framework>/probes) with raw query values, so the service tasks can be
+ * checked before the controller passes its parameters on. The history is
+ * read-only, so they cannot disturb the other tests.
+ */
+const SERVICE_TASK_TESTS: readonly WebTest[] = [
+  test(
+    'task-validate-parameters',
+    'task',
+    'getPage(…) reports each invalid parameter, and only those',
+    [
+      http.get('/__probe/page?pageSize=51', {
+        status: 400,
+        json: [json.exists('errors.pageSize'), json.absent('errors.page')],
+      }),
+      http.get('/__probe/page?page=-3&sort=name&direction=sideways', {
+        status: 400,
+        json: [
+          json.exists('errors.page'),
+          json.exists('errors.sort'),
+          json.exists('errors.direction'),
+          json.absent('errors.pageSize'),
+        ],
+      }),
+    ],
+  ),
+  test(
+    'task-take-page',
+    'task',
+    'getPage(…) skips and takes the right orders and computes the totals',
+    [
+      http.get('/__probe/page?page=2&pageSize=4', {
+        status: 200,
+        json: [...paging(2, 4, 7), ...items(5, 6, 7, 8)],
+      }),
+    ],
+  ),
+  test(
+    'task-sort-stable',
+    'task',
+    'getPage(…) sorts by total, largest first, ties by the smaller id',
+    [
+      http.get('/__probe/page?sort=total&direction=desc&pageSize=5', {
+        status: 200,
+        json: [...paging(1, 5, 5), ...items(8, 25, 18, 5, 22)],
+      }),
+    ],
+  ),
 ];
 
 export const source: WebChallengeSource = {
@@ -339,6 +392,7 @@ export const source: WebChallengeSource = {
       editable: ['Controllers/OrdersController.cs', 'Services/OrderService.cs'],
       configuration: ['OrderHistory.csproj', 'Program.cs'],
       entryFile: 'Services/OrderService.cs',
+      taskTests: SERVICE_TASK_TESTS,
       guide: guide('csharp', {
         controller: 'Controllers/OrdersController.cs',
         service: 'Services/OrderService.cs',
@@ -394,6 +448,7 @@ export const source: WebChallengeSource = {
       ],
       entryFile: 'src/main/java/com/pracstack/orders/service/OrderService.java',
       spring: { mainClass: 'com.pracstack.orders.OrderApplication', librarySet: 'core' },
+      taskTests: SERVICE_TASK_TESTS,
       guide: guide('java', {
         controller: 'src/main/java/com/pracstack/orders/web/OrderController.java',
         service: 'src/main/java/com/pracstack/orders/service/OrderService.java',
@@ -510,6 +565,8 @@ export const source: WebChallengeSource = {
             ],
             references: ['django-querysets'],
             verifiedBy: ['sorted-by-total-desc', 'hidden:sorting'],
+            // Its test asks for a page size of 5.
+            requires: ['take-page'],
           },
           {
             id: 'take-page',
@@ -613,6 +670,8 @@ function guide(
               'http-400',
             ],
         verifiedBy: ['rejects-large-page-size', 'second-page', 'hidden:validation'],
+        // Its tests go through the service: validation and paging must work.
+        requires: ['validate-parameters', 'take-page'],
       },
       {
         id: 'validate-parameters',
@@ -640,7 +699,7 @@ function guide(
         references: java
           ? ['project-query-values', 'java-collecting-errors', 'http-400']
           : ['project-query-values', 'csharp-collecting-errors', 'http-400'],
-        verifiedBy: ['rejects-large-page-size', 'hidden:validation', 'hidden:edge-cases'],
+        verifiedBy: ['task-validate-parameters', 'hidden:validation', 'hidden:edge-cases'],
       },
       {
         id: 'sort-stable',
@@ -668,7 +727,9 @@ function guide(
         references: java
           ? ['java-comparators', 'java-switch-patterns']
           : ['csharp-linq', 'csharp-switch-expression'],
-        verifiedBy: ['sorted-by-total-desc', 'hidden:sorting'],
+        verifiedBy: ['task-sort-stable', 'hidden:sorting'],
+        // Its test asks for a page size of 5.
+        requires: ['take-page'],
       },
       {
         id: 'take-page',
@@ -695,7 +756,7 @@ function guide(
         references: java
           ? ['java-streams', 'project-order-repository', 'http-200']
           : ['csharp-linq', 'project-order-repository', 'http-200'],
-        verifiedBy: ['default-page', 'second-page', 'hidden:pagination'],
+        verifiedBy: ['task-take-page', 'hidden:pagination'],
       },
     ] satisfies WebTask[],
   };

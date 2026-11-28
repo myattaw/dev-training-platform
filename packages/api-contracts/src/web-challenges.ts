@@ -103,6 +103,11 @@ export interface CreateWebRunRequest {
   readonly mode: WebRunMode;
   /** Mode `requests` only: the requests to send, in order, to one fresh application. */
   readonly requests?: readonly WebHttpRequest[];
+  /**
+   * Mode `visible` only: run just these visible tests (a task's tests). Still one
+   * run (one build, one application), counted like any other.
+   */
+  readonly tests?: readonly string[];
   /** Submit within a timed session (deadline enforced by the server). */
   readonly timedSessionId?: string;
 }
@@ -119,6 +124,8 @@ export interface WebRun {
   /** Progress after a graded submission. */
   readonly progress?: WebChallengeProgress;
   readonly timedSessionId?: string;
+  /** A visible run limited to these tests (a task's tests). */
+  readonly tests?: readonly string[];
 }
 
 /** POST /api/web-challenges/:id/runs, GET /api/web-runs/:id */

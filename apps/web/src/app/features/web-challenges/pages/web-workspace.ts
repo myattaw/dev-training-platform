@@ -39,12 +39,24 @@ import { DifficultyBadge } from '../../challenges/ui/difficulty-badge';
 import {
   readLocalDraft,
   readLocalRequests,
+  readTaskResults,
   removeLocalDraft,
+  removeTaskResults,
   WebChallengesService,
   writeLocalDraft,
   writeLocalRequests,
+  writeTaskResults,
 } from '../data-access/web-challenges.service';
 import { restoreDraft } from '../data-access/draft-migration';
+import {
+  EMPTY_RESULTS,
+  recordRun,
+  type RunProblem,
+  snapshotOf,
+  type CodeSnapshot,
+  type TaskResults,
+  taskViews,
+} from '../data-access/task-status';
 import { explainDiagnostic } from '../editor/hints';
 import { projectSymbols } from '../editor/project-symbols';
 import { FileTree, type TreeFilter } from '../ui/file-tree';
@@ -52,7 +64,7 @@ import { HttpClient } from '../ui/http-client';
 import { type EditorTarget, ProjectEditor } from '../ui/project-editor';
 import { ReferencePanel } from '../ui/reference-panel';
 import { RunResults } from '../ui/run-results';
-import { TaskPanel, type TaskStatus } from '../ui/task-panel';
+import { TaskPanel } from '../ui/task-panel';
 
 type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'saved-locally';
 type BottomTab = 'tests' | 'http' | 'output' | 'reference';
@@ -143,8 +155,10 @@ export class WebWorkspace {
   } | null>(null);
   protected readonly treeFilter = signal<TreeFilter>('all');
   protected readonly referenceFocus = signal<string | undefined>(undefined);
-  /** The latest result of every test seen this session: visible ids, and `hidden:<category>`. */
-  private readonly testOutcomes = signal<ReadonlyMap<string, boolean>>(new Map());
+  /** What the tests said, with the code each result ran against (task checklist). */
+  protected readonly taskResults = signal<TaskResults>(EMPTY_RESULTS);
+  /** Runs started here: their number and the code they used, until they finish. */
+  private readonly pendingRuns = new Map<string, { seq: number; snapshot: CodeSnapshot }>();
   protected readonly sideTab = signal<SideTab>('files');
   protected readonly bottomTab = signal<BottomTab>('tests');
   protected readonly run = signal<WebRun | undefined>(undefined);
@@ -217,22 +231,19 @@ export class WebWorkspace {
     () => new Set(this.diagnostics().flatMap((d) => (d.file ? [d.file] : []))),
   );
 
-  /** A task is verified only when every test that checks it passed in the latest run with it. */
-  protected readonly taskStatus = computed<ReadonlyMap<string, TaskStatus>>(() => {
-    const outcomes = this.testOutcomes();
-    const status = new Map<string, TaskStatus>();
-    for (const task of this.guide()?.tasks ?? []) {
-      const known = task.verifiedBy.map((t) => outcomes.get(t));
-      status.set(
-        task.id,
-        known.some((k) => k === false)
-          ? 'failing'
-          : known.every((k) => k === true)
-            ? 'verified'
-            : 'not-run',
-      );
-    }
-    return status;
+  /** The state of each task, from the results and the code as it is now. */
+  protected readonly taskViews = computed(() =>
+    taskViews(
+      this.guide()?.tasks ?? [],
+      this.taskResults(),
+      snapshotOf(this.contents(), this.editableFiles()),
+    ),
+  );
+
+  /** The tests the Tests tab lists: the challenge's visible tests and this framework's task tests. */
+  protected readonly visibleTests = computed(() => {
+    const l = this.loaded();
+    return l ? [...l.challenge.visibleTests, ...(l.project.taskTests ?? [])] : [];
   });
 
   protected readonly referenceTitle = computed(() => {
@@ -418,7 +429,8 @@ export class WebWorkspace {
       this.openTabs.set([project.entryFile]);
       this.active.set(project.entryFile);
       this.sideTab.set(project.guide ? 'tasks' : 'files');
-      this.testOutcomes.set(new Map());
+      this.pendingRuns.clear();
+      this.taskResults.set(readTaskResults(id, fw, version) ?? EMPTY_RESULTS);
       this.saveStatus.set(this.migrated() ? 'unsaved' : 'saved');
       if (this.migrated()) setTimeout(() => this.flushLocal());
     } catch (err) {
@@ -520,19 +532,40 @@ export class WebWorkspace {
     this.shortcutsDialog()?.nativeElement.close();
   }
 
-  /** Remembers what the tests said, for the task checklist. */
+  /** Runs only one task's visible tests (still one run, counted like Run tests). */
+  protected runTask(task: WebTask): void {
+    const ids = task.verifiedBy.filter((v) => !v.startsWith('hidden:'));
+    if (ids.length > 0) void this.runTests('visible', ids);
+  }
+
+  /**
+   * Remembers what a run's tests said, with the code the run used, for the
+   * task checklist. A run that built or started nothing blocks the tasks
+   * until the next run. Older runs never replace newer results.
+   */
   private recordOutcomes(run: WebRun): void {
+    const meta = this.pendingRuns.get(run.id);
     const result = run.result;
-    if (!result || run.mode === 'requests') return;
-    if (result.visible.length === 0 && result.hidden.length === 0) return;
-    const next = new Map(this.testOutcomes());
-    for (const v of result.visible) next.set(v.id, v.passed);
-    const byCategory = new Map<string, boolean>();
-    for (const h of result.hidden) {
-      byCategory.set(h.category, (byCategory.get(h.category) ?? true) && h.passed);
+    if (!meta || !result || run.mode === 'requests') return;
+    this.pendingRuns.delete(run.id);
+    const problems: Partial<Record<string, RunProblem['kind']>> = {
+      'compilation-error': 'compilation',
+      'startup-error': 'startup',
+      'time-limit-exceeded': 'limit',
+      'resource-limit-exceeded': 'limit',
+      'infrastructure-error': 'infrastructure',
+    };
+    const problem = problems[result.verdict];
+    const next = recordRun(this.taskResults(), meta.seq, meta.snapshot, {
+      visible: result.visible.map((v) => ({ id: v.id, passed: v.passed })),
+      hidden: result.hidden,
+      ...(problem ? { problem } : {}),
+    });
+    this.taskResults.set(next);
+    const loaded = this.loaded();
+    if (loaded) {
+      writeTaskResults(this.id(), this.framework() as WebFramework, loaded.challenge.version, next);
     }
-    for (const [category, passed] of byCategory) next.set(`hidden:${category}`, passed);
-    this.testOutcomes.set(next);
   }
 
   protected openDiagnostic(d: WebDiagnostic): void {
@@ -615,6 +648,10 @@ export class WebWorkspace {
     if (!loaded) return;
     this.contents.set({ ...loaded.starter });
     this.migrated.set(null);
+    // Results about the code that was reset no longer mean anything.
+    this.pendingRuns.clear();
+    this.taskResults.set(EMPTY_RESULTS);
+    removeTaskResults(this.id(), this.framework() as WebFramework, loaded.challenge.version);
     removeLocalDraft(this.id(), this.framework() as WebFramework);
     void this.service
       .deleteAccountDraft(this.id(), this.framework() as WebFramework)
@@ -631,19 +668,26 @@ export class WebWorkspace {
 
   /* ---------- Runs and submissions ---------- */
 
-  protected async runTests(mode: 'visible' | 'submit'): Promise<void> {
+  protected async runTests(mode: 'visible' | 'submit', tests?: readonly string[]): Promise<void> {
     if (this.running()) return;
     this.runError.set(null);
     this.bottomTab.set('tests');
     this.flushLocal();
+    const files = this.submittedFiles();
+    const results = this.taskResults();
+    const seq = results.nextSeq;
+    this.taskResults.set({ ...results, nextSeq: seq + 1 });
+    const snapshot = snapshotOf(files, this.editableFiles());
     try {
       const timed = this.timedSession();
       const res = await this.service.createRun(this.id(), {
         framework: this.framework() as WebFramework,
-        files: this.submittedFiles(),
+        files,
         mode,
         ...(mode === 'submit' && timed ? { timedSessionId: timed.id } : {}),
+        ...(mode === 'visible' && tests ? { tests } : {}),
       });
+      this.pendingRuns.set(res.run.id, { seq, snapshot });
       this.run.set(res.run);
       this.announce(mode === 'submit' ? 'Submission started.' : 'Running the visible tests.');
       this.poll(res.run.id, 'tests');
@@ -699,7 +743,9 @@ export class WebWorkspace {
             ? 'Submission'
             : res.run.mode === 'requests'
               ? 'HTTP requests'
-              : 'Visible tests';
+              : res.run.tests
+                ? 'Task tests'
+                : 'Visible tests';
         this.announce(`${what}: ${verdict.replace(/-/g, ' ')}.`);
         if (res.run.progress) this.service.recordProgress(res.run.progress);
         if (res.run.timedSessionId) {

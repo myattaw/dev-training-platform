@@ -128,10 +128,18 @@ export interface WebTask {
   /** Reference topics (ids in the implementation's guide) relevant to this task. */
   readonly references: readonly string[];
   /**
-   * The tests that verify the task: visible test ids, and `hidden:<category>` for
-   * hidden tests. A task shows as verified only when all of them passed.
+   * The tests that verify the task: visible test ids (the challenge's or this
+   * implementation's task tests), and `hidden:<category>` for hidden tests. At
+   * least one must be visible: a task shows as passing when its visible tests
+   * pass, and as verified when its hidden categories passed in a submission too.
    */
   readonly verifiedBy: readonly string[];
+  /**
+   * Tasks this task's tests go through (e.g. the endpoint that calls the service
+   * method). While one of them is not passing, a failure of this task's tests
+   * is shown as "blocked" rather than as a mistake in this task.
+   */
+  readonly requires?: readonly string[];
 }
 
 /** An entry of the in-IDE reference panel (original text; links to official documentation). */
@@ -248,6 +256,12 @@ export interface WebImplementation {
   readonly entryFile: string;
   /** Tasks, hints and reference topics (guided assignments). */
   readonly guide?: WebImplementationGuide;
+  /**
+   * Visible tests of this implementation only, run with the visible tests (not in
+   * submissions): they check one task in isolation, often through probe
+   * endpoints the server adds to the project for test runs.
+   */
+  readonly taskTests?: readonly WebTest[];
 }
 
 /** Catalog row (in the public manifest). */
@@ -300,6 +314,12 @@ export interface WebImplementationGrading {
   readonly framework: WebFramework;
   /** Reference versions of the editable files (proven to pass every test by the build checks). */
   readonly referenceFiles: Readonly<Record<string, string>>;
+  /**
+   * Probe files added (by the trusted server) to the project for runs: small
+   * test-only endpoints that call one task's code directly, for task tests.
+   * They hold no expected values; they are not shown in the workspace.
+   */
+  readonly probes?: Readonly<Record<string, string>>;
   /** Spring Boot: the main class and the runner library set. */
   readonly spring?: {
     readonly mainClass: string;
@@ -331,6 +351,9 @@ export interface WebImplementationSource {
    */
   readonly configuration?: readonly string[];
   readonly guide?: WebImplementationGuide;
+  readonly taskTests?: readonly WebTest[];
+  /** Probe files (path → content), see WebImplementationGrading.probes. */
+  readonly probes?: Readonly<Record<string, string>>;
   /** Reference versions of editable files, path → content. */
   readonly reference: Readonly<Record<string, string>>;
   readonly entryFile: string;
@@ -378,6 +401,7 @@ export function splitWebChallenge(source: WebChallengeSource): {
         access: fileAccess(impl, path),
       })),
     ...(impl.guide ? { guide: impl.guide } : {}),
+    ...(impl.taskTests?.length ? { taskTests: impl.taskTests } : {}),
   }));
   const challenge: WebChallenge = {
     id: c.id,
@@ -432,6 +456,7 @@ export function splitWebChallenge(source: WebChallengeSource): {
         framework: i.framework,
         referenceFiles: i.reference,
         ...(i.spring ? { spring: i.spring } : {}),
+        ...(i.probes && Object.keys(i.probes).length > 0 ? { probes: i.probes } : {}),
       })),
     },
   };

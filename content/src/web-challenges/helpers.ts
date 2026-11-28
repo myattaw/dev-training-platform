@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
@@ -15,6 +15,7 @@ import type {
  *
  *   <challenge>/<framework>/starter/**    the whole starter project
  *   <challenge>/<framework>/reference/**  reference versions of editable files
+ *   <challenge>/<framework>/probes/**     test-only endpoints added for task tests
  *   <challenge>/<framework>/mutants/<name>/**  deliberately wrong versions that
  *                                               the hidden tests must catch
  */
@@ -58,13 +59,15 @@ export function readMutants(dir: string, framework: Mutant['framework']): Mutant
 /** An implementation read from disk. */
 export function implementation(
   dir: string,
-  options: Omit<WebImplementationSource, 'starter' | 'reference'>,
+  options: Omit<WebImplementationSource, 'starter' | 'reference' | 'probes'>,
 ): WebImplementationSource {
   const base = join(dir, options.framework);
   return {
     ...options,
     starter: readProject(join(base, 'starter')),
     reference: options.status === 'available' ? readProject(join(base, 'reference')) : {},
+    // Test-only probe endpoints the server adds to the project for runs (see WebImplementationGrading).
+    ...(existsSync(join(base, 'probes')) ? { probes: readProject(join(base, 'probes')) } : {}),
   };
 }
 
