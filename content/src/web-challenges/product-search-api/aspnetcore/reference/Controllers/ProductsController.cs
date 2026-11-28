@@ -1,6 +1,8 @@
+// BEGIN EDITABLE: imports
 using ProductCatalog.Models;
 using ProductCatalog.Services;
 using Microsoft.AspNetCore.Mvc;
+// END EDITABLE: imports
 
 namespace ProductCatalog.Controllers;
 
@@ -8,7 +10,7 @@ namespace ProductCatalog.Controllers;
 [Route("api/products")]
 public class ProductsController(ProductSearchService products) : ControllerBase
 {
-    // GET /api/products?q=&category=&minPrice=&maxPrice=
+    // BEGIN EDITABLE: search
     [HttpGet]
     public IActionResult Search(
         [FromQuery] string? q,
@@ -21,8 +23,11 @@ public class ProductsController(ProductSearchService products) : ControllerBase
             SearchResult.Invalid invalid => BadRequest(new { errors = invalid.Errors }),
             _ => throw new InvalidOperationException(),
         };
+    // END EDITABLE: search
 
+    // BEGIN EDITABLE: get-by-id
     [HttpGet("{id:int}")]
     public ActionResult<Product> GetById(int id) =>
         products.Find(id) is { } product ? product : NotFound();
+    // END EDITABLE: get-by-id
 }

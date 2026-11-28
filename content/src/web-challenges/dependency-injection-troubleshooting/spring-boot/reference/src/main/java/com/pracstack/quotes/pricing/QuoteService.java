@@ -1,16 +1,18 @@
 package com.pracstack.quotes.pricing;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.quotes.catalog.Product;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+// END EDITABLE: imports
 
-/** Prices a validated quote request. */
+/** Prices a validated quote request. A singleton bean (Spring's default scope). */
 @Service
 public class QuoteService {
-    // QuoteService is a singleton: injecting a prototype directly would create ONE
-    // builder when this service is created and share it forever. Ask the provider
-    // for a fresh builder for every quote instead.
+    // BEGIN EDITABLE: builder-injection
+    // A singleton that received a prototype once keeps that one instance forever:
+    // ask the provider for a fresh builder for every quote instead.
     private final ObjectProvider<QuoteBuilder> builders;
     private final DiscountPolicy discounts;
 
@@ -25,4 +27,5 @@ public class QuoteService {
         for (Map.Entry<Product, Integer> line : lines) builder.add(line.getKey(), line.getValue());
         return builder.build(discounts);
     }
+    // END EDITABLE: builder-injection
 }

@@ -1,8 +1,11 @@
 """Queries and business rules for tasks."""
+# BEGIN EDITABLE: imports
 from .clock import TODAY
 from .models import DONE, Task
+# END EDITABLE: imports
 
 
+# BEGIN EDITABLE: services
 def search_tasks(status=None, overdue_only=False):
     """Tasks ordered by id, optionally only those with a status and/or only the overdue ones."""
     tasks = Task.objects.order_by("id")
@@ -21,3 +24,4 @@ def set_status(task, status):
     """Changes the status of a task and returns the task."""
     task.status = status
     return task
+# END EDITABLE: services

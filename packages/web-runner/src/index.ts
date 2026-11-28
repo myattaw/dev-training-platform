@@ -15,6 +15,7 @@ export { parseDiagnostics } from './diagnostics';
 export {
   assembleProject,
   DEFAULT_FILE_LIMITS,
+  enforceRegions,
   isSafeProjectPath,
   tarProject,
   validateSubmittedFiles,

@@ -15,3 +15,4 @@ export * from './scenario';
 export * from './web-challenge';
 export * from './web-grading';
 export * from './web-validate';
+export * from './web-regions';

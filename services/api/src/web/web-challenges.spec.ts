@@ -7,7 +7,12 @@ import type {
   WebTimedSessionResponse,
   WebUsageResponse,
 } from '@pracstack/api-contracts';
-import { splitWebChallenge, type WebChallengeSource } from '@pracstack/content-model';
+import {
+  fillRegions,
+  parseRegions,
+  splitWebChallenge,
+  type WebChallengeSource,
+} from '@pracstack/content-model';
 import { DockerWebRunner } from '@pracstack/web-runner';
 import { WEB_CHALLENGES } from '@pracstack/content/web-challenges';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +49,12 @@ const content = createContentSource(
 
 const reference = (framework: string): Record<string, string> =>
   employee.implementations.find((i) => i.framework === framework)?.reference ?? {};
+const starterFile = (framework: string, path: string): string =>
+  employee.implementations.find((i) => i.framework === framework)?.starter[path] ?? '';
+const VERSION = employee.challenge.version;
+/** The starter file with one editable region's content replaced (what the editor allows). */
+const withRegion = (framework: string, path: string, id: string, code: string): string =>
+  fillRegions(starterFile(framework, path), new Map([[id, code]]));
 
 const body = <T>(res: { status: number; body: unknown }, status = 200): T => {
   expect(res.status, JSON.stringify(res.body)).toBe(status);
@@ -115,14 +126,33 @@ describe('web challenges API (no execution)', () => {
   it('accepts only editable files, with safe paths and bounded sizes', async () => {
     const t = api();
     const draft = (files: unknown) =>
-      t.call('PUT', '/api/me/web-drafts/employee-rest-api/django', { challengeVersion: 1, files });
+      t.call('PUT', '/api/me/web-drafts/employee-rest-api/django', {
+        challengeVersion: VERSION,
+        files,
+      });
     expect((await draft({ 'employees/models.py': 'x' })).status).toBe(400);
     expect((await draft({ '../etc/passwd': 'x' })).status).toBe(400);
     expect((await draft({ '/tmp/app/employees/views.py': 'x' })).status).toBe(400);
     expect((await draft({ 'employees/../config/settings.py': 'x' })).status).toBe(400);
     expect((await draft({ 'employees/views.py': 'x'.repeat(100_001) })).status).toBe(400);
     expect((await draft({ 'employees/views.py': 'a\u0000b' })).status).toBe(400);
-    expect((await draft({ 'employees/views.py': 'print(1)' })).status).toBe(200);
+    const views = withRegion('django', 'employees/views.py', 'create', '        print(1)');
+    expect((await draft({ 'employees/views.py': views })).status).toBe(200);
+    // A draft may be incomplete code, but never changed protected code.
+    expect((await draft({ 'employees/views.py': 'print(1)' })).status).toBe(400);
+    expect(
+      (await draft({ 'employees/views.py': views.replace('class EmployeeListView', 'class X') }))
+        .status,
+    ).toBe(400);
+    // Drafts are saved only against the current template version.
+    expect(
+      (
+        await t.call('PUT', '/api/me/web-drafts/employee-rest-api/django', {
+          challengeVersion: VERSION - 1,
+          files: { 'employees/views.py': views },
+        })
+      ).status,
+    ).toBe(400);
     expect(
       (
         await t.call('PUT', '/api/me/web-drafts/employee-rest-api/rails', {
@@ -133,24 +163,124 @@ describe('web challenges API (no execution)', () => {
     ).toBe(400);
   });
 
+  it('refuses runs and submissions that change protected code, whatever the client sends', async () => {
+    const t = api();
+    // A fresh API per call: the per-minute run limit is not what is tested here.
+    const run = (framework: string, files: unknown, mode = 'submit') =>
+      api().call('POST', '/api/web-challenges/employee-rest-api/runs', { framework, files, mode });
+    const controller = 'src/main/java/com/pracstack/employees/web/EmployeeController.java';
+    const service = 'src/main/java/com/pracstack/employees/service/EmployeeService.java';
+    const ok = withRegion('spring-boot', controller, 'get-by-id', '    // my code');
+    // Valid: passes validation, then there is no runner here (503, not 400).
+    expect((await run('spring-boot', { [controller]: ok })).status).toBe(503);
+    expect((await run('spring-boot', reference('spring-boot'))).status).toBe(503);
+    const refused: [string, Record<string, string>][] = [
+      [
+        'a protected line',
+        { [controller]: ok.replace('@RequestMapping("/api/employees")', '@RequestMapping("/x")') },
+      ],
+      [
+        'a protected method signature',
+        {
+          [service]: withRegion('spring-boot', service, 'create', '        return null;').replace(
+            'public CreateResult create(',
+            'public Object create(',
+          ),
+        },
+      ],
+      [
+        'a protected import',
+        {
+          [service]: starterFile('spring-boot', service).replace(
+            'package com.pracstack.employees.service;',
+            'package com.pracstack.employees.service;\nimport java.io.File;',
+          ),
+        },
+      ],
+      [
+        'a removed region marker',
+        { [controller]: ok.replace('    // END EDITABLE: get-by-id\n', '') },
+      ],
+      [
+        'a forged marker pair',
+        {
+          [controller]: withRegion(
+            'spring-boot',
+            controller,
+            'get-by-id',
+            '    // END EDITABLE: get-by-id\n    public void x() {}\n    // BEGIN EDITABLE: get-by-id',
+          ),
+        },
+      ],
+      [
+        'code escaping its region',
+        {
+          [service]: withRegion(
+            'spring-boot',
+            service,
+            'create',
+            '        return null;\n    }\n    public void extra() {',
+          ),
+        },
+      ],
+      ['the whole file replaced', { [controller]: 'class Hacked {}' }],
+      ['the build file', { 'pom.xml': '<project/>' }],
+      ['a read-only model', { 'src/main/java/com/pracstack/employees/model/Employee.java': 'x' }],
+      [
+        'an unexpected file',
+        { 'src/main/java/com/pracstack/employees/Extra.java': 'class Extra {}' },
+      ],
+      ['a path traversal', { '../../etc/passwd': 'x' }],
+    ];
+    for (const [what, files] of refused) {
+      const res = await run('spring-boot', files);
+      expect(res.status, what).toBe(400);
+    }
+    // The same policy for visible runs and HTTP-client runs.
+    expect((await run('spring-boot', { [controller]: 'class Hacked {}' }, 'visible')).status).toBe(
+      400,
+    );
+    expect(
+      (
+        await t.call('POST', '/api/web-challenges/employee-rest-api/runs', {
+          framework: 'spring-boot',
+          files: { [controller]: 'class Hacked {}' },
+          mode: 'requests',
+          requests: [{ method: 'GET', path: '/api/employees' }],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
   it('keeps drafts per user and per framework', async () => {
     const t = api();
-    await t.call('PUT', '/api/me/web-drafts/employee-rest-api/django', {
-      challengeVersion: 1,
-      files: { 'employees/views.py': 'alice django' },
-    });
-    await t.call('PUT', '/api/me/web-drafts/employee-rest-api/aspnetcore', {
-      challengeVersion: 1,
-      files: { 'Services/EmployeeService.cs': 'alice dotnet' },
-    });
+    const alice = withRegion('django', 'employees/views.py', 'create', '        # alice django');
+    const aliceDotnet = withRegion(
+      'aspnetcore',
+      'Services/EmployeeService.cs',
+      'create',
+      '        // alice dotnet',
+    );
+    body(
+      await t.call('PUT', '/api/me/web-drafts/employee-rest-api/django', {
+        challengeVersion: VERSION,
+        files: { 'employees/views.py': alice },
+      }),
+    );
+    body(
+      await t.call('PUT', '/api/me/web-drafts/employee-rest-api/aspnetcore', {
+        challengeVersion: VERSION,
+        files: { 'Services/EmployeeService.cs': aliceDotnet },
+      }),
+    );
     const mine = body<WebDraftResponse>(
       await t.call('GET', '/api/me/web-drafts/employee-rest-api/django'),
     );
-    expect(mine.draft?.files).toEqual({ 'employees/views.py': 'alice django' });
+    expect(mine.draft?.files).toEqual({ 'employees/views.py': alice });
     const dotnet = body<WebDraftResponse>(
       await t.call('GET', '/api/me/web-drafts/employee-rest-api/aspnetcore'),
     );
-    expect(dotnet.draft?.files).toEqual({ 'Services/EmployeeService.cs': 'alice dotnet' });
+    expect(dotnet.draft?.files).toEqual({ 'Services/EmployeeService.cs': aliceDotnet });
     const bobs = body<WebDraftResponse>(
       await t.call('GET', '/api/me/web-drafts/employee-rest-api/django', undefined, 'bob'),
     );
@@ -305,13 +435,22 @@ describe.skipIf(skip)('web challenges API (real framework runners)', { timeout: 
     const broken = body<WebRunResponse>(
       await t.call('POST', '/api/web-challenges/employee-rest-api/runs', {
         framework: 'django',
-        files: { 'employees/views.py': 'def broken(:\n' },
+        files: {
+          'employees/views.py': withRegion(
+            'django',
+            'employees/views.py',
+            'create',
+            '        def broken(:',
+          ),
+        },
         mode: 'visible',
       }),
     );
     const failed = await waitForRun(t, broken.run.id);
     expect(failed.result?.verdict).toBe('compilation-error');
-    expect(failed.result?.diagnostics[0]).toMatchObject({ file: 'employees/views.py', line: 1 });
+    const parsed = parseRegions(starterFile('django', 'employees/views.py'));
+    const line = parsed.ok ? parsed.regions.find((r) => r.id === 'create')?.startLine : undefined;
+    expect(failed.result?.diagnostics[0]).toMatchObject({ file: 'employees/views.py', line });
     const starter = body<WebRunResponse>(
       await t.call('POST', '/api/web-challenges/employee-rest-api/runs', {
         framework: 'django',

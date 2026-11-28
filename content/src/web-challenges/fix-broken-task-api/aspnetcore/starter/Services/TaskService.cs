@@ -1,7 +1,9 @@
+// BEGIN EDITABLE: imports
 using System.Globalization;
 using TaskApi.Configuration;
 using TaskApi.Data;
 using TaskApi.Models;
+// END EDITABLE: imports
 
 namespace TaskApi.Services;
 
@@ -19,6 +21,7 @@ public abstract record TaskResult
 /// <summary>Business rules for tasks.</summary>
 public class TaskService(TaskRepository repository)
 {
+    // BEGIN EDITABLE: service
     public TaskItem? Find(int id) => repository.Find(id);
 
     public IReadOnlyList<TaskItem> Search(string? status, bool overdueOnly) =>
@@ -61,4 +64,5 @@ public class TaskService(TaskRepository repository)
         var updated = task with { Status = request.Status };
         return new TaskResult.Ok(updated);
     }
+    // END EDITABLE: service
 }

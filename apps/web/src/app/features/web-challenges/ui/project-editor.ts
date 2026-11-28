@@ -12,19 +12,31 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { parseRegions, type WebFileAccess } from '@pracstack/content-model';
 import type * as Monaco from 'monaco-editor';
 import { loadMonaco, MONACO_THEME, type MonacoApi } from '../../../shared/editor/monaco-loader';
 import { hasSyntaxCheck, SyntaxChecker } from '../../../shared/editor/syntax-checker';
 import { attachModel, registerProjectAssist, setFix } from '../editor/assist';
+import { definitionAt } from '../editor/definitions';
 import type { ExplainedDiagnostic } from '../editor/hints';
 import { findJavaMemberProblems } from '../editor/members';
 import { findJavaNameProblems } from '../editor/names';
 import { projectSymbols } from '../editor/project-symbols';
+import { guardModel } from '../editor/protected-regions';
 import { monacoLanguage } from './labels';
 
 export interface EditorFile {
   readonly path: string;
   readonly editable: boolean;
+  readonly access?: WebFileAccess;
+}
+
+/** A place in the project the editor should show (a task's region, a definition, a TODO). */
+export interface EditorTarget {
+  readonly path: string;
+  /** An editable region id (its first line is selected), or a line. */
+  readonly region?: string;
+  readonly line?: number;
 }
 
 const MARKER_OWNER = 'pracstack-build';
@@ -36,12 +48,18 @@ const CHECK_DELAY_MS = 400;
 /**
  * A Monaco editor over a whole project: one model per file, with a stable URI
  * (`file:///<namespace>/<path>`), its own undo history, and its own cursor and
- * scroll position (view state) when switching files. Read-only files cannot be
- * changed. Build errors from the server are shown as markers in their file.
+ * scroll position (view state) when switching files.
  *
- * No language server: suggestions (with automatic imports), quick fixes and the
- * checks while typing (unknown or unimported class names in Java, syntax in
- * Java and C#) run in the browser from a fixed list (see ../editor/).
+ * Read-only and configuration files cannot be changed at all. In an editable
+ * file with editable-region markers, only the regions can change: every edit
+ * is checked (../editor/protected-regions.ts) and refused with a message when
+ * it touches protected code; protected code is shaded, regions get a gutter bar.
+ * The server enforces the same rules.
+ *
+ * Editor help runs in the browser (see ../editor/): suggestions with automatic
+ * imports, parameter hints, hover documentation, quick fixes, go to definition
+ * in the project, and checks while typing. Build errors from the server are
+ * markers in their file.
  *
  * Models are created for every file up front and all disposed when the
  * component is destroyed (or the namespace changes), so nothing leaks.
@@ -96,6 +114,12 @@ export class ProjectEditor {
 
   readonly changed = output<{ readonly path: string; readonly content: string }>();
   readonly runRequested = output<void>();
+  readonly submitRequested = output<void>();
+  /** Next (1) or previous (-1) TODO region, from the cursor. */
+  readonly todoRequested = output<1 | -1>();
+  /** Go to definition found a place in another file of the project. */
+  readonly navigate = output<EditorTarget>();
+  readonly shortcutsRequested = output<void>();
 
   protected readonly ready = signal(false);
   protected readonly failed = signal(false);
@@ -108,6 +132,10 @@ export class ProjectEditor {
   private destroyed = false;
   private applying = false;
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
+  private unguards: (() => void)[] = [];
+  private decorations: Monaco.editor.IEditorDecorationsCollection | undefined;
+  /** A place to show once its file is the visible model. */
+  private pending: EditorTarget | undefined;
   private readonly syntax = inject(SyntaxChecker);
 
   constructor() {
@@ -151,7 +179,9 @@ export class ProjectEditor {
         readOnlyMessage: {
           value: readOnly
             ? 'The session has ended.'
-            : 'This file is part of the project template and cannot be edited.',
+            : file?.access === 'configuration'
+              ? 'This file is project configuration provided by PracStack and is read-only in this assignment.'
+              : 'This file is provided by PracStack and is read-only. You can inspect it to understand the project.',
         },
       });
     });
@@ -186,6 +216,48 @@ export class ProjectEditor {
     void this.init();
   }
 
+  /**
+   * Shows a place: a region (its first line selected, the whole region in view)
+   * or a line. When its file is not visible yet, it is shown once it is.
+   */
+  reveal(target: EditorTarget): void {
+    if (this.current !== target.path || !this.editor) {
+      this.pending = target;
+      return;
+    }
+    this.pending = undefined;
+    const editor = this.editor;
+    const model = this.models.get(target.path);
+    if (!model) return;
+    if (target.region) {
+      const parsed = parseRegions(model.getValue());
+      const region = parsed.ok ? parsed.regions.find((r) => r.id === target.region) : undefined;
+      if (region) {
+        editor.revealLinesInCenterIfOutsideViewport(region.startLine - 1, region.endLine + 1);
+        const first = model.getLineContent(region.startLine);
+        editor.setSelection({
+          startLineNumber: region.startLine,
+          startColumn: first.length - first.trimStart().length + 1,
+          endLineNumber: region.startLine,
+          endColumn: model.getLineMaxColumn(region.startLine),
+        });
+        editor.focus();
+        return;
+      }
+    }
+    if (target.line) {
+      editor.revealLineInCenter(target.line);
+      editor.setPosition({ lineNumber: target.line, column: 1 });
+      editor.focus();
+    }
+  }
+
+  /** The cursor: file and line (for Next/Previous TODO). */
+  cursor(): { readonly path: string; readonly line: number } | undefined {
+    const position = this.editor?.getPosition();
+    return this.current && position ? { path: this.current, line: position.lineNumber } : undefined;
+  }
+
   /** Opens Monaco's find-and-replace widget in the active file. */
   findReplace(): void {
     void this.editor?.getAction('editor.action.startFindReplaceAction')?.run();
@@ -216,19 +288,104 @@ export class ProjectEditor {
       scrollBeyondLastLine: false,
       fixedOverflowWidgets: true,
       padding: { top: 8, bottom: 8 },
+      // Room for the editable-region bar next to the line numbers.
+      lineDecorationsWidth: 12,
+      suggest: { showStatusBar: true, preview: true },
+      parameterHints: { enabled: true, cycle: true },
+      quickSuggestions: { other: true, comments: false, strings: false },
     });
     this.editor.onDidChangeModelContent(() => {
-      if (this.applying || !this.current) return;
+      if (!this.current) return;
+      this.decorate();
+      if (this.applying) return;
       const model = this.editor?.getModel();
       if (model) this.changed.emit({ path: this.current, content: model.getValue() });
       this.scheduleCheck();
     });
-    this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () =>
-      this.runRequested.emit(),
-    );
+    this.addCommands(monaco);
     this.syncModels(this.namespace(), this.files());
     this.show(this.activePath());
     this.ready.set(true);
+  }
+
+  private addCommands(monaco: MonacoApi): void {
+    const editor = this.editor;
+    if (!editor) return;
+    const { KeyMod, KeyCode } = monaco;
+    // Select all: in a file with editable regions, the region at the cursor (the
+    // whole file could not be changed anyway); elsewhere the whole file.
+    editor.addCommand(KeyMod.CtrlCmd | KeyCode.KeyA, () => {
+      const model = editor.getModel();
+      const position = editor.getPosition();
+      const file = this.files().find((f) => f.path === this.current);
+      const parsed = model && file?.editable ? parseRegions(model.getValue()) : undefined;
+      const offset = model && position ? model.getOffsetAt(position) : -1;
+      const region = parsed?.ok
+        ? parsed.regions.find((r) => r.start <= offset && offset <= r.end)
+        : undefined;
+      if (model && region) {
+        const start = model.getPositionAt(region.start);
+        const end = model.getPositionAt(region.end);
+        editor.setSelection({
+          startLineNumber: start.lineNumber,
+          startColumn: start.column,
+          endLineNumber: end.lineNumber,
+          endColumn: end.column,
+        });
+        return;
+      }
+      editor.trigger('keyboard', 'editor.action.selectAll', null);
+    });
+    editor.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, () => this.runRequested.emit());
+    editor.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () =>
+      this.submitRequested.emit(),
+    );
+    editor.addAction({
+      id: 'pracstack.nextTodo',
+      label: 'Next TODO region',
+      keybindings: [KeyMod.Alt | KeyCode.BracketRight],
+      contextMenuGroupId: 'navigation',
+      contextMenuOrder: 2,
+      run: () => this.todoRequested.emit(1),
+    });
+    editor.addAction({
+      id: 'pracstack.previousTodo',
+      label: 'Previous TODO region',
+      keybindings: [KeyMod.Alt | KeyCode.BracketLeft],
+      contextMenuGroupId: 'navigation',
+      contextMenuOrder: 3,
+      run: () => this.todoRequested.emit(-1),
+    });
+    editor.addAction({
+      id: 'pracstack.goToDefinition',
+      label: 'Go to definition (project code)',
+      keybindings: [KeyCode.F12],
+      contextMenuGroupId: 'navigation',
+      contextMenuOrder: 1,
+      run: (ed) => {
+        const model = ed.getModel();
+        const position = ed.getPosition();
+        const path = this.current;
+        if (!model || !position || !path) return;
+        const files = { ...this.contents(), [path]: model.getValue() };
+        const target = definitionAt(files, path, model.getOffsetAt(position));
+        if (!target) {
+          this.showMessage(
+            'No definition in this project. Hover a framework name for its documentation.',
+            position,
+          );
+          return;
+        }
+        if (target.path === path) this.reveal(target);
+        else this.navigate.emit(target);
+      },
+    });
+    editor.addAction({
+      id: 'pracstack.shortcuts',
+      label: 'Keyboard shortcuts',
+      keybindings: [KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Slash],
+      run: () => this.shortcutsRequested.emit(),
+    });
   }
 
   private uri(ns: string, path: string): Monaco.Uri {
@@ -256,7 +413,23 @@ export class ProjectEditor {
         monacoLanguage(file.path),
         uri,
       );
-      attachModel(model, file.path, () => this.contents());
+      attachModel(
+        model,
+        file.path,
+        () => this.contents(),
+        (p) => this.files().find((f) => f.path === p)?.access,
+      );
+      // Editable files with region markers: only the regions can change.
+      if (file.editable) {
+        this.unguards.push(
+          guardModel(model, {
+            active: () => !this.readOnly(),
+            onBlocked: (reason, position) => {
+              if (this.editor?.getModel() === model) this.showMessage(reason, position);
+            },
+          }),
+        );
+      }
       this.models.set(file.path, model);
     }
   }
@@ -264,14 +437,61 @@ export class ProjectEditor {
   private show(path: string): void {
     const editor = this.editor;
     const model = this.models.get(path);
-    if (!editor || !model || this.current === path) return;
+    if (!editor || !model || this.current === path) {
+      if (this.pending?.path === path) this.reveal(this.pending);
+      return;
+    }
     if (this.current) this.viewStates.set(this.current, editor.saveViewState());
     this.current = path;
     editor.setModel(model);
     const state = this.viewStates.get(path);
     if (state) editor.restoreViewState(state);
+    this.decorate();
     this.showDiagnostics(this.diagnostics());
     this.scheduleCheck();
+    if (this.pending?.path === path) this.reveal(this.pending);
+  }
+
+  /** A short message at a position (like Monaco's read-only message), without moving focus. */
+  private showMessage(text: string, position: Monaco.IPosition): void {
+    const controller = this.editor?.getContribution('editor.contrib.messageController') as
+      { showMessage(message: string, position: Monaco.IPosition): void } | null | undefined;
+    controller?.showMessage(text, position);
+  }
+
+  /** Shades protected code and marks the editable regions of the visible file. */
+  private decorate(): void {
+    const editor = this.editor;
+    const path = this.current;
+    const model = path ? this.models.get(path) : undefined;
+    if (!editor || !path || !model) return;
+    const file = this.files().find((f) => f.path === path);
+    const parsed = file?.editable ? parseRegions(model.getValue()) : undefined;
+    const regions = parsed?.ok ? parsed.regions : [];
+    const decorations: Monaco.editor.IModelDeltaDecoration[] = [];
+    const whole = (from: number, to: number, options: Monaco.editor.IModelDecorationOptions) => {
+      if (to >= from) {
+        decorations.push({
+          range: { startLineNumber: from, startColumn: 1, endLineNumber: to, endColumn: 1 },
+          options: { isWholeLine: true, ...options },
+        });
+      }
+    };
+    let next = 1;
+    for (const r of regions) {
+      whole(next, r.startLine - 2, { className: 'ps-protected-line' });
+      whole(r.startLine - 1, r.startLine - 1, { className: 'ps-marker-line' });
+      whole(r.startLine, r.endLine, {
+        className: 'ps-editable-line',
+        linesDecorationsClassName: 'ps-editable-gutter',
+      });
+      whole(r.endLine + 1, r.endLine + 1, { className: 'ps-marker-line' });
+      next = r.endLine + 2;
+    }
+    if (regions.length > 0) whole(next, model.getLineCount(), { className: 'ps-protected-line' });
+    // One collection for the editor: it follows the visible model.
+    this.decorations ??= editor.createDecorationsCollection();
+    this.decorations.set(decorations);
   }
 
   private showDiagnostics(diagnostics: readonly ExplainedDiagnostic[]): void {
@@ -365,6 +585,9 @@ export class ProjectEditor {
   }
 
   private disposeModels(): void {
+    for (const unguard of this.unguards) unguard();
+    this.unguards = [];
+    this.decorations?.clear();
     for (const model of this.models.values()) model.dispose();
     this.models = new Map();
     this.viewStates = new Map();

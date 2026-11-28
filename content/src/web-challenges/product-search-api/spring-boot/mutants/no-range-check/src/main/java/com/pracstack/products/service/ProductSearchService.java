@@ -1,7 +1,9 @@
 package com.pracstack.products.service;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.products.data.ProductRepository;
 import com.pracstack.products.model.Product;
+import com.pracstack.products.validation.DecimalText;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -9,15 +11,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
+// END EDITABLE: imports
 
 /** Searches the product catalog. */
 @Service
 public class ProductSearchService {
-    private static final Pattern DECIMAL_NUMBER = Pattern.compile("-?[0-9]+(\\.[0-9]+)?");
-
     private final ProductRepository repository;
 
     public ProductSearchService(ProductRepository repository) {
@@ -28,11 +28,41 @@ public class ProductSearchService {
         return repository.findById(id);
     }
 
+    /** Provided: trims a value; a missing or blank value counts as missing ({@code null}). */
+    static String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /**
+     * Reads one price parameter ({@code name} is minPrice or maxPrice, {@code raw} its
+     * query-string value or null). Returns the price, or null when the parameter is
+     * missing, blank or invalid; an invalid one also gets an entry in {@code errors}.
+     */
+    static BigDecimal parsePrice(String name, String raw, Map<String, List<String>> errors) {
+        // BEGIN EDITABLE: parse-price
+        String text = clean(raw);
+        if (text == null) {
+            return null;
+        }
+        BigDecimal value = DecimalText.parse(text);
+        if (value == null) {
+            errors.put(name, List.of(name + " must be a number."));
+            return null;
+        }
+        if (value.signum() < 0) {
+            errors.put(name, List.of(name + " must not be negative."));
+            return null;
+        }
+        return value;
+        // END EDITABLE: parse-price
+    }
+
     /**
      * Filters the catalog. Every argument is the raw query-string value, or null
      * when the parameter is missing.
      */
     public SearchResult search(String q, String category, String minPrice, String maxPrice) {
+        // BEGIN EDITABLE: search
         Map<String, List<String>> errors = new LinkedHashMap<>();
         BigDecimal min = parsePrice("minPrice", minPrice, errors);
         BigDecimal max = parsePrice("maxPrice", maxPrice, errors);
@@ -57,27 +87,6 @@ public class ProductSearchService {
             results = results.filter(p -> p.price().compareTo(max) <= 0);
         }
         return new SearchResult.Found(results.sorted(Comparator.comparingLong(Product::id)).toList());
-    }
-
-    /** Trims a value; a blank value counts as missing (null). */
-    private static String clean(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static BigDecimal parsePrice(String name, String raw, Map<String, List<String>> errors) {
-        String text = clean(raw);
-        if (text == null) {
-            return null;
-        }
-        if (!DECIMAL_NUMBER.matcher(text).matches()) {
-            errors.put(name, List.of(name + " must be a number."));
-            return null;
-        }
-        BigDecimal value = new BigDecimal(text);
-        if (value.signum() < 0) {
-            errors.put(name, List.of(name + " must not be negative."));
-            return null;
-        }
-        return value;
+        // END EDITABLE: search
     }
 }

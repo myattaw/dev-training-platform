@@ -1,6 +1,7 @@
 import type { ValidationIssue } from './validate';
 import { validateInstructionBlocks } from './validate';
-import type { WebChallengeSource, WebTest } from './web-challenge';
+import type { WebChallengeSource, WebImplementationSource, WebTest } from './web-challenge';
+import { checkRegions, parseRegions, unbalancedRegion } from './web-regions';
 import { WEB_CATEGORY_LABELS, WEB_FRAMEWORKS } from './web-challenge';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -109,10 +110,134 @@ export function validateWebChallenges(sources: readonly WebChallengeSource[]): V
       if (impl.framework === 'spring-boot' && impl.status === 'available' && !impl.spring) {
         error(ipath, 'Spring Boot implementations need spring.mainClass and spring.librarySet');
       }
+      validateAssignment(ipath, impl, source, error);
     }
     if (available === 0) error(path, 'at least one framework implementation must be available');
+    if (source.implementations.some((i) => i.guide) && !c.learning) {
+      error(path, 'guided assignments need a learning design (primary, supporting, provided)');
+    }
+    if (c.learning && (c.learning.primary.length === 0 || c.learning.provided.length === 0)) {
+      error(path, 'the learning design needs primary objectives and provided infrastructure');
+    }
   }
   return issues;
+}
+
+const HTTPS = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i;
+/** Regions not tied to a task: the import section, edited as part of other tasks. */
+const SUPPORT_REGIONS = new Set(['imports']);
+
+/**
+ * Assignment rules: file access lists, editable regions, and the guide (tasks,
+ * hints, references). The reference solution must stay inside the same
+ * regions as learners, or the assignment (or its permissions) is wrong.
+ */
+function validateAssignment(
+  ipath: string,
+  impl: WebImplementationSource,
+  source: WebChallengeSource,
+  error: (path: string, message: string) => void,
+): void {
+  for (const file of impl.configuration ?? []) {
+    if (!(file in impl.starter))
+      error(ipath, `configuration file "${file}" is not in the starter project`);
+    if (impl.editable.includes(file))
+      error(ipath, `"${file}" cannot be both editable and configuration`);
+  }
+  const regions = new Map<string, Set<string>>();
+  for (const file of impl.editable) {
+    const text = impl.starter[file];
+    if (text === undefined) continue;
+    const parsed = parseRegions(text);
+    if (!parsed.ok) {
+      error(ipath, `${file}: ${parsed.message} (line ${parsed.line})`);
+      continue;
+    }
+    regions.set(file, new Set(parsed.regions.map((r) => r.id)));
+    if (impl.guide && parsed.regions.length === 0) {
+      error(ipath, `${file}: a guided assignment's editable file needs editable regions`);
+    }
+    const reference = impl.reference[file];
+    if (reference !== undefined && parsed.regions.length > 0) {
+      const check = checkRegions(text, reference, file);
+      if (!check.ok) error(ipath, `reference solution breaks the editing rules: ${check.message}`);
+      else {
+        const language = file.endsWith('.java')
+          ? 'java'
+          : file.endsWith('.cs')
+            ? 'csharp'
+            : undefined;
+        for (const [id, code] of check.contents) {
+          const problem = language ? unbalancedRegion(code, language) : undefined;
+          if (problem) error(ipath, `reference ${file}, region "${id}": ${problem}`);
+        }
+      }
+    }
+  }
+  for (const [file, text] of Object.entries(impl.starter)) {
+    if (impl.editable.includes(file)) continue;
+    const parsed = parseRegions(text);
+    if (!parsed.ok || parsed.regions.length > 0) {
+      error(ipath, `${file} is not editable but has editable-region markers`);
+    }
+  }
+
+  const guide = impl.guide;
+  if (!guide) {
+    if (impl.status === 'available')
+      error(ipath, 'available implementations need a guide (tasks, hints, references)');
+    return;
+  }
+  if (guide.modes.length === 0) error(ipath, 'guide.modes must list at least one guidance mode');
+  const topics = new Set<string>();
+  for (const t of guide.references) {
+    const tpath = `${ipath}/reference:${t.id}`;
+    if (!ID.test(t.id)) error(tpath, 'reference id must be kebab-case');
+    if (topics.has(t.id)) error(tpath, 'duplicate reference id');
+    topics.add(t.id);
+    if (!t.title.trim() || !t.summary.trim() || !t.section.trim()) {
+      error(tpath, 'title, section and summary are required');
+    }
+    if (t.docUrl !== undefined && !HTTPS.test(t.docUrl))
+      error(tpath, 'docUrl must be an https URL');
+  }
+  const visible = new Set(source.challenge.visibleTests.map((t) => t.id));
+  const hidden = new Set(source.hiddenTests.map((t) => t.category));
+  const taskIds = new Set<string>();
+  const covered = new Map<string, Set<string>>();
+  for (const task of guide.tasks) {
+    const tpath = `${ipath}/task:${task.id}`;
+    if (!ID.test(task.id)) error(tpath, 'task id must be kebab-case');
+    if (taskIds.has(task.id)) error(tpath, 'duplicate task id');
+    taskIds.add(task.id);
+    if (!task.title.trim() || !task.description.trim())
+      error(tpath, 'title and description are required');
+    if (!impl.editable.includes(task.file))
+      error(tpath, `task file "${task.file}" is not editable`);
+    else if (!regions.get(task.file)?.has(task.region)) {
+      error(tpath, `region "${task.region}" is not in ${task.file}`);
+    }
+    let byFile = covered.get(task.file);
+    if (!byFile) covered.set(task.file, (byFile = new Set()));
+    byFile.add(task.region);
+    if (task.acceptance.length === 0) error(tpath, 'at least one acceptance criterion is required');
+    if (task.hints.length !== 3 || task.hints.some((h) => !h.trim()))
+      error(tpath, 'three hints are required');
+    for (const r of task.references) if (!topics.has(r)) error(tpath, `unknown reference "${r}"`);
+    if (task.verifiedBy.length === 0)
+      error(tpath, 'verifiedBy must name the tests that verify the task');
+    for (const v of task.verifiedBy) {
+      const ok = v.startsWith('hidden:') ? hidden.has(v.slice(7)) : visible.has(v);
+      if (!ok) error(tpath, `verifiedBy "${v}" is not a visible test id or hidden:<category>`);
+    }
+  }
+  for (const [file, ids] of regions) {
+    for (const id of ids) {
+      if (!SUPPORT_REGIONS.has(id) && !covered.get(file)?.has(id)) {
+        error(ipath, `${file}: region "${id}" has no task`);
+      }
+    }
+  }
 }
 
 function validateTest(

@@ -78,6 +78,19 @@ export const WEB_DATABASE_LABELS: Readonly<Record<WebDatabase, string>> = {
   h2: 'H2 in-memory database',
 };
 
+/**
+ * What a learner may do with a starter file (explicit metadata, never guessed from names):
+ *
+ * - `editable`: the learner completes it; with region markers, only the regions
+ *   (see web-regions.ts), otherwise the whole file;
+ * - `read-only`: provided code to read and use (models, repositories, helpers);
+ * - `configuration`: build files, dependencies, settings and bootstrap code the
+ *   project needs to run; read-only in guided assignments.
+ *
+ * Hidden files (tests, references, mutants) are never part of the starter project.
+ */
+export type WebFileAccess = 'editable' | 'read-only' | 'configuration';
+
 /** One file of a project. */
 export interface WebProjectFile {
   /** Project-relative path with forward slashes, e.g. `Controllers/EmployeesController.cs`. */
@@ -85,6 +98,75 @@ export interface WebProjectFile {
   readonly content: string;
   /** Learners may change only editable files; the rest is the trusted template. */
   readonly editable: boolean;
+  readonly access: WebFileAccess;
+}
+
+/* ---------- Guided assignments ---------- */
+
+/** How much help an assignment gives (see docs/guided-assignments.md). */
+export type WebGuidanceMode = 'guided' | 'interview' | 'open';
+
+/** One step of an assignment's checklist, tied to the code region where it is done. */
+export interface WebTask {
+  /** Stable id (kebab-case), unique in the implementation. */
+  readonly id: string;
+  readonly title: string;
+  /** What to build, in a sentence or two (inline `code` allowed). */
+  readonly description: string;
+  readonly file: string;
+  /** The editable region (marker id) in `file` where the task is done. */
+  readonly region: string;
+  /** Observable behavior that counts as done. */
+  readonly acceptance: readonly string[];
+  /** Framework and language concepts practiced. */
+  readonly concepts: readonly string[];
+  /**
+   * Progressive hints: 1) the idea, without code; 2) the APIs and helpers to use;
+   * 3) implementation guidance (pseudocode or a partial line, never the whole answer).
+   */
+  readonly hints: readonly [string, string, string];
+  /** Reference topics (ids in the implementation's guide) relevant to this task. */
+  readonly references: readonly string[];
+  /**
+   * The tests that verify the task: visible test ids, and `hidden:<category>` for
+   * hidden tests. A task shows as verified only when all of them passed.
+   */
+  readonly verifiedBy: readonly string[];
+}
+
+/** An entry of the in-IDE reference panel (original text; links to official documentation). */
+export interface WebReferenceTopic {
+  readonly id: string;
+  readonly title: string;
+  /** Framework API, code provided by PracStack in the project, or the language's standard library. */
+  readonly source: 'framework' | 'project' | 'language';
+  /** Grouping in the panel, e.g. `Returning HTTP responses`. */
+  readonly section: string;
+  readonly summary: string;
+  /** Signatures as they appear in the project's language. */
+  readonly signatures?: readonly string[];
+  /** A small generic example (never the assignment's solution). */
+  readonly example?: string;
+  readonly docUrl?: string;
+}
+
+/** Guidance for one framework implementation: tasks, hints and reference material. */
+export interface WebImplementationGuide {
+  readonly modes: readonly WebGuidanceMode[];
+  readonly tasks: readonly WebTask[];
+  readonly references: readonly WebReferenceTopic[];
+}
+
+/**
+ * Why each part of an assignment is there: what the learner implements
+ * (primary), what they need and are helped with (supporting), what is provided
+ * (infrastructure), and what is left as an optional extension.
+ */
+export interface WebLearningDesign {
+  readonly primary: readonly string[];
+  readonly supporting: readonly string[];
+  readonly provided: readonly string[];
+  readonly extensions?: readonly string[];
 }
 
 /** An HTTP endpoint of the challenge's contract (documentation and the HTTP client's examples). */
@@ -164,6 +246,8 @@ export interface WebImplementation {
   readonly files: readonly WebProjectFile[];
   /** The file opened first in the workspace. */
   readonly entryFile: string;
+  /** Tasks, hints and reference topics (guided assignments). */
+  readonly guide?: WebImplementationGuide;
 }
 
 /** Catalog row (in the public manifest). */
@@ -198,6 +282,8 @@ export interface WebChallenge {
   /** Skill Mastery skill ids worth practicing first (`technology/skill`). */
   readonly prerequisiteSkills: readonly string[];
   readonly objectives: readonly string[];
+  /** What is taught, supported, provided and optional (guided assignments). */
+  readonly learning?: WebLearningDesign;
   /** Business scenario and requirements. */
   readonly instructions: readonly InstructionBlock[];
   readonly endpoints: readonly HttpEndpoint[];
@@ -205,7 +291,7 @@ export interface WebChallenge {
   readonly visibleTests: readonly WebTest[];
   /** Hidden tests: categories and counts only. */
   readonly hiddenTestCategories: readonly { readonly category: string; readonly count: number }[];
-  readonly implementations: readonly Omit<WebImplementation, 'files'>[];
+  readonly implementations: readonly Omit<WebImplementation, 'files' | 'guide'>[];
 }
 
 /* ---------- Private grading data ---------- */
@@ -239,6 +325,12 @@ export interface WebImplementationSource {
   readonly starter: Readonly<Record<string, string>>;
   /** Paths of the starter files learners may edit. */
   readonly editable: readonly string[];
+  /**
+   * Build, dependency, settings and bootstrap files. The other non-editable
+   * starter files are read-only reference code.
+   */
+  readonly configuration?: readonly string[];
+  readonly guide?: WebImplementationGuide;
   /** Reference versions of editable files, path → content. */
   readonly reference: Readonly<Record<string, string>>;
   readonly entryFile: string;
@@ -249,6 +341,15 @@ export interface WebChallengeSource {
   readonly challenge: Omit<WebChallenge, 'implementations' | 'hiddenTestCategories'>;
   readonly hiddenTests: readonly WebTest[];
   readonly implementations: readonly WebImplementationSource[];
+}
+
+/** A starter file's access, from the implementation's explicit lists. */
+export function fileAccess(
+  impl: Pick<WebImplementationSource, 'editable' | 'configuration'>,
+  path: string,
+): WebFileAccess {
+  if (impl.editable.includes(path)) return 'editable';
+  return impl.configuration?.includes(path) ? 'configuration' : 'read-only';
 }
 
 /** The public challenge, the private grading data, and the starter projects. */
@@ -274,7 +375,9 @@ export function splitWebChallenge(source: WebChallengeSource): {
         path,
         content: impl.starter[path] ?? '',
         editable: impl.editable.includes(path),
+        access: fileAccess(impl, path),
       })),
+    ...(impl.guide ? { guide: impl.guide } : {}),
   }));
   const challenge: WebChallenge = {
     id: c.id,
@@ -288,6 +391,7 @@ export function splitWebChallenge(source: WebChallengeSource): {
     competencies: [...c.competencies],
     prerequisiteSkills: [...c.prerequisiteSkills],
     objectives: [...c.objectives],
+    ...(c.learning ? { learning: c.learning } : {}),
     instructions: c.instructions,
     endpoints: c.endpoints,
     hints: [...c.hints],

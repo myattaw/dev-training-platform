@@ -1,11 +1,15 @@
 """Business rules for orders."""
+
+# BEGIN EDITABLE: imports
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
 from django.db.models import F
 
 from .models import Order, OrderLine, Product
+# END EDITABLE: imports
 
+#: A subtotal of this much or more gets the volume discount.
 DISCOUNT_THRESHOLD = Decimal("200.00")
 DISCOUNT_RATE = Decimal("0.10")
 CENT = Decimal("0.01")
@@ -19,11 +23,22 @@ class InsufficientStock(Exception):
         self.product_id = product_id
 
 
+def discount_for(subtotal):
+    """The volume discount for a subtotal: 10% rounded half-up to cents from 200.00, else 0.00."""
+    # BEGIN EDITABLE: discount
+    if subtotal >= DISCOUNT_THRESHOLD:
+        return (subtotal * DISCOUNT_RATE).quantize(CENT, rounding=ROUND_HALF_UP)
+    return Decimal("0.00")
+    # END EDITABLE: discount
+
+
 def place_order(customer_id, lines):
     """Places an order for validated input and returns the stored Order.
 
-    `lines` is a list of {"productId": int, "quantity": int}.
+    `lines` is a list of {"productId": int, "quantity": int}. Raises
+    InsufficientStock for the first product (in line order) that is short.
     """
+    # BEGIN EDITABLE: place
     with transaction.atomic():
         # Check the whole order first: quantities of the same product add up.
         needed = {}
@@ -49,10 +64,7 @@ def place_order(customer_id, lines):
                 )
             )
             subtotal += line_total
-        if subtotal >= DISCOUNT_THRESHOLD:
-            discount = (subtotal * DISCOUNT_RATE).quantize(CENT, rounding=ROUND_HALF_UP)
-        else:
-            discount = Decimal("0.00")
+        discount = discount_for(subtotal)
         total = subtotal - discount
 
         # Only now change anything: every check has passed.
@@ -65,3 +77,4 @@ def place_order(customer_id, lines):
             order_line.order = order
         OrderLine.objects.bulk_create(order_lines)
     return order
+    # END EDITABLE: place

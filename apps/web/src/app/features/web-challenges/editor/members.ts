@@ -1,3 +1,10 @@
+import {
+  type ApiType,
+  formatParams,
+  javaLibraryNow,
+  libraryNow,
+  type ResolvedMember,
+} from './library';
 import { blankJava, closestName, type NameProblem } from './names';
 import { languageOfPath } from './project-symbols';
 
@@ -19,6 +26,8 @@ export interface ClassMember {
   readonly params: string;
   readonly isStatic: boolean;
   readonly isPrivate: boolean;
+  /** A library member (JDK, Spring): its signature with parameter names, and its type. */
+  readonly api?: ResolvedMember;
 }
 
 export interface ClassInfo {
@@ -34,6 +43,8 @@ export interface ClassInfo {
 export interface MemberLookup {
   /** The project class the expression is, or `undefined` (not a project class / unknown). */
   readonly info?: ClassInfo;
+  /** The library type (JDK, Spring) the expression is, when it is one the catalog has. */
+  readonly library?: ApiType;
   /** The type's simple name when resolved (also for library types such as `String`). */
   readonly type?: string;
   /** `Name.` on a class itself: only its static members. */
@@ -531,12 +542,26 @@ export function membersAt(
   if (!chain || chain.parts.length === 0) return undefined;
   const here = enclosingClass(code, dot);
 
+  const language = languageOfPath(path);
   const lookup = (type: string | undefined, isStatic: boolean): MemberLookup | undefined => {
     if (!type) return undefined;
     const name = simpleType(type);
     if (name.endsWith('[]')) return { type: name, isStatic: false, members: [] };
     const info = findClass(files, name, path);
-    if (!info) return { type: name, isStatic, members: [] };
+    if (!info) {
+      // A library type: its members from the catalog, with the type's arguments applied.
+      const library = libraryNow(language);
+      const full = type
+        .replace(/\?/g, '')
+        .replace(/^final\s+/, '')
+        .trim();
+      const api = library?.type(full);
+      if (!library || !api) return { type: name, isStatic, members: [] };
+      const members = library.members(full, isStatic).map(libraryMember);
+      // Nested types (`Map.Entry`, `ResponseEntity.BodyBuilder`), reached through the class.
+      if (isStatic) members.push(...library.nested(api.name));
+      return { library: api, type: api.name, isStatic, members };
+    }
     const members = allMembers(files, info).filter(
       (m) =>
         (!m.isPrivate || info.path === path) &&
@@ -568,13 +593,65 @@ export function membersAt(
     }
   }
   for (const part of rest) {
-    if (!current?.info) return undefined;
+    if (!current?.info && !current?.library) return undefined;
     const named = current.members.filter((x) => x.name === part.name);
     const m = named.find((x) => (x.kind === 'method') === part.call) ?? named[0];
     if (!m) return undefined;
     current = lookup(m.type, m.kind === 'type');
   }
   return current;
+}
+
+/**
+ * `expr.name` on a library type that has no member of that name (warning, with
+ * "did you mean"). Only when the type and all its supertypes are in the catalog,
+ * and never for a name the type has with the other staticness (left to the compiler).
+ */
+function libraryMemberProblem(
+  found: MemberLookup,
+  name: string,
+  call: boolean,
+): Pick<NameProblem, 'name' | 'severity' | 'message' | 'fix'> | undefined {
+  const library = javaLibraryNow();
+  const type = found.library;
+  if (!library || !type || !library.complete(type.name)) return undefined;
+  if (found.members.some((x) => x.name === name)) return undefined;
+  if (library.type(`${type.name}.${name}`)?.name === `${type.name}.${name}`) return undefined;
+  const other = library.members(type.name, !found.isStatic);
+  if (other.some((x) => x.name === name) || (!found.isStatic && JAVA_OBJECT.includes(name))) {
+    return undefined;
+  }
+  if (type.kind === 'enum' && JAVA_ENUM.includes(name)) return undefined;
+  const candidates = [
+    ...new Set(found.members.filter((x) => (x.kind === 'method') === call).map((x) => x.name)),
+  ];
+  const suggestion = closestName(name, candidates);
+  return {
+    name,
+    severity: 'warning',
+    message: `${type.name} has no ${call ? 'method' : 'field'} ${name}${call ? '(…)' : ''}.${suggestion ? ` Did you mean ${suggestion}?` : ''}`,
+    ...(suggestion ? { fix: { kind: 'replace' as const, with: suggestion } } : {}),
+  };
+}
+
+/** A library member in the shape of a project class's members. */
+function libraryMember(m: ResolvedMember): ClassMember {
+  return {
+    name: m.name,
+    type: m.returns ?? '',
+    kind:
+      m.kind === 'method' || m.kind === 'attribute'
+        ? 'method'
+        : m.kind === 'constant'
+          ? 'constant'
+          : m.kind === 'property'
+            ? 'property'
+            : 'field',
+    params: formatParams(m.params),
+    isStatic: m.static,
+    isPrivate: false,
+    api: m,
+  };
 }
 
 /** Members every Java object has, and those every enum has. */
@@ -626,8 +703,21 @@ export function findJavaMemberProblems(
       continue;
     }
     const found = membersAt(files, path, dot);
-    if (!found?.info || !fullyKnown(files, found.info)) continue;
     const call = m[2] !== undefined;
+    if (found?.library && !found.info) {
+      const problem = libraryMemberProblem(found, name, call);
+      if (problem) {
+        const at = position(start);
+        problems.push({
+          line: at.line,
+          startColumn: at.column,
+          endColumn: at.column + name.length,
+          ...problem,
+        });
+      }
+      continue;
+    }
+    if (!found?.info || !fullyKnown(files, found.info)) continue;
     const named = found.members.filter((x) => x.name === name);
     const builtIn =
       (!found.isStatic && JAVA_OBJECT.includes(name)) ||
@@ -681,4 +771,24 @@ export function findJavaMemberProblems(
     });
   }
   return problems;
+}
+
+/** The members of the class around `offset` (its own and inherited), for unqualified calls. */
+export function membersInScope(
+  files: Readonly<Record<string, string>>,
+  path: string,
+  offset: number,
+): readonly ClassMember[] {
+  const source = files[path];
+  if (source === undefined) return [];
+  const code = blankedFile(files, path, source);
+  const here = enclosingClass(code, offset);
+  const info = here ? findClass(files, here, path) : undefined;
+  if (!info) return [];
+  // Members inherited from a library base class (a controller's Ok(), NotFound(), …).
+  const library = libraryNow(languageOfPath(path));
+  const inherited = info.supertypes
+    .filter((s) => !findClass(files, simpleType(s)) && library?.type(s))
+    .flatMap((s) => library?.members(s, false).map(libraryMember) ?? []);
+  return [...allMembers(files, info), ...inherited];
 }

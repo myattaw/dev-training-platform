@@ -1,6 +1,8 @@
+// BEGIN EDITABLE: imports
 using Microsoft.AspNetCore.Mvc;
 using OrderApi.Models;
 using OrderApi.Services;
+// END EDITABLE: imports
 
 namespace OrderApi.Controllers;
 
@@ -8,9 +10,13 @@ namespace OrderApi.Controllers;
 [Route("api/orders")]
 public class OrdersController(OrderService orders) : ControllerBase
 {
-    // TODO: GET /api/orders/{id}: 200 with the order, or 404.
+    // BEGIN EDITABLE: get-by-id
+    // TODO (task "Read one order"): GET /api/orders/{id}: 200 with the order, or 404.
+    // END EDITABLE: get-by-id
 
-    // TODO: POST /api/orders: 201 with a Location header and the order,
-    // 400 with { "errors": { ... } } for invalid input,
-    // 409 with { "message", "productId" } when a product does not have enough stock.
+    // BEGIN EDITABLE: create
+    // TODO (task "Answer POST /api/orders"): call orders.Place(request) and map its result:
+    // Created -> 201 with a Location header and the order, Invalid -> 400 { "errors": ... },
+    // InsufficientStock -> 409 { "message", "productId" }.
+    // END EDITABLE: create
 }

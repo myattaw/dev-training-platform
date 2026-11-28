@@ -1,5 +1,6 @@
 package com.pracstack.orders.web;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.orders.service.OrderService;
 import com.pracstack.orders.service.PageResult;
 import java.util.Map;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+// END EDITABLE: imports
 
 @RestController
 @RequestMapping("/api/orders")
@@ -18,6 +20,7 @@ public class OrderController {
         this.orders = orders;
     }
 
+    // BEGIN EDITABLE: get-page
     // GET /api/orders?page=&pageSize=&sort=&direction=
     @GetMapping
     public ResponseEntity<?> getPage(
@@ -31,4 +34,5 @@ public class OrderController {
                     ResponseEntity.badRequest().body(Map.of("errors", invalid.errors()));
         };
     }
+    // END EDITABLE: get-page
 }

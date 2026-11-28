@@ -8,24 +8,24 @@ requests. Distinct from algorithm [Coding Challenges](content.md). Security: see
 
 1. Browse `/web-challenges` (filter by framework, difficulty, category, status; search).
 2. Open a challenge: scenario, HTTP contract, objectives, per-framework status, history.
-3. Pick a framework and open the workspace (`/web-challenges/<id>/<framework>/workspace`):
-   - file explorer (read-only template files marked with a lock, edited files with a dot),
-   - Monaco editor with tabs (one model per file; cursor, scroll and undo kept per file), with
-     editor help that runs in the browser (`features/web-challenges/editor/`, no server, no cost):
-     - suggestions of the framework's classes, annotations and modules and the project's own
-       classes; picking one adds its `import` / `using` / `from … import` line;
-       `ResponseEntity.`, `status.`, `models.` and the like suggest their members,
-     - while typing (Java): a known class that is not imported is an error with a quick fix
-       (Ctrl+.) that adds the import; an unknown name is a warning, with "Did you mean …?" and
-       a quick fix when a known name is close (`ResponseBody.ok` → `ResponseEntity`); syntax
-       errors in Java and C# (the Tree-sitter check, without its single-file name check),
-     - build errors name what the compiler could not find (`cannot find symbol: ResponseBody`,
-       at its column) and get the same hint and quick fix.
-
-     A fixed list (`editor/symbols.ts`), not a language server: it covers what the challenges use.
-     `content/src/checks/web-editor-checks.spec.ts` keeps every starter and reference project
-     free of findings, so correct code is never flagged.
-
+3. Pick a framework and open the workspace (`/web-challenges/<id>/<framework>/workspace`), a
+   guided assignment ([guided-assignments.md](guided-assignments.md)):
+   - **Tasks** tab: the checklist; each task opens its file and editable region, lists what counts
+     as done, and has three hints shown one at a time (the third is not offered in timed sessions).
+     A task shows as verified only when the tests that check it passed.
+   - **Files** tab: assignment files (with their TODO count), provided read-only code and project
+     configuration (locked), edited files and files with build errors; filter by all files,
+     assignment files or files with TODOs.
+   - Monaco editor with tabs (one model per file; cursor, scroll and undo kept per file). Only the
+     highlighted editable regions can change; provided code is shaded and refuses edits with a
+     message, and the server enforces the same rules ([web-ide.md](web-ide.md)).
+   - Editor help in the browser (no server, no cost): framework and project suggestions with
+     automatic imports, members after a dot from a catalog generated from the runner's real class
+     path (Java), parameter hints, hover documentation, quick fixes, go to definition (F12) in the
+     project, Next/Previous TODO (Alt+] / Alt+[), checks while typing. Static analysis, not a
+     language server: see [web-ide.md](web-ide.md) for what it does and does not know.
+   - **Reference** tab: the framework APIs, HTTP status codes and provided project code the
+     assignment needs, searchable, with generic examples and links to official documentation.
    - the **HTTP client** takes a list of up to 20 requests; **Send requests** builds the project,
      starts a fresh application, sends them in order (state carries over between them), shows
      every response and stops the application (one run; not graded, never an attempt),
@@ -33,8 +33,9 @@ requests. Distinct from algorithm [Coding Challenges](content.md). Security: see
    - **Submit** runs visible and hidden tests; an accepted submission marks the framework solved,
    - compiler errors link to file and line; application output in the Output tab.
 4. Drafts save automatically (this browser, and the account when signed in), per challenge and
-   framework. A draft written for an older challenge version is offered for recovery, never applied
-   or discarded silently.
+   framework. When an assignment is updated, a draft's editable regions move into the new version
+   by region id; a draft that cannot be matched is offered read-only to copy from, never applied or
+   discarded silently.
 5. Timed mode (30–120 min) uses a server deadline: reloading never resets it; submissions the server
    accepts before the deadline count even if grading finishes after it; later ones are refused.
 
@@ -57,6 +58,11 @@ The database is always named plainly in the UI. SQLite and H2 are not PostgreSQL
 business problem, one HTTP contract (`endpoints`), visible and hidden tests, and one implementation
 per framework (`status: 'available' | 'coming-soon'`). A challenge with three verified
 implementations is **one** challenge.
+
+Files have an access: `editable` (the learner completes it, only inside its editable regions when
+it has markers), `read-only` (provided code) or `configuration` (build, settings, bootstrap). Each
+available implementation has a `guide` (tasks, hints, references) and the challenge a `learning`
+design. See [guided-assignments.md](guided-assignments.md).
 
 Files on disk, next to `challenge.ts`:
 
@@ -136,6 +142,6 @@ Boot implementation of the web challenges.
 ## Not built yet
 
 Angular frontend challenges and previews, full-stack (frontend + backend) projects, database
-engines other than SQLite/H2 for web challenges, adding/renaming files in the workspace, language
-servers (the editor help above is a fixed list in the browser: it does not know a variable's type,
-and the live name check is Java only), compiling on the server while typing.
+engines other than SQLite/H2 for web challenges, adding/renaming files in the workspace ("open
+project" mode), language servers (evaluated in [web-ide.md](web-ide.md); the editor help is static
+analysis in the browser), generated C# and Python catalogs, compiling on the server while typing.

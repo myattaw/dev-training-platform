@@ -1,5 +1,6 @@
 package com.pracstack.expenses.web;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.expenses.data.ReportRepository;
 import com.pracstack.expenses.model.CreateReportRequest;
 import com.pracstack.expenses.model.ExpenseReport;
@@ -18,7 +19,13 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+// END EDITABLE: imports
 
+/**
+ * The report endpoints. The authenticated user (set by BearerTokenInterceptor)
+ * is available as a parameter:
+ * {@code @RequestAttribute(AppUser.REQUEST_ATTRIBUTE) AppUser caller}.
+ */
 @RestController
 @RequestMapping("/api/reports")
 public class ReportController {
@@ -28,25 +35,24 @@ public class ReportController {
         this.reports = reports;
     }
 
-    // The authenticated user is available as
-    // @RequestAttribute(name = AppUser.REQUEST_ATTRIBUTE, required = false) AppUser caller
-
-    // GET /api/reports
-    // TODO: employees see only their own reports; admins see every report.
+    // BEGIN EDITABLE: list-reports
+    // TODO (task "List only the reports the caller may see").
     @GetMapping
     public List<ExpenseReport> getAll() {
         return reports.findAll();
     }
+    // END EDITABLE: list-reports
 
-    // GET /api/reports/{id}
-    // TODO: only the owner or an admin may read a report; anyone else gets 404.
+    // BEGIN EDITABLE: read-report
+    // TODO (task "Hide other people's reports"): owner or admin only; anyone else gets 404.
     @GetMapping("/{id}")
     public ResponseEntity<ExpenseReport> get(@PathVariable int id) {
         return ResponseEntity.of(reports.findById(id));
     }
+    // END EDITABLE: read-report
 
-    // POST /api/reports
-    // TODO: the owner is the caller, never a value from the body.
+    // BEGIN EDITABLE: create-report
+    // TODO (task "Own new reports by the caller"): the owner is the caller, never the body.
     @PostMapping
     public ResponseEntity<?> create(@RequestBody CreateReportRequest request) {
         Map<String, List<String>> errors = validate(request);
@@ -55,9 +61,10 @@ public class ReportController {
         ExpenseReport report = reports.add(owner, request.title().trim(), request.amountCents());
         return ResponseEntity.created(URI.create("/api/reports/" + report.id())).body(report);
     }
+    // END EDITABLE: create-report
 
-    // POST /api/reports/{id}/approve
-    // TODO: admins only (403 for everyone else).
+    // BEGIN EDITABLE: approve-report
+    // TODO (task "Let only admins approve"): admins only (403 for everyone else).
     @PostMapping("/{id}/approve")
     public ResponseEntity<?> approve(
             @PathVariable int id,
@@ -71,7 +78,9 @@ public class ReportController {
         String approver = caller == null ? "unknown" : caller.username();
         return ResponseEntity.ok(reports.approve(id, approver).orElseThrow());
     }
+    // END EDITABLE: approve-report
 
+    /** Provided: title required, trimmed, at most 100 characters; amount 1-1000000 cents. */
     private static Map<String, List<String>> validate(CreateReportRequest request) {
         Map<String, List<String>> errors = new LinkedHashMap<>();
         String title = request.title() == null ? "" : request.title().trim();

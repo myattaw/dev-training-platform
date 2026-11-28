@@ -1,6 +1,8 @@
+// BEGIN EDITABLE: imports
 using Microsoft.AspNetCore.Mvc;
 using TaskApi.Models;
 using TaskApi.Services;
+// END EDITABLE: imports
 
 namespace TaskApi.Controllers;
 
@@ -8,6 +10,7 @@ namespace TaskApi.Controllers;
 [Route("api/tasks")]
 public class TasksController(TaskService tasks) : ControllerBase
 {
+    // BEGIN EDITABLE: controller
     // GET /api/tasks?status=open&overdue=true
     [HttpGet]
     public IReadOnlyList<TaskItem> Search([FromQuery] string? status, [FromQuery] bool overdue = false) =>
@@ -35,4 +38,5 @@ public class TasksController(TaskService tasks) : ControllerBase
             TaskResult.NotFound => NotFound(),
             _ => throw new InvalidOperationException(),
         };
+    // END EDITABLE: controller
 }

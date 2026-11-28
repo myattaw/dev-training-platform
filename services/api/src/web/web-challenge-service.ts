@@ -14,7 +14,7 @@ import type {
   WebUsageResponse,
 } from '@pracstack/api-contracts';
 import type { WebFramework } from '@pracstack/content-model';
-import { validateSubmittedFiles } from '@pracstack/web-runner';
+import { enforceRegions, validateSubmittedFiles } from '@pracstack/web-runner';
 import type { EntitlementService } from '../account/entitlements';
 import type { Caller } from '../auth';
 import { ApiError, badRequest, notFound } from '../http';
@@ -283,11 +283,22 @@ export class WebChallengeService {
       project.files.filter((f) => f.editable).map((f) => f.path),
     );
     if (!validation.ok) throw badRequest(validation.message);
+    // Drafts are saved against the current template only: an older (or forged)
+    // version could carry protected code the current template does not have.
+    if (request.challengeVersion !== content.challenge.version) {
+      throw badRequest(
+        'This draft was written for another version of the challenge. Reload the workspace.',
+      );
+    }
+    // Incomplete code is fine in a draft; changed protected code is not.
+    const starterFiles = Object.fromEntries(project.files.map((f) => [f.path, f.content]));
+    const enforced = enforceRegions(validation.files, starterFiles, { balanced: false });
+    if (!enforced.ok) throw badRequest(enforced.message);
     const draft = {
       challengeId,
       framework,
       challengeVersion: request.challengeVersion,
-      files: validation.files,
+      files: enforced.files,
       updatedAt: this.deps.now().toISOString(),
     };
     await this.deps.store.putWebDraft({ userId: user.id, ...draft });
@@ -334,6 +345,7 @@ export class WebChallengeService {
       deadline: new Date(now.getTime() + request.durationMinutes * 60_000).toISOString(),
       status: 'active',
       submissions: 0,
+      challengeVersion: content.challenge.version,
       revision: 1,
     };
     await this.deps.store.createWebTimedSession(record);
@@ -443,6 +455,7 @@ function publicTimed(r: WebTimedSessionRecord): WebTimedSession {
     submissions: r.submissions,
     ...(r.finishedAt ? { finishedAt: r.finishedAt } : {}),
     ...(r.best ? { best: r.best } : {}),
+    ...(r.challengeVersion !== undefined ? { challengeVersion: r.challengeVersion } : {}),
   };
 }
 

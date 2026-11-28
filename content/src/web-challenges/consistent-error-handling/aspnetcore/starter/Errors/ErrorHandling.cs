@@ -1,26 +1,28 @@
+// BEGIN EDITABLE: imports
+// Add the using directives you need here.
+// END EDITABLE: imports
+
 namespace InventoryApi.Errors;
 
 /// <summary>
-/// Central error handling, wired up by Program.cs.
-///
-/// TODO: every error response must use the documented format
-/// { "error": { "code": "...", "message": "..." } } (plus "fields" for
-/// validation_failed). Map NotFoundException, ConflictException and
-/// InvalidInputException, answer a request body that cannot be read with
-/// validation_failed (see ApiBehaviorOptions.InvalidModelStateResponseFactory),
-/// and answer anything else with 500 "internal" and a generic message, logging
-/// the details on the server only. ApiExceptionHandler.cs is a good place for
-/// the exception mapping.
+/// Central error handling, wired up by Program.cs (AddApiErrorHandling, then
+/// UseApiErrorHandling). Every error response must use the documented format;
+/// ApiErrors builds the body. ApiExceptionHandler.cs is the place for the
+/// exception mapping.
 /// </summary>
 public static class ErrorHandling
 {
     public static IServiceCollection AddApiErrorHandling(this IServiceCollection services)
     {
+        // BEGIN EDITABLE: add-services
+        // TODO (tasks "Register the central handler", "Answer unreadable bodies").
         return services;
+        // END EDITABLE: add-services
     }
 
     public static WebApplication UseApiErrorHandling(this WebApplication app)
     {
+        // BEGIN EDITABLE: use-middleware
         // Temporary: added while debugging. It answers 500 for every error and
         // shows the exception's message, type and stack trace to any client.
         app.Use(async (context, next) =>
@@ -41,5 +43,6 @@ public static class ErrorHandling
             }
         });
         return app;
+        // END EDITABLE: use-middleware
     }
 }

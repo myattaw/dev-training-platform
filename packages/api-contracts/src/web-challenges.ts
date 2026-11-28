@@ -251,6 +251,8 @@ export interface WebTimedSession {
   readonly submissions: number;
   /** The best graded submission accepted before the deadline. */
   readonly best?: WebSubmissionSummary;
+  /** The challenge version when the session started (absent for older sessions). */
+  readonly challengeVersion?: number;
 }
 
 export interface WebTimedSessionResponse {

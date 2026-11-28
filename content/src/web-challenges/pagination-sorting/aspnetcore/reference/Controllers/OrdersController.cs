@@ -1,5 +1,7 @@
+// BEGIN EDITABLE: imports
 using OrderHistory.Services;
 using Microsoft.AspNetCore.Mvc;
+// END EDITABLE: imports
 
 namespace OrderHistory.Controllers;
 
@@ -7,6 +9,7 @@ namespace OrderHistory.Controllers;
 [Route("api/orders")]
 public class OrdersController(OrderService orders) : ControllerBase
 {
+    // BEGIN EDITABLE: get-page
     // GET /api/orders?page=&pageSize=&sort=&direction=
     [HttpGet]
     public IActionResult GetPage(
@@ -20,4 +23,5 @@ public class OrdersController(OrderService orders) : ControllerBase
             PageResult.Invalid invalid => BadRequest(new { errors = invalid.Errors }),
             _ => throw new InvalidOperationException(),
         };
+    // END EDITABLE: get-page
 }

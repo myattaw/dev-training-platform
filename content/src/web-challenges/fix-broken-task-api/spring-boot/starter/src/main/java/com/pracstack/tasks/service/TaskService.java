@@ -1,5 +1,6 @@
 package com.pracstack.tasks.service;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.tasks.config.AppClock;
 import com.pracstack.tasks.data.TaskRepository;
 import com.pracstack.tasks.model.CreateTaskRequest;
@@ -13,10 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+// END EDITABLE: imports
 
 /** Business rules for tasks. */
 @Service
 public class TaskService {
+    // BEGIN EDITABLE: service
     private final TaskRepository repository;
 
     public TaskService(TaskRepository repository) {
@@ -67,4 +70,5 @@ public class TaskService {
         TaskItem updated = task.get().withStatus(request.status());
         return new TaskResult.Ok(updated);
     }
+    // END EDITABLE: service
 }

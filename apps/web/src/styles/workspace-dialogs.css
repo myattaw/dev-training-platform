@@ -1,0 +1,49 @@
+/* Web-challenge workspace dialogs (shortcuts, old draft): plain <dialog> elements. */
+.ws-dialog {
+  max-width: 560px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+.ws-dialog--wide {
+  max-width: min(900px, 92vw);
+}
+.ws-dialog h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-lg, 18px);
+}
+.ws-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}
+.ws-dialog .shortcuts {
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+.ws-dialog .shortcuts td {
+  padding: 3px var(--space-3) 3px 0;
+  vertical-align: top;
+}
+.ws-dialog kbd {
+  padding: 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-surface-muted);
+  font: inherit;
+  font-size: 12px;
+}
+.ws-dialog .old-file header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--space-2) 0 4px;
+}
+.ws-dialog .old-file pre {
+  max-height: 260px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  background: var(--color-surface-muted);
+  font-size: 12px;
+}

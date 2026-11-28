@@ -1,8 +1,18 @@
 """Business rules for orders."""
-from decimal import Decimal
 
+# BEGIN EDITABLE: imports
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.db import transaction
+from django.db.models import F
+
+from .models import Order, OrderLine, Product
+# END EDITABLE: imports
+
+#: A subtotal of this much or more gets the volume discount.
 DISCOUNT_THRESHOLD = Decimal("200.00")
 DISCOUNT_RATE = Decimal("0.10")
+CENT = Decimal("0.01")
 
 
 class InsufficientStock(Exception):
@@ -13,15 +23,22 @@ class InsufficientStock(Exception):
         self.product_id = product_id
 
 
+def discount_for(subtotal):
+    """The volume discount for a subtotal: 10% rounded half-up to cents from 200.00, else 0.00."""
+    # BEGIN EDITABLE: discount
+    # TODO (task "Compute the discount").
+    return Decimal("0.00")
+    # END EDITABLE: discount
+
+
 def place_order(customer_id, lines):
     """Places an order for validated input and returns the stored Order.
 
-    `lines` is a list of {"productId": int, "quantity": int}.
-
-    TODO:
-    1. Check stock for the whole order (quantities of the same product add up)
-       and raise InsufficientStock for the first product that is short.
-    2. Compute line totals, subtotal, discount (half-up to 2 places) and total.
-    3. Reduce stock and store the order and its lines, all or nothing.
+    `lines` is a list of {"productId": int, "quantity": int}. Raises
+    InsufficientStock for the first product (in line order) that is short.
     """
-    raise NotImplementedError
+    # BEGIN EDITABLE: place
+    # TODO (tasks "Check stock for the whole order", "Compute the amounts",
+    # "Store the order, all or nothing"): everything inside one transaction.atomic().
+    raise NotImplementedError("Not implemented yet: place_order")
+    # END EDITABLE: place

@@ -1,8 +1,11 @@
+# BEGIN EDITABLE: imports
 from rest_framework import serializers
 
 from .models import STATUSES, Task
+# END EDITABLE: imports
 
 
+# BEGIN EDITABLE: serializers
 class TaskSerializer(serializers.ModelSerializer):
     """Reads tasks and validates new ones. New tasks always start as "open"."""
 
@@ -23,3 +26,4 @@ class StatusSerializer(serializers.Serializer):
     """The body of PUT /api/tasks/<id>/status."""
 
     status = serializers.ChoiceField(choices=STATUSES)
+# END EDITABLE: serializers

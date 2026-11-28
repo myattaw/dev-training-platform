@@ -60,7 +60,7 @@ const JAVA: readonly SymbolEntry[] = [
   ...from(
     'java.util',
     'class',
-    'ArrayList LinkedList HashMap LinkedHashMap TreeMap HashSet LinkedHashSet TreeSet ArrayDeque Optional Collections Arrays Objects UUID Locale Base64 Random Comparator',
+    'ArrayList LinkedList HashMap LinkedHashMap TreeMap HashSet LinkedHashSet TreeSet ArrayDeque Optional Collections Arrays Objects UUID Locale Base64 Random',
     {
       Optional: 'of() ofNullable() empty()',
       Collections:
@@ -71,13 +71,17 @@ const JAVA: readonly SymbolEntry[] = [
       UUID: 'randomUUID() fromString() nameUUIDFromBytes()',
       Locale: 'ROOT ENGLISH US',
       Base64: 'getEncoder() getDecoder() getUrlEncoder()',
-      Comparator:
-        'comparing() comparingInt() comparingLong() comparingDouble() naturalOrder() reverseOrder() nullsFirst() nullsLast()',
     },
   ),
-  ...from('java.util.stream', 'class', 'Collectors Stream IntStream', {
+  ...from('java.util', 'interface', 'Comparator', {
+    Comparator:
+      'comparing() comparingInt() comparingLong() comparingDouble() naturalOrder() reverseOrder() nullsFirst() nullsLast()',
+  }),
+  ...from('java.util.stream', 'class', 'Collectors', {
     Collectors:
       'toList() toSet() toMap() groupingBy() joining() counting() summingInt() partitioningBy() mapping()',
+  }),
+  ...from('java.util.stream', 'interface', 'Stream IntStream', {
     Stream: 'of() concat() empty() iterate()',
     IntStream: 'range() rangeClosed() of()',
   }),
@@ -118,7 +122,7 @@ const JAVA: readonly SymbolEntry[] = [
     'ResponseEntity HttpHeaders MediaType ProblemDetail',
     {
       ResponseEntity:
-        'ok() notFound() badRequest() status() created() noContent() accepted() unprocessableEntity() internalServerError() of() ofNullable()',
+        'ok() notFound() badRequest() status() created() noContent() accepted() internalServerError() of() ofNullable()',
       HttpHeaders: 'LOCATION CONTENT_TYPE AUTHORIZATION ACCEPT',
       MediaType: 'APPLICATION_JSON APPLICATION_JSON_VALUE TEXT_PLAIN APPLICATION_PROBLEM_JSON',
       ProblemDetail: 'forStatus() forStatusAndDetail()',

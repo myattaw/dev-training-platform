@@ -9,6 +9,13 @@
  * the pattern check below is defense in depth.
  */
 
+import {
+  checkRegions,
+  fillRegions,
+  parseRegions,
+  unbalancedRegion,
+} from '@pracstack/content-model';
+
 export interface FileLimits {
   readonly maxFiles: number;
   readonly maxFileBytes: number;
@@ -78,6 +85,55 @@ export function validateSubmittedFiles(
     files[path] = content;
   }
   return { ok: true, files };
+}
+
+/**
+ * Applies the assignment's editable regions to validated files: a submitted
+ * file whose template has region markers must keep every protected line
+ * (markers included) exactly; the file used is then rebuilt from the trusted
+ * template with only the region contents taken from the submission.
+ *
+ * With `balanced` (runs and submissions, not drafts), Java and C# region
+ * contents must also balance their brackets, so code in a method body cannot
+ * close the method and continue in the protected part.
+ */
+export function enforceRegions(
+  files: Readonly<Record<string, string>>,
+  starter: Readonly<Record<string, string>>,
+  options: { readonly balanced: boolean },
+): FileValidation {
+  const out: Record<string, string> = {};
+  for (const [path, content] of Object.entries(files)) {
+    const template = starter[path];
+    if (template === undefined) {
+      return {
+        ok: false,
+        message: `"${path.slice(0, 200)}" is not an editable file of this project.`,
+      };
+    }
+    const parsed = parseRegions(template);
+    if (!parsed.ok) return { ok: false, message: `${path}: the assignment template is invalid.` };
+    if (parsed.regions.length === 0) {
+      out[path] = content;
+      continue;
+    }
+    const check = checkRegions(template, content, path);
+    if (!check.ok) return { ok: false, message: check.message };
+    const language = path.endsWith('.java') ? 'java' : path.endsWith('.cs') ? 'csharp' : undefined;
+    if (options.balanced && language) {
+      for (const [id, code] of check.contents) {
+        const problem = unbalancedRegion(code, language);
+        if (problem) {
+          return {
+            ok: false,
+            message: `${path}: in the editable region "${id}", ${problem}. Keep each region's code self-contained.`,
+          };
+        }
+      }
+    }
+    out[path] = fillRegions(template, check.contents);
+  }
+  return { ok: true, files: out };
 }
 
 /** The trusted starter project with the learner's (validated) editable files swapped in. */

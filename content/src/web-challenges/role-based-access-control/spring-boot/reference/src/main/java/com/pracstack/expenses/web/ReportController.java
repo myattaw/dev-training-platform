@@ -1,5 +1,6 @@
 package com.pracstack.expenses.web;
 
+// BEGIN EDITABLE: imports
 import com.pracstack.expenses.data.ReportRepository;
 import com.pracstack.expenses.model.CreateReportRequest;
 import com.pracstack.expenses.model.ExpenseReport;
@@ -18,10 +19,12 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+// END EDITABLE: imports
 
 /**
- * Every request here is authenticated: BearerTokenInterceptor answers 401
- * before an unauthenticated request reaches this controller.
+ * The report endpoints. The authenticated user (set by BearerTokenInterceptor)
+ * is available as a parameter:
+ * {@code @RequestAttribute(AppUser.REQUEST_ATTRIBUTE) AppUser caller}.
  */
 @RestController
 @RequestMapping("/api/reports")
@@ -32,25 +35,28 @@ public class ReportController {
         this.reports = reports;
     }
 
-    private static boolean canSee(AppUser caller, ExpenseReport report) {
-        return caller.isAdmin() || report.owner().equals(caller.username());
-    }
-
-    // GET /api/reports: employees see their own reports, admins see all.
+    // BEGIN EDITABLE: list-reports
+    // Employees see their own reports; admins see every report.
     @GetMapping
     public List<ExpenseReport> getAll(@RequestAttribute(AppUser.REQUEST_ATTRIBUTE) AppUser caller) {
-        return reports.findAll().stream().filter(r -> canSee(caller, r)).toList();
+        return reports.findAll().stream()
+                .filter(r -> caller.isAdmin() || r.owner().equals(caller.username()))
+                .toList();
     }
+    // END EDITABLE: list-reports
 
-    // GET /api/reports/{id}: 404 (not 403) for someone else's report, so ids of
-    // other people's reports are not revealed.
+    // BEGIN EDITABLE: read-report
+    // 404 (not 403) for someone else's report, so ids of other people's reports are not revealed.
     @GetMapping("/{id}")
     public ResponseEntity<ExpenseReport> get(
             @PathVariable int id, @RequestAttribute(AppUser.REQUEST_ATTRIBUTE) AppUser caller) {
-        return ResponseEntity.of(reports.findById(id).filter(r -> canSee(caller, r)));
+        return ResponseEntity.of(reports.findById(id)
+                .filter(r -> caller.isAdmin() || r.owner().equals(caller.username())));
     }
+    // END EDITABLE: read-report
 
-    // POST /api/reports: the owner is the authenticated caller, whatever the body says.
+    // BEGIN EDITABLE: create-report
+    // The owner is the authenticated caller, whatever the body says.
     @PostMapping
     public ResponseEntity<?> create(
             @RequestBody CreateReportRequest request,
@@ -60,9 +66,10 @@ public class ReportController {
         ExpenseReport report = reports.add(caller.username(), request.title().trim(), request.amountCents());
         return ResponseEntity.created(URI.create("/api/reports/" + report.id())).body(report);
     }
+    // END EDITABLE: create-report
 
-    // POST /api/reports/{id}/approve: admins only. The role is checked first, so
-    // employees get 403 whether or not the report exists.
+    // BEGIN EDITABLE: approve-report
+    // The role is checked first, so employees get 403 whether or not the report exists.
     @PostMapping("/{id}/approve")
     public ResponseEntity<?> approve(
             @PathVariable int id, @RequestAttribute(AppUser.REQUEST_ATTRIBUTE) AppUser caller) {
@@ -78,7 +85,9 @@ public class ReportController {
         }
         return ResponseEntity.ok(reports.approve(id, caller.username()).orElseThrow());
     }
+    // END EDITABLE: approve-report
 
+    /** Provided: title required, trimmed, at most 100 characters; amount 1-1000000 cents. */
     private static Map<String, List<String>> validate(CreateReportRequest request) {
         Map<String, List<String>> errors = new LinkedHashMap<>();
         String title = request.title() == null ? "" : request.title().trim();

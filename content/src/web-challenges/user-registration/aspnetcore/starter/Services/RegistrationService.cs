@@ -1,6 +1,9 @@
+// BEGIN EDITABLE: imports
 using RegistrationApi.Data;
 using RegistrationApi.Models;
 using RegistrationApi.Security;
+using RegistrationApi.Validation;
+// END EDITABLE: imports
 
 namespace RegistrationApi.Services;
 
@@ -19,14 +22,33 @@ public abstract record RegisterResult
 /// <summary>Registration rules.</summary>
 public class RegistrationService(IAccountRepository repository)
 {
+    /// <summary>The shortest accepted password.</summary>
+    public const int PasswordMinLength = 12;
+
+    private static readonly object Gate = new();
+
     public UserAccount? Find(int id) => repository.Find(id);
 
+    /// <summary>
+    /// Every rule the password breaks, one message each; empty when it is acceptable.
+    /// <paramref name="localPart"/> is the part of the (valid) email before the <c>@</c>,
+    /// or null when the email is invalid (then that rule is not checked).
+    /// </summary>
+    internal static List<string> PasswordErrors(string password, string? localPart)
+    {
+        // BEGIN EDITABLE: password-rules
+        // TODO (task "Apply the password policy"): add a message for each rule the password breaks.
+        var errors = new List<string>();
+        return errors;
+        // END EDITABLE: password-rules
+    }
+
+    /// <summary>Registers an account: Created, Invalid (with every field error) or Duplicate.</summary>
     public RegisterResult Register(RegisterRequest request)
     {
-        // TODO: normalize the input (trim the email and display name, lower-case the email),
-        // check every rule and collect an error for each invalid field,
-        // reject an email that is already registered (ignoring case),
-        // then store the account with PasswordHasher.Hash(password), never the password itself.
-        throw new NotImplementedException();
+        // BEGIN EDITABLE: register
+        // TODO (tasks "Normalize and validate every field", "Reject taken emails and store a hash").
+        throw new NotImplementedException("Not implemented yet: RegistrationService.Register");
+        // END EDITABLE: register
     }
 }

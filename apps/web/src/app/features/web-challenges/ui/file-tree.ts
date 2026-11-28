@@ -13,7 +13,11 @@ import { Icon } from '../../../shared/ui/icon/icon';
 export interface TreeFile {
   readonly path: string;
   readonly editable: boolean;
+  readonly access?: 'editable' | 'read-only' | 'configuration';
 }
+
+/** Which files the explorer lists. */
+export type TreeFilter = 'all' | 'assignment' | 'todo';
 
 interface Row {
   readonly key: string;
@@ -22,6 +26,7 @@ interface Row {
   readonly kind: 'dir' | 'file';
   readonly path: string;
   readonly editable?: boolean;
+  readonly access?: TreeFile['access'];
   readonly expanded?: boolean;
   readonly parent?: string;
 }
@@ -63,8 +68,23 @@ interface Row {
             @if (modified().has(row.path)) {
               <span class="dot" title="Edited">●</span><span class="sr-only">(edited)</span>
             }
-            @if (!row.editable) {
-              <app-icon name="lock" class="lock" title="Read-only" />
+            @if (errors().has(row.path)) {
+              <span class="error" title="Build errors">●</span
+              ><span class="sr-only">(build errors)</span>
+            }
+            @if (row.editable) {
+              @if ((todos().get(row.path) ?? 0) > 0) {
+                <span class="badge" title="Editable regions to complete in this file">
+                  TODO {{ todos().get(row.path) }}
+                </span>
+              } @else {
+                <span class="badge badge--plain" title="You edit this file">edit</span>
+              }
+            } @else if (row.access === 'configuration') {
+              <app-icon name="lock" class="lock" title="Project configuration (read-only)" />
+              <span class="sr-only">(configuration, read-only)</span>
+            } @else {
+              <app-icon name="lock" class="lock" title="Provided code (read-only)" />
               <span class="sr-only">(read-only)</span>
             }
           }
@@ -131,12 +151,36 @@ interface Row {
       margin-left: auto;
       color: var(--color-text-secondary);
     }
+    .error {
+      color: var(--color-error, #d13212);
+      font-size: 9px;
+    }
+    .badge {
+      flex: none;
+      margin-left: auto;
+      padding: 0 5px;
+      border-radius: 8px;
+      background: var(--color-info-bg);
+      color: var(--color-primary);
+      font-size: 10px;
+      font-weight: var(--font-weight-bold);
+      line-height: 16px;
+    }
+    .badge--plain {
+      background: none;
+      font-weight: normal;
+    }
   `,
 })
 export class FileTree {
   readonly files = input.required<readonly TreeFile[]>();
   readonly active = input<string>();
   readonly modified = input<ReadonlySet<string>>(new Set());
+  /** Editable regions per file (TODO count). */
+  readonly todos = input<ReadonlyMap<string, number>>(new Map());
+  /** Files with build errors from the last run. */
+  readonly errors = input<ReadonlySet<string>>(new Set());
+  readonly filter = input<TreeFilter>('all');
   readonly label = input('Project files');
   readonly open = output<string>();
 
@@ -146,14 +190,22 @@ export class FileTree {
 
   protected readonly rows = computed<Row[]>(() => {
     const collapsed = this.collapsed();
+    const filter = this.filter();
+    const files = this.files().filter((f) =>
+      filter === 'all'
+        ? true
+        : filter === 'assignment'
+          ? f.editable
+          : (this.todos().get(f.path) ?? 0) > 0,
+    );
     const dirs = new Set<string>();
-    for (const f of this.files()) {
+    for (const f of files) {
       const parts = f.path.split('/');
       for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
     }
     const entries = [
       ...[...dirs].map((d) => ({ path: d, dir: true, editable: false })),
-      ...this.files().map((f) => ({ path: f.path, dir: false, editable: f.editable })),
+      ...files.map((f) => ({ path: f.path, dir: false, editable: f.editable, access: f.access })),
     ].sort((a, b) => compare(a.path, a.dir, b.path, b.dir));
     const rows: Row[] = [];
     for (const e of entries) {
@@ -172,6 +224,7 @@ export class FileTree {
         kind: e.dir ? 'dir' : 'file',
         path: e.path,
         editable: e.editable,
+        access: 'access' in e ? e.access : undefined,
         expanded: e.dir ? !collapsed.has(e.path) : undefined,
         ...(parent ? { parent: `d:${parent}` } : {}),
       } as Row);

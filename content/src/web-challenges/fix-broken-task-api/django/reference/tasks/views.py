@@ -1,11 +1,14 @@
+# BEGIN EDITABLE: imports
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
 from .serializers import StatusSerializer, TaskSerializer
+# END EDITABLE: imports
 
 
+# BEGIN EDITABLE: views
 def not_found():
     return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -51,3 +54,4 @@ class TaskStatusView(APIView):
             return Response({"errors": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
         task = services.set_status(task, serializer.validated_data["status"])
         return Response(TaskSerializer(task).data)
+# END EDITABLE: views
