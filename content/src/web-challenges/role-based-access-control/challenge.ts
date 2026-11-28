@@ -148,7 +148,13 @@ function guide(language: 'java' | 'csharp'): WebImplementationGuide {
         'project-identities',
         'http-401',
       ],
-      verifiedBy: ['requires-a-token', 'health-is-public', 'hidden:authentication'],
+      verifiedBy: [
+        'requires-a-token',
+        'health-is-public',
+        'accepts-a-valid-token',
+        'rejects-an-unknown-token',
+        'hidden:authentication',
+      ],
     },
     {
       id: 'list-own',
@@ -171,10 +177,12 @@ function guide(language: 'java' | 'csharp'): WebImplementationGuide {
       ],
       references: ['project-identities'],
       verifiedBy: [
-        'employee-sees-own-reports',
+        'employee-lists-own-reports',
         'admin-sees-all-reports',
         'hidden:object-ownership',
       ],
+      // Every report endpoint needs an authenticated caller.
+      requires: ['authenticate'],
     },
     {
       id: 'hide-others',
@@ -203,7 +211,8 @@ function guide(language: 'java' | 'csharp'): WebImplementationGuide {
         'http-404',
         'project-identities',
       ],
-      verifiedBy: ['employee-sees-own-reports', 'hidden:object-ownership'],
+      verifiedBy: ['employee-reads-own-report', 'hidden:object-ownership'],
+      requires: ['authenticate'],
     },
     {
       id: 'owner-from-caller',
@@ -228,6 +237,7 @@ function guide(language: 'java' | 'csharp'): WebImplementationGuide {
       ],
       references: ['http-201', 'project-identities'],
       verifiedBy: ['creates-report', 'hidden:object-ownership', 'hidden:validation'],
+      requires: ['authenticate'],
     },
     {
       id: 'admins-approve',
@@ -264,6 +274,8 @@ function guide(language: 'java' | 'csharp'): WebImplementationGuide {
         'hidden:authorization',
         'hidden:business-rules',
       ],
+      // admin-approves first creates bob's report through the create endpoint.
+      requires: ['authenticate', 'owner-from-caller'],
     },
   ];
   return {
@@ -311,7 +323,9 @@ const DJANGO_GUIDE: WebImplementationGuide = {
         '`header = request.META.get("HTTP_AUTHORIZATION")`; if it is `None` return `None`; otherwise look up `find_by_token(bearer_token(header))` (when there is a token) and raise or return `(user, token)`.',
       ],
       references: ['drf-authentication', 'project-bearer-token', 'project-identities', 'http-401'],
-      verifiedBy: ['hidden:authentication'],
+      verifiedBy: ['accepts-a-valid-token', 'rejects-an-unknown-token', 'hidden:authentication'],
+      // The bearer authentication is attached to the report views by the require-token task.
+      requires: ['require-token'],
     },
     {
       id: 'require-token',
@@ -350,6 +364,7 @@ const DJANGO_GUIDE: WebImplementationGuide = {
       ],
       references: ['drf-permissions', 'project-identities', 'http-403'],
       verifiedBy: ['employee-cannot-approve', 'hidden:authorization'],
+      requires: ['authenticate', 'require-token'],
     },
     {
       id: 'list-own',
@@ -366,10 +381,11 @@ const DJANGO_GUIDE: WebImplementationGuide = {
       ],
       references: ['django-querysets', 'project-identities'],
       verifiedBy: [
-        'employee-sees-own-reports',
+        'employee-lists-own-reports',
         'admin-sees-all-reports',
         'hidden:object-ownership',
       ],
+      requires: ['authenticate', 'require-token'],
     },
     {
       id: 'hide-others',
@@ -386,7 +402,8 @@ const DJANGO_GUIDE: WebImplementationGuide = {
         '`if report is None or not (request.user.is_admin or report.owner == request.user.username):` answer the same 404.',
       ],
       references: ['django-querysets', 'http-404', 'project-identities'],
-      verifiedBy: ['employee-sees-own-reports', 'hidden:object-ownership'],
+      verifiedBy: ['employee-reads-own-report', 'hidden:object-ownership'],
+      requires: ['authenticate', 'require-token'],
     },
     {
       id: 'owner-from-caller',
@@ -404,6 +421,7 @@ const DJANGO_GUIDE: WebImplementationGuide = {
       ],
       references: ['drf-serializer-validation', 'http-201', 'project-identities'],
       verifiedBy: ['creates-report', 'hidden:object-ownership', 'hidden:validation'],
+      requires: ['authenticate', 'require-token'],
     },
     {
       id: 'admins-approve',
@@ -421,6 +439,7 @@ const DJANGO_GUIDE: WebImplementationGuide = {
       ],
       references: ['drf-permissions', 'http-403'],
       verifiedBy: ['employee-cannot-approve', 'hidden:authorization'],
+      requires: ['authenticate', 'require-token'],
     },
     {
       id: 'record-approver',
@@ -438,6 +457,7 @@ const DJANGO_GUIDE: WebImplementationGuide = {
       ],
       references: ['project-identities'],
       verifiedBy: ['admin-approves', 'hidden:business-rules'],
+      requires: ['authenticate', 'require-token', 'owner-from-caller', 'admins-approve'],
     },
   ],
   references: [
@@ -605,6 +625,23 @@ export const source: WebChallengeSource = {
         [http.get('/api/reports', { status: 401, headers: bearerChallenge })],
       ),
       test(
+        'accepts-a-valid-token',
+        'authentication',
+        'A request with a valid token is let through (HTTP 200)',
+        [user.bob(http.get('/api/reports', { status: 200 }))],
+      ),
+      test(
+        'rejects-an-unknown-token',
+        'authentication',
+        'A request with an unknown token returns HTTP 401 with WWW-Authenticate: Bearer',
+        [
+          withAuth(
+            'Bearer not-a-real-token',
+            http.get('/api/reports', { status: 401, headers: bearerChallenge }),
+          ),
+        ],
+      ),
+      test(
         'employee-sees-own-reports',
         'authorization',
         'An employee sees only their own reports',
@@ -625,6 +662,33 @@ export const source: WebChallengeSource = {
               json: [json.equals('owner', 'alice'), json.equals('amountCents', 8450)],
             }),
           ),
+        ],
+      ),
+      test(
+        'employee-lists-own-reports',
+        'authorization',
+        'An employee listing reports gets only their own',
+        [
+          user.bob(
+            http.get('/api/reports', {
+              status: 200,
+              json: [
+                json.contains('', { id: 2, owner: 'bob' }),
+                json.notContains('', { owner: 'alice' }),
+              ],
+            }),
+          ),
+        ],
+      ),
+      test(
+        'employee-reads-own-report',
+        'authorization',
+        "An employee can read their own report, and gets HTTP 404 for another employee's",
+        [
+          user.alice(
+            http.get('/api/reports/3', { status: 200, json: [json.equals('owner', 'alice')] }),
+          ),
+          user.alice(http.get('/api/reports/2', { status: 404 })),
         ],
       ),
       test('admin-sees-all-reports', 'authorization', 'An admin sees every report', [

@@ -116,7 +116,7 @@ export const source: WebChallengeSource = {
       { kind: 'heading', text: 'How your API is tested' },
       {
         kind: 'paragraph',
-        text: 'Your project is built and started in an isolated sandbox, and tests send it real HTTP requests, in order, against one running instance. Visible tests show their requests and expectations; hidden tests check the rest of the contract and report only their category. Some bug reports are only covered by hidden tests, so reproduce each report yourself with the HTTP client. JSON is compared by value: property order does not matter.',
+        text: 'Your project is built and started in an isolated sandbox, and tests send it real HTTP requests, in order, against one running instance. Visible tests show their requests and expectations; hidden tests check the rest of the contract and report only their category. Every bug report has at least one visible test; hidden tests check more cases of the same reports, so also reproduce each report yourself with the HTTP client. JSON is compared by value: property order does not matter.',
       },
     ],
     endpoints: [
@@ -242,6 +242,47 @@ export const source: WebChallengeSource = {
               json.notContains('', { id: 4 }),
               json.notContains('', { id: 5 }),
               json.notContains('', { id: 6 }),
+            ],
+          }),
+        ],
+      ),
+      test(
+        'rejects-blank-title',
+        'validation',
+        'Creating a task whose title is only spaces returns HTTP 400 and stores nothing',
+        [
+          http.post(
+            '/api/tasks',
+            { title: '    ', assignee: 'blank-title-check' },
+            { status: 400, json: [json.exists('errors.title')] },
+          ),
+          http.get('/api/tasks', {
+            status: 200,
+            json: [json.notContains('', { assignee: 'blank-title-check' })],
+          }),
+        ],
+      ),
+      test(
+        'updates-status',
+        'persistence',
+        "Changing a task's status returns HTTP 200, and reading the task again shows the new status",
+        [
+          // 200 or 201: this test is about the status change, not about the create response.
+          http.post(
+            '/api/tasks',
+            { title: 'Water the office plants' },
+            { status: [200, 201], capture: { id: 'id' } },
+          ),
+          http.put(
+            '/api/tasks/{{id}}/status',
+            { status: 'in_progress' },
+            { status: 200, json: [json.equals('status', 'in_progress')] },
+          ),
+          http.get('/api/tasks/{{id}}', {
+            status: 200,
+            json: [
+              json.equals('status', 'in_progress'),
+              json.equals('title', 'Water the office plants'),
             ],
           }),
         ],
@@ -631,7 +672,7 @@ function guide(fw: Fw): WebImplementationGuide {
         'http-400',
         'debugging-approach',
       ],
-      verifiedBy: ['hidden:validation'],
+      verifiedBy: ['rejects-blank-title', 'hidden:validation'],
     },
     {
       id: 'status-persists',
@@ -667,7 +708,7 @@ function guide(fw: Fw): WebImplementationGuide {
         }),
         'debugging-approach',
       ],
-      verifiedBy: ['hidden:persistence', 'hidden:business-rules'],
+      verifiedBy: ['updates-status', 'hidden:persistence', 'hidden:business-rules'],
     },
     {
       id: 'overdue-boundary',

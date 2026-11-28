@@ -3,6 +3,7 @@ import type {
   WebImplementationGuide,
   WebReferenceTopic,
   WebTask,
+  WebTest,
 } from '@pracstack/content-model';
 import {
   challengeDir,
@@ -40,6 +41,133 @@ const order = (customerId: string, lines: readonly [number, number][]) => ({
   customerId,
   lines: lines.map(([productId, quantity]) => ({ productId, quantity })),
 });
+
+/**
+ * Task tests (all frameworks): they call one piece of the order code through
+ * test-only probe endpoints (<framework>/probes): validation, the discount, and
+ * placing an order, so each task can be checked before POST /api/orders is
+ * written. They use the Cable Tie (2), Notebook (3) and USB-C Cable (1), whose
+ * stock no other visible test checks, and product 5 only for a short order
+ * that must not change it.
+ */
+const TASK_TESTS: readonly WebTest[] = [
+  test(
+    'task-validate-order',
+    'task',
+    'Validation reports customerId and per-line problems, and nothing for a valid order',
+    [
+      http.post(
+        '/__probe/validate',
+        order('', [
+          [1, 2],
+          [1, 0],
+        ]),
+        {
+          status: 200,
+          json: [
+            json.exists('errors.customerId'),
+            json.exists('errors.lines.1.quantity'),
+            json.absent('errors.lines.0.quantity'),
+          ],
+        },
+      ),
+      http.post('/__probe/validate', order('C-9001', [[999999, 1]]), {
+        status: 200,
+        json: [json.exists('errors.lines.0.productId'), json.absent('errors.customerId')],
+      }),
+      http.post('/__probe/validate', order('C-9002', [[3, 1]]), {
+        status: 200,
+        json: [json.equals('errors', {})],
+      }),
+    ],
+  ),
+  test(
+    'task-compute-discount',
+    'task',
+    'The discount is 10% rounded half-up to cents from 200.00, else 0',
+    [
+      http.post(
+        '/__probe/discount',
+        { subtotal: '219.98' },
+        { status: 200, json: [json.equals('discount', 22)] },
+      ),
+      http.post(
+        '/__probe/discount',
+        { subtotal: '199.99' },
+        { status: 200, json: [json.equals('discount', 0)] },
+      ),
+      http.post(
+        '/__probe/discount',
+        { subtotal: '200.05' },
+        { status: 200, json: [json.equals('discount', 20.01)] },
+      ),
+    ],
+  ),
+  test(
+    'task-check-stock',
+    'task',
+    'Placing an order needing more than the stock reports that product',
+    [
+      http.post('/__probe/place', order('C-9101', [[5, 4]]), {
+        status: 200,
+        json: [json.equals('result', 'insufficient-stock'), json.equals('productId', 5)],
+      }),
+    ],
+  ),
+  test(
+    'task-compute-amounts',
+    'task',
+    'Placing an order computes line totals, subtotal, discount and total',
+    [
+      http.post(
+        '/__probe/place',
+        order('C-9201', [
+          [3, 2],
+          [1, 1],
+        ]),
+        {
+          status: 200,
+          json: [
+            json.equals('result', 'created'),
+            json.equals('order.lines.0.lineTotal', 100),
+            json.equals('order.subtotal', 119.99),
+            json.equals('order.discount', 0),
+            json.equals('order.total', 119.99),
+          ],
+        },
+      ),
+      http.post('/__probe/place', order('C-9202', [[3, 4]]), {
+        status: 200,
+        json: [
+          json.equals('order.subtotal', 200),
+          json.equals('order.discount', 20),
+          json.equals('order.total', 180),
+        ],
+      }),
+    ],
+  ),
+  test(
+    'task-store-order',
+    'task',
+    'A placed order lowers the stock; a short order changes nothing',
+    [
+      http.post('/__probe/place', order('C-9301', [[2, 7]]), {
+        status: 200,
+        json: [json.equals('result', 'created'), json.type('order.id', 'number')],
+      }),
+      http.get('/api/products/2', { status: 200, json: [json.equals('stock', 993)] }),
+      http.post(
+        '/__probe/place',
+        order('C-9302', [
+          [2, 5],
+          [5, 4],
+        ]),
+        { status: 200, json: [json.equals('result', 'insufficient-stock')] },
+      ),
+      http.get('/api/products/2', { status: 200, json: [json.equals('stock', 993)] }),
+    ],
+  ),
+];
 
 export const source: WebChallengeSource = {
   challenge: {
@@ -530,6 +658,7 @@ export const source: WebChallengeSource = {
       editable: ['Controllers/OrdersController.cs', 'Services/OrderService.cs'],
       configuration: ['OrderApi.csproj', 'Program.cs'],
       entryFile: 'Services/OrderService.cs',
+      taskTests: TASK_TESTS,
       guide: guide('csharp', {
         controller: 'Controllers/OrdersController.cs',
         service: 'Services/OrderService.cs',
@@ -591,6 +720,7 @@ export const source: WebChallengeSource = {
       ],
       entryFile: 'src/main/java/com/pracstack/orders/service/OrderService.java',
       spring: { mainClass: 'com.pracstack.orders.OrderApplication', librarySet: 'core' },
+      taskTests: TASK_TESTS,
       guide: guide('java', {
         controller: 'src/main/java/com/pracstack/orders/web/OrderController.java',
         service: 'src/main/java/com/pracstack/orders/service/OrderService.java',
@@ -656,6 +786,7 @@ export const source: WebChallengeSource = {
         'fixtures/seed.json',
       ],
       entryFile: 'shop/services.py',
+      taskTests: TASK_TESTS,
       guide: {
         modes: ['guided', 'interview'],
         tasks: [
@@ -682,7 +813,7 @@ export const source: WebChallengeSource = {
               'drf-char-field',
               'http-400',
             ],
-            verifiedBy: ['rejects-invalid-order', 'hidden:validation'],
+            verifiedBy: ['task-validate-order', 'hidden:validation'],
           },
           {
             id: 'compute-discount',
@@ -699,7 +830,7 @@ export const source: WebChallengeSource = {
               '`if subtotal >= DISCOUNT_THRESHOLD: return (subtotal * DISCOUNT_RATE).quantize(CENT, rounding=ROUND_HALF_UP)`, else `Decimal("0.00")`.',
             ],
             references: ['python-decimal'],
-            verifiedBy: ['applies-discount', 'hidden:business-rules'],
+            verifiedBy: ['task-compute-discount', 'hidden:business-rules'],
           },
           {
             id: 'check-stock',
@@ -719,7 +850,7 @@ export const source: WebChallengeSource = {
               '`needed[pid] = needed.get(pid, 0) + qty` for every line; then for each line in order: `if products[pid].stock < needed[pid]: raise InsufficientStock(pid)`.',
             ],
             references: ['django-querysets', 'django-transactions', 'http-409'],
-            verifiedBy: ['insufficient-stock', 'hidden:stock'],
+            verifiedBy: ['task-check-stock', 'hidden:stock'],
           },
           {
             id: 'compute-amounts',
@@ -736,7 +867,9 @@ export const source: WebChallengeSource = {
               '`line_total = product.unit_price * quantity`, `subtotal += line_total`, `discount = discount_for(subtotal)`, `total = subtotal - discount`.',
             ],
             references: ['python-decimal'],
-            verifiedBy: ['creates-order', 'applies-discount', 'hidden:arithmetic'],
+            verifiedBy: ['task-compute-amounts', 'hidden:arithmetic'],
+            // Its test places orders: the stock check and the discount must work.
+            requires: ['check-stock', 'compute-discount'],
           },
           {
             id: 'store-order',
@@ -756,7 +889,9 @@ export const source: WebChallengeSource = {
               'After the amounts: update stock per product from your `needed` dict, create the `Order`, set `line.order = order` on each line, `bulk_create`, and return the order.',
             ],
             references: ['django-transactions', 'django-querysets'],
-            verifiedBy: ['creates-order', 'hidden:atomicity', 'hidden:reading'],
+            verifiedBy: ['task-store-order', 'hidden:atomicity', 'hidden:reading'],
+            // Its test places a short order: the stock check must work.
+            requires: ['check-stock'],
           },
           {
             id: 'answer-post',
@@ -778,6 +913,8 @@ export const source: WebChallengeSource = {
             ],
             references: ['drf-serializer-validation', 'drf-response', 'http-201', 'http-409'],
             verifiedBy: ['creates-order', 'rejects-invalid-order', 'insufficient-stock'],
+            // The POST tests go through validation and placing the order.
+            requires: ['validate-order', 'check-stock', 'compute-amounts', 'store-order'],
           },
           {
             id: 'read-one',
@@ -860,7 +997,7 @@ function guide(
         references: java
           ? ['project-order-result', 'project-shop-store', 'java-collecting-errors', 'http-400']
           : ['project-order-result', 'project-shop-store', 'csharp-collecting-errors', 'http-400'],
-        verifiedBy: ['rejects-invalid-order', 'hidden:validation'],
+        verifiedBy: ['task-validate-order', 'hidden:validation'],
       },
       {
         id: 'compute-discount',
@@ -884,7 +1021,7 @@ function guide(
             : '`return subtotal >= DiscountThreshold ? Math.Round(subtotal * DiscountRate, 2, MidpointRounding.AwayFromZero) : 0.00m;`',
         ],
         references: java ? ['java-big-decimal'] : ['csharp-decimal'],
-        verifiedBy: ['applies-discount', 'hidden:business-rules'],
+        verifiedBy: ['task-compute-discount', 'hidden:business-rules'],
       },
       {
         id: 'check-stock',
@@ -907,7 +1044,7 @@ function guide(
           "Fill `needed` from every line; then for each line, in order: if the product's stock is below `needed[productId]`, return `InsufficientStock(productId)`.",
         ],
         references: ['project-shop-store', 'http-409'],
-        verifiedBy: ['insufficient-stock', 'hidden:stock'],
+        verifiedBy: ['task-check-stock', 'hidden:stock'],
       },
       {
         id: 'compute-amounts',
@@ -930,7 +1067,9 @@ function guide(
         references: java
           ? ['java-big-decimal', 'project-order-result']
           : ['csharp-decimal', 'project-order-result'],
-        verifiedBy: ['creates-order', 'applies-discount', 'hidden:arithmetic'],
+        verifiedBy: ['task-compute-amounts', 'hidden:arithmetic'],
+        // Its test places orders: the stock check and the discount must work.
+        requires: ['check-stock', 'compute-discount'],
       },
       {
         id: 'store-order',
@@ -954,7 +1093,9 @@ function guide(
             : '`foreach (var (id, quantity) in needed) store.SetStock(id, store.FindProduct(id)!.Stock - quantity);` then `return new OrderResult.Created(store.AddOrder(...));`',
         ],
         references: ['project-shop-store'],
-        verifiedBy: ['creates-order', 'hidden:atomicity', 'hidden:reading'],
+        verifiedBy: ['task-store-order', 'hidden:atomicity', 'hidden:reading'],
+        // Its test places a short order: the stock check must work.
+        requires: ['check-stock'],
       },
       {
         id: 'answer-post',
@@ -1003,6 +1144,8 @@ function guide(
               'http-409',
             ],
         verifiedBy: ['creates-order', 'rejects-invalid-order', 'insufficient-stock'],
+        // The POST tests go through validation and placing the order.
+        requires: ['validate-order', 'check-stock', 'compute-amounts', 'store-order'],
       },
       {
         id: 'read-one',

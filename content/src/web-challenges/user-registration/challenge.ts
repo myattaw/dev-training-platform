@@ -3,6 +3,7 @@ import type {
   WebImplementationGuide,
   WebReferenceTopic,
   WebTask,
+  WebTest,
 } from '@pracstack/content-model';
 import {
   challengeDir,
@@ -57,6 +58,162 @@ const grace = {
 };
 
 const ALL_FIELDS = ['email', 'displayName', 'password', 'confirmPassword', 'acceptTerms'];
+
+/** A password that follows every rule (for task tests). */
+const PROBE_PASSWORD = 'Correct Horse 9 Battery';
+
+/**
+ * Task test of the password policy, through a test-only probe endpoint
+ * (<framework>/probes) that calls the password rules directly.
+ */
+const PASSWORD_TASK_TEST: WebTest = test(
+  'task-password-rules',
+  'task',
+  'The password rules report each broken rule, and nothing for a good password',
+  [
+    http.post(
+      '/__probe/password-errors',
+      { password: 'short', localPart: 'pat' },
+      { status: 200, json: [json.equals('errors.length', 3)] },
+    ),
+    http.post(
+      '/__probe/password-errors',
+      { password: PROBE_PASSWORD, localPart: 'pat' },
+      { status: 200, json: [json.equals('errors.length', 0)] },
+    ),
+    http.post(
+      '/__probe/password-errors',
+      { password: 'PatrickRules2026', localPart: 'patrick' },
+      { status: 200, json: [json.equals('errors.length', 1)] },
+    ),
+  ],
+);
+
+/**
+ * Task tests of the service-based implementations (Spring Boot, ASP.NET Core):
+ * they call RegistrationService through probe endpoints, so validation and
+ * storage can each be checked before the POST endpoint exists. Probe emails are
+ * unique: the tests share one running application with the HTTP tests.
+ */
+const SERVICE_TASK_TESTS: readonly WebTest[] = [
+  PASSWORD_TASK_TEST,
+  test('task-validate-fields', 'task', 'register(…) reports every invalid field together', [
+    http.post(
+      '/__probe/register',
+      {},
+      {
+        status: 200,
+        json: [
+          json.equals('result', 'invalid'),
+          json.exists('errors.email'),
+          json.exists('errors.displayName'),
+          json.exists('errors.confirmPassword'),
+          json.exists('errors.acceptTerms'),
+        ],
+      },
+    ),
+    http.post(
+      '/__probe/register',
+      {
+        email: 'not-an-email',
+        displayName: 'P',
+        password: PROBE_PASSWORD,
+        confirmPassword: 'Different Horse 9 Battery',
+        acceptTerms: false,
+      },
+      {
+        status: 200,
+        json: [
+          json.equals('result', 'invalid'),
+          json.exists('errors.email'),
+          json.exists('errors.displayName'),
+          json.exists('errors.confirmPassword'),
+          json.exists('errors.acceptTerms'),
+        ],
+      },
+    ),
+  ]),
+  test(
+    'task-reject-duplicates-store',
+    'task',
+    'register(…) stores a new account with a hashed password, and returns Duplicate for a taken email',
+    [
+      http.post(
+        '/__probe/register',
+        {
+          email: 'probe.store@example.com',
+          displayName: 'Probe Store',
+          password: PROBE_PASSWORD,
+          confirmPassword: PROBE_PASSWORD,
+          acceptTerms: true,
+        },
+        {
+          status: 200,
+          json: [
+            json.equals('result', 'created'),
+            json.type('account.id', 'number'),
+            json.equals('account.email', 'probe.store@example.com'),
+            json.equals('account.passwordHashed', true),
+          ],
+        },
+      ),
+      http.post(
+        '/__probe/register',
+        {
+          email: 'PROBE.STORE@example.com',
+          displayName: 'Probe Store Again',
+          password: PROBE_PASSWORD,
+          confirmPassword: PROBE_PASSWORD,
+          acceptTerms: true,
+        },
+        { status: 200, json: [json.equals('result', 'duplicate')] },
+      ),
+    ],
+  ),
+];
+
+/** Task tests of the Django implementation: the password rules and the serializer, through probes. */
+const DJANGO_TASK_TESTS: readonly WebTest[] = [
+  PASSWORD_TASK_TEST,
+  test(
+    'task-validate-fields',
+    'task',
+    'The serializer normalizes the fields and reports every invalid one',
+    [
+      http.post(
+        '/__probe/validate',
+        {},
+        {
+          status: 200,
+          json: [
+            json.exists('errors.email'),
+            json.exists('errors.displayName'),
+            json.exists('errors.confirmPassword'),
+            json.exists('errors.acceptTerms'),
+          ],
+        },
+      ),
+      http.post(
+        '/__probe/validate',
+        {
+          email: ' Probe.Valid@Example.COM ',
+          displayName: ' Probe Valid ',
+          password: PROBE_PASSWORD,
+          confirmPassword: PROBE_PASSWORD,
+          acceptTerms: true,
+        },
+        {
+          status: 200,
+          json: [
+            json.equals('errors', {}),
+            json.equals('data.email', 'probe.valid@example.com'),
+            json.equals('data.display_name', 'Probe Valid'),
+          ],
+        },
+      ),
+    ],
+  ),
+];
 
 export const source: WebChallengeSource = {
   challenge: {
@@ -465,6 +622,7 @@ export const source: WebChallengeSource = {
       editable: ['Controllers/RegistrationsController.cs', 'Services/RegistrationService.cs'],
       configuration: ['RegistrationApi.csproj', 'Program.cs'],
       entryFile: 'Services/RegistrationService.cs',
+      taskTests: SERVICE_TASK_TESTS,
       guide: serviceGuide('csharp', {
         controller: 'Controllers/RegistrationsController.cs',
         service: 'Services/RegistrationService.cs',
@@ -544,6 +702,7 @@ export const source: WebChallengeSource = {
         'src/main/java/com/pracstack/registration/RegistrationApplication.java',
       ],
       entryFile: 'src/main/java/com/pracstack/registration/service/RegistrationService.java',
+      taskTests: SERVICE_TASK_TESTS,
       spring: {
         mainClass: 'com.pracstack.registration.RegistrationApplication',
         librarySet: 'core',
@@ -647,6 +806,7 @@ export const source: WebChallengeSource = {
         'fixtures/seed.json',
       ],
       entryFile: 'accounts/serializers.py',
+      taskTests: DJANGO_TASK_TESTS,
       guide: {
         modes: ['guided', 'interview'],
         tasks: [
@@ -669,7 +829,7 @@ export const source: WebChallengeSource = {
               '`if not any("A" <= c <= "Z" for c in password): errors.append("Password needs an upper-case letter.")`, the same shape for the other rules, then `return errors`.',
             ],
             references: ['python-strings', 'drf-field-validation'],
-            verifiedBy: ['rejects-weak-password', 'hidden:validation'],
+            verifiedBy: ['task-password-rules', 'hidden:validation'],
           },
           {
             id: 'validate-fields',
@@ -699,7 +859,9 @@ export const source: WebChallengeSource = {
               'python-strings',
               'http-400',
             ],
-            verifiedBy: ['rejects-weak-password', 'hidden:validation', 'hidden:normalization'],
+            verifiedBy: ['task-validate-fields', 'hidden:validation', 'hidden:normalization'],
+            // Its test expects a good password to pass the password rules.
+            requires: ['password-rules'],
           },
           {
             id: 'reject-duplicates-store',
@@ -720,6 +882,8 @@ export const source: WebChallengeSource = {
             ],
             references: ['django-querysets', 'project-hash-password', 'http-409'],
             verifiedBy: ['rejects-taken-email', 'hidden:duplicates', 'hidden:security'],
+            // The POST test goes through the serializer.
+            requires: ['validate-fields', 'password-rules'],
           },
           {
             id: 'answer-post',
@@ -749,6 +913,8 @@ export const source: WebChallengeSource = {
               'hidden:security',
               'hidden:validation',
             ],
+            // The POST tests go through the serializer and the storage code.
+            requires: ['validate-fields', 'password-rules', 'reject-duplicates-store'],
           },
         ],
         references: [
@@ -829,7 +995,7 @@ function serviceGuide(
             : '`if (password.Length < PasswordMinLength) errors.Add("Password must be at least 12 characters.");`, the same shape for each rule, then `return errors;`.',
         ],
         references: java ? ['java-char-checks', 'java-strings'] : ['csharp-strings'],
-        verifiedBy: ['rejects-weak-password', 'hidden:validation'],
+        verifiedBy: ['task-password-rules', 'hidden:validation'],
       },
       {
         id: 'validate-fields',
@@ -861,7 +1027,7 @@ function serviceGuide(
         references: java
           ? ['project-email-address', 'java-strings', 'java-collecting-errors', 'http-400']
           : ['project-email-address', 'csharp-strings', 'csharp-collecting-errors', 'http-400'],
-        verifiedBy: ['rejects-weak-password', 'hidden:validation', 'hidden:normalization'],
+        verifiedBy: ['task-validate-fields', 'hidden:validation', 'hidden:normalization'],
       },
       {
         id: 'reject-duplicates-store',
@@ -890,7 +1056,9 @@ function serviceGuide(
           'project-register-result',
           'http-409',
         ],
-        verifiedBy: ['rejects-taken-email', 'hidden:duplicates', 'hidden:security'],
+        verifiedBy: ['task-reject-duplicates-store', 'hidden:duplicates', 'hidden:security'],
+        // Its test stores a valid account: validation and the password rules must accept it.
+        requires: ['validate-fields', 'password-rules'],
       },
       {
         id: 'answer-post',
@@ -944,6 +1112,8 @@ function serviceGuide(
           'rejects-taken-email',
           'hidden:security',
         ],
+        // The POST tests go through the service.
+        requires: ['password-rules', 'validate-fields', 'reject-duplicates-store'],
       },
     ] satisfies WebTask[],
   };

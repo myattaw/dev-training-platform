@@ -3,6 +3,7 @@ import type {
   WebImplementationGuide,
   WebReferenceTopic,
   WebTask,
+  WebTest,
 } from '@pracstack/content-model';
 import {
   challengeDir,
@@ -25,6 +26,144 @@ import { SPRING_TOPICS } from '../references/spring-boot';
  * details.
  */
 const dir = challengeDir(import.meta.url);
+
+/**
+ * Task tests of the service-based implementations (Spring Boot, ASP.NET Core):
+ * they call EmployeeService through test-only probe endpoints (<framework>/probes),
+ * so validation, storage, normalization and duplicates can each be checked
+ * before the POST endpoint exists. Probe emails are unique: the tests share one
+ * running application with the HTTP tests.
+ */
+const SERVICE_TASK_TESTS: readonly WebTest[] = [
+  test(
+    'task-validate-fields',
+    'task',
+    'validate(…) reports each invalid field, and nothing for valid fields',
+    [
+      http.post(
+        '/__probe/validate',
+        { name: '', email: 'not-an-email', department: 'Legal' },
+        {
+          status: 200,
+          json: [
+            json.exists('errors.name'),
+            json.exists('errors.email'),
+            json.exists('errors.department'),
+          ],
+        },
+      ),
+      http.post(
+        '/__probe/validate',
+        { name: 'Probe User', email: 'probe.user@example.com', department: 'Sales' },
+        { status: 200, json: [json.equals('errors', {})] },
+      ),
+      http.post(
+        '/__probe/validate',
+        { name: 'x'.repeat(101), email: 'a@@b.com', department: 'engineering' },
+        {
+          status: 200,
+          json: [
+            json.exists('errors.name'),
+            json.exists('errors.email'),
+            json.exists('errors.department'),
+          ],
+        },
+      ),
+    ],
+  ),
+  test('task-store-employee', 'task', 'create(…) stores a valid employee and returns Created', [
+    http.post(
+      '/__probe/create',
+      { name: 'Probe Store', email: 'probe.store@example.com', department: 'Sales' },
+      {
+        status: 200,
+        json: [
+          json.equals('result', 'created'),
+          json.type('employee.id', 'number'),
+          json.equals('employee.email', 'probe.store@example.com'),
+        ],
+      },
+    ),
+    http.get('/api/employees', {
+      status: 200,
+      json: [json.contains('', { email: 'probe.store@example.com' })],
+    }),
+  ]),
+  test(
+    'task-normalize-input',
+    'task',
+    'create(…) trims the fields, lower-cases the email, and treats missing fields as empty',
+    [
+      http.post(
+        '/__probe/create',
+        { name: '  Probe Trim ', email: ' Probe.Trim@Example.COM ', department: ' Finance ' },
+        {
+          status: 200,
+          json: [
+            json.equals('result', 'created'),
+            json.equals('employee.name', 'Probe Trim'),
+            json.equals('employee.email', 'probe.trim@example.com'),
+            json.equals('employee.department', 'Finance'),
+          ],
+        },
+      ),
+      http.post(
+        '/__probe/create',
+        {},
+        {
+          status: 200,
+          json: [
+            json.equals('result', 'invalid'),
+            json.exists('errors.name'),
+            json.exists('errors.email'),
+            json.exists('errors.department'),
+          ],
+        },
+      ),
+    ],
+  ),
+  test(
+    'task-reject-duplicates',
+    'task',
+    'create(…) returns Duplicate for an email already used, ignoring case',
+    [
+      http.post(
+        '/__probe/create',
+        { name: 'Probe Dup', email: 'probe.dup@example.com', department: 'Support' },
+        { status: 200, json: [json.equals('result', 'created')] },
+      ),
+      http.post(
+        '/__probe/create',
+        { name: 'Probe Dup Again', email: 'PROBE.DUP@example.com', department: 'Support' },
+        { status: 200, json: [json.equals('result', 'duplicate')] },
+      ),
+    ],
+  ),
+];
+
+/** Task tests of the Django implementation: the serializer, through a probe endpoint. */
+const DJANGO_TASK_TESTS: readonly WebTest[] = [
+  test(
+    'task-validate-fields',
+    'task',
+    'the serializer lower-cases the email and reports a bad email or department',
+    [
+      http.post(
+        '/__probe/validate',
+        { name: 'Probe User', email: ' Probe.User@Example.COM ', department: 'Sales' },
+        {
+          status: 200,
+          json: [json.equals('errors', {}), json.equals('data.email', 'probe.user@example.com')],
+        },
+      ),
+      http.post(
+        '/__probe/validate',
+        { name: 'A', email: 'a@@b.com', department: 'engineering' },
+        { status: 200, json: [json.exists('errors.email'), json.exists('errors.department')] },
+      ),
+    ],
+  ),
+];
 
 const HTTP_REFERENCES: readonly WebReferenceTopic[] = [
   HTTP_TOPICS.ok,
@@ -383,6 +522,7 @@ export const source: WebChallengeSource = {
       editable: ['Controllers/EmployeesController.cs', 'Services/EmployeeService.cs'],
       configuration: ['EmployeeApi.csproj', 'Program.cs'],
       entryFile: 'Controllers/EmployeesController.cs',
+      taskTests: SERVICE_TASK_TESTS,
       guide: guide('csharp', {
         controller: 'Controllers/EmployeesController.cs',
         service: 'Services/EmployeeService.cs',
@@ -451,6 +591,7 @@ export const source: WebChallengeSource = {
       ],
       entryFile: 'src/main/java/com/pracstack/employees/web/EmployeeController.java',
       spring: { mainClass: 'com.pracstack.employees.EmployeeApplication', librarySet: 'core' },
+      taskTests: SERVICE_TASK_TESTS,
       guide: guide('java', {
         controller: 'src/main/java/com/pracstack/employees/web/EmployeeController.java',
         service: 'src/main/java/com/pracstack/employees/service/EmployeeService.java',
@@ -527,6 +668,7 @@ export const source: WebChallengeSource = {
         'fixtures/seed.json',
       ],
       entryFile: 'employees/views.py',
+      taskTests: DJANGO_TASK_TESTS,
       guide: {
         modes: ['guided', 'interview'],
         tasks: [
@@ -573,7 +715,7 @@ export const source: WebChallengeSource = {
               'project-is-valid-email',
               'python-strings',
             ],
-            verifiedBy: ['rejects-invalid-input', 'hidden:validation', 'hidden:normalization'],
+            verifiedBy: ['task-validate-fields', 'hidden:validation', 'hidden:normalization'],
           },
           {
             id: 'answer-post',
@@ -612,6 +754,8 @@ export const source: WebChallengeSource = {
               'hidden:duplicates',
               'hidden:validation',
             ],
+            // The POST tests go through the serializer.
+            requires: ['validate-fields'],
           },
         ],
         references: [
@@ -728,7 +872,7 @@ function guide(
         references: java
           ? ['project-email-validator', 'java-collecting-errors', 'java-strings', 'http-400']
           : ['project-email-validator', 'csharp-collecting-errors', 'csharp-strings', 'http-400'],
-        verifiedBy: ['rejects-invalid-input', 'hidden:validation'],
+        verifiedBy: ['task-validate-fields', 'hidden:validation'],
       },
       {
         id: 'normalize-input',
@@ -756,7 +900,9 @@ function guide(
         references: java
           ? ['java-strings', 'project-create-result']
           : ['csharp-strings', 'project-create-result'],
-        verifiedBy: ['rejects-invalid-input', 'hidden:normalization', 'hidden:validation'],
+        verifiedBy: ['task-normalize-input', 'hidden:normalization'],
+        // Its test stores employees and expects the missing-field errors from validate().
+        requires: ['validate-fields', 'store-employee'],
       },
       {
         id: 'reject-duplicates',
@@ -780,7 +926,8 @@ function guide(
             : '`if (repository.FindByEmail(email) is not null) return new CreateResult.Duplicate();`',
         ],
         references: ['project-employee-repository', 'project-create-result', 'http-409'],
-        verifiedBy: ['hidden:duplicates'],
+        verifiedBy: ['task-reject-duplicates', 'hidden:duplicates'],
+        requires: ['store-employee'],
       },
       {
         id: 'store-employee',
@@ -803,7 +950,8 @@ function guide(
             : '`return new CreateResult.Created(repository.Add(name, email, department));`',
         ],
         references: ['project-employee-repository', 'project-create-result'],
-        verifiedBy: ['creates-employee', 'hidden:normalization'],
+        verifiedBy: ['task-store-employee'],
+        requires: ['validate-fields'],
       },
       {
         id: 'answer-post',
@@ -857,6 +1005,8 @@ function guide(
               'http-201',
             ],
         verifiedBy: ['creates-employee', 'rejects-invalid-input', 'hidden:duplicates'],
+        // The POST tests go through the service.
+        requires: ['validate-fields', 'normalize-input', 'reject-duplicates', 'store-employee'],
       },
     ] satisfies WebTask[],
   };

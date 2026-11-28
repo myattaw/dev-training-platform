@@ -198,6 +198,25 @@ export const source: WebChallengeSource = {
           ),
         ],
       ),
+      test(
+        'quotes-are-independent',
+        'pricing',
+        'Two quotes in a row each contain only their own lines',
+        [
+          http.post('/api/quotes', quote([{ sku: 'NB-A5', quantity: 1 }]), {
+            status: 200,
+            json: [json.equals('lines.length', 1)],
+          }),
+          http.post('/api/quotes', quote([{ sku: 'DESK-LAMP', quantity: 2 }]), {
+            status: 200,
+            json: [
+              json.equals('lines.length', 1),
+              json.notContains('lines', { sku: 'NB-A5' }),
+              json.equals('subtotalCents', 9198),
+            ],
+          }),
+        ],
+      ),
       test('volume-discount', 'pricing', 'A large order gets the 10% volume discount', [
         http.post('/api/quotes', quote([{ sku: 'CHAIR-ERG', quantity: 1 }]), {
           status: 200,
@@ -400,7 +419,7 @@ export const source: WebChallengeSource = {
               'Keep `QuoteBuilder` scoped and register `QuoteService` with `AddScoped` instead of `AddSingleton`.',
             ],
             references: ['aspnet-dependency-injection', 'project-quote-services'],
-            verifiedBy: ['prices-a-quote', 'hidden:state-leak'],
+            verifiedBy: ['prices-a-quote', 'quotes-are-independent', 'hidden:state-leak'],
           },
           {
             id: 'volume-discount',
@@ -503,7 +522,7 @@ export const source: WebChallengeSource = {
               'Add `@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)` next to `@Component`. On its own this is not enough: see the next task.',
             ],
             references: ['spring-scopes', 'project-quote-beans'],
-            verifiedBy: ['hidden:state-leak'],
+            verifiedBy: ['quotes-are-independent', 'hidden:state-leak'],
           },
           {
             id: 'fresh-builder',
@@ -523,7 +542,7 @@ export const source: WebChallengeSource = {
               'Store an `ObjectProvider<QuoteBuilder> builders` field, and at the start of `price` write `QuoteBuilder builder = builders.getObject();`.',
             ],
             references: ['spring-scopes', 'spring-constructor-injection', 'project-quote-beans'],
-            verifiedBy: ['prices-a-quote', 'hidden:state-leak'],
+            verifiedBy: ['prices-a-quote', 'quotes-are-independent', 'hidden:state-leak'],
           },
           {
             id: 'pilot-not-primary',
