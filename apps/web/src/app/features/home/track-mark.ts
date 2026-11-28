@@ -17,6 +17,9 @@ const MONOGRAMS: Readonly<Record<string, string>> = {
   'power-platform': 'PP',
   python: 'PY',
   django: 'DJ',
+  java: 'JA',
+  'spring-boot': 'SP',
+  swift: 'SW',
   challenges: '</>',
 };
 
