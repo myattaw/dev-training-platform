@@ -12,7 +12,7 @@ test.describe('Oracle SQL track', () => {
   test('the track is listed with its skills', async ({ page }) => {
     await page.goto('/skills');
     await expect(page.getByRole('link', { name: 'View Oracle SQL skills' })).toBeVisible();
-    await page.goto('/skills/oracle-sql');
+    await page.goto('/skills/oracle-sql?view=all');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Oracle SQL');
     await expect(page.locator('tbody tr')).toHaveCount(5);
   });

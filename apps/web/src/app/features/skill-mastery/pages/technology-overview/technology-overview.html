@@ -23,11 +23,6 @@
     [breadcrumbs]="[{ label: 'Skill Mastery', link: '/skills' }, { label: tech.name }]"
   >
     <app-track-mark headerIcon [trackId]="tech.id" />
-    @if (progress.state().status === 'ready') {
-      <p headerBadge class="summary text-secondary">
-        {{ mastered() }} of {{ state.value.skills.length }} skills mastered
-      </p>
-    }
   </app-page-header>
 
   @let progressState = progress.state();
@@ -39,7 +34,6 @@
       </button>
     </app-alert>
   }
-
   @if (progressState.status === 'ready') {
     @for (dialect of progressState.value?.sqlComingSoon ?? []; track dialect) {
       <app-alert class="sql-coming-soon" type="info" heading="Coming soon">
@@ -49,43 +43,123 @@
     }
   }
 
-  @if (recommendations(); as rec) {
-    @if (rec.resume || rec.next) {
-      <section class="recommendations" aria-label="Where to go next">
-        @if (rec.resume; as skill) {
-          <div class="recommendation">
-            <p class="rec-label text-secondary">Continue where you left off</p>
-            <p class="rec-skill">
-              <a [routerLink]="[skill.id]">{{ skill.name }}</a>
-              <span class="text-secondary">
-                · mastery {{ scoreOf(skill.id) }} · {{ tierOf(skill.id) }}</span
-              >
+  <div class="bar">
+    <p class="summary text-secondary">
+      @if (progressState.status === 'ready') {
+        <strong class="mastered">{{ mastered() }} of {{ state.value.skills.length }}</strong>
+        skills mastered ·
+      }
+      {{ state.value.skills.length }} skills in {{ topicIndex().length }} topics ·
+      {{ questionTotal() }} questions
+    </p>
+    @if (recommendations(); as rec) {
+      @if (rec.resume ?? rec.next?.skill; as skill) {
+        <p class="next">
+          <span class="next-label">{{ rec.resume ? 'Continue' : 'Recommended next' }}</span>
+          <a [routerLink]="[skill.id]">{{ skill.name }}</a>
+          @if (rec.resume) {
+            <span class="text-secondary">· mastery {{ scoreOf(skill.id) }}</span>
+          }
+          <a class="btn btn--primary btn--sm" [routerLink]="[skill.id, 'practice']"
+            >{{ rec.resume ? 'Continue' : 'Start' }}
+            <span class="sr-only">{{ skill.name }}</span></a
+          >
+        </p>
+      }
+    }
+    <div class="views" role="group" aria-label="View">
+      <button
+        type="button"
+        class="btn btn--sm"
+        [attr.aria-pressed]="currentView() === 'roadmap'"
+        (click)="setView('roadmap')"
+      >
+        Learning roadmap
+      </button>
+      <button
+        type="button"
+        class="btn btn--sm"
+        [attr.aria-pressed]="currentView() === 'all'"
+        (click)="setView('all')"
+      >
+        All skills
+      </button>
+    </div>
+  </div>
+
+  @if (currentView() === 'roadmap') {
+    @if (roadmap(); as rm) {
+      <section class="roadmap-panel" aria-label="Learning roadmap">
+        <app-learning-roadmap
+          [roadmap]="rm"
+          [topics]="topicViews()"
+          [selected]="selectedId()"
+          [recommended]="recommendedTopic()"
+          [label]="
+            tech.name + ' learning roadmap: topics from foundations (left) to advanced (right)'
+          "
+          (topicSelected)="selectTopic($event)"
+        />
+      </section>
+    }
+
+    @if (selected(); as t) {
+      <section class="topic" aria-labelledby="selected-topic">
+        <header class="topic-head">
+          <div class="topic-title">
+            <p class="topic-stage text-secondary">
+              Stage {{ t.stage?.index }} · {{ t.stage?.name }}
             </p>
-            <a class="btn btn--primary btn--sm" [routerLink]="[skill.id, 'practice']"
-              >Continue <span class="sr-only">{{ skill.name }}</span></a
-            >
+            <h2 id="selected-topic">{{ t.topic.name }}</h2>
+            <p class="topic-description">{{ t.topic.description }}</p>
           </div>
-        }
-        @if (rec.next; as next) {
-          <div class="recommendation">
-            <p class="rec-label text-secondary">Recommended next</p>
-            <p class="rec-skill">
-              <a [routerLink]="[next.skill.id]">{{ next.skill.name }}</a>
-            </p>
-            <p class="rec-reason text-secondary">{{ next.reason }}</p>
-            <a
-              class="btn btn--sm"
-              [class.btn--primary]="!rec.resume"
-              [routerLink]="[next.skill.id, 'practice']"
-              >Start <span class="sr-only">{{ next.skill.name }}</span></a
-            >
+          <dl class="topic-facts">
+            <div>
+              <dt>Mastered</dt>
+              <dd>{{ t.view?.mastered ?? 0 }} of {{ t.view?.total ?? t.skills.length }} skills</dd>
+            </div>
+            <div>
+              <dt>Questions</dt>
+              <dd>{{ t.questions }}</dd>
+            </div>
+            @if (t.buildsOn.length > 0) {
+              <div>
+                <dt>Builds on</dt>
+                <dd>
+                  @for (b of t.buildsOn; track b.id; let last = $last) {
+                    <button type="button" class="btn btn--link" (click)="selectTopic(b.id)">
+                      {{ b.name }}</button>{{ last ? '' : ', ' }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (t.leadsTo.length > 0) {
+              <div>
+                <dt>Leads to</dt>
+                <dd>
+                  @for (b of t.leadsTo; track b.id; let last = $last) {
+                    <button type="button" class="btn btn--link" (click)="selectTopic(b.id)">
+                      {{ b.name }}</button>{{ last ? '' : ', ' }}
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </header>
+        <app-skill-table
+          [rows]="t.skills"
+          labelledBy="selected-topic"
+          [highlight]="(recommendations()?.resume ?? recommendations()?.next?.skill)?.id"
+        />
+        @if (practice().length > 0) {
+          <div class="assignments">
+            <h3>Practical assignments</h3>
+            <app-activity-list [activities]="practice()" [statusOf]="statusOf" />
           </div>
         }
       </section>
     }
-  }
-
-  @if (topicIndex().length >= 6) {
+  } @else {
     <section class="find" aria-label="Find a skill">
       <label class="find-search">
         <span class="sr-only">Find a skill</span>
@@ -97,82 +171,30 @@
           (input)="onQuery($event)"
         />
       </label>
-      <p class="find-summary text-secondary">
-        {{ state.value.skills.length }} skills in {{ topicIndex().length }} topics ·
-        {{ questionTotal() }} questions
-      </p>
-      <nav class="topic-index" aria-label="Topics">
-        @for (t of topicIndex(); track t.id) {
-          <a [href]="'#topic-' + t.id" (click)="query.set('')"
-            >{{ t.name }} <span class="text-secondary">{{ t.mastered }}/{{ t.total }}</span></a
-          >
-        }
-      </nav>
+      @if (topicIndex().length >= 6) {
+        <nav class="topic-index" aria-label="Topics">
+          @for (t of topicIndex(); track t.id) {
+            <a [href]="'#topic-' + t.id" (click)="query.set('')"
+              >{{ t.name }} <span class="text-secondary">{{ t.mastered }}/{{ t.total }}</span></a
+            >
+          }
+        </nav>
+      }
     </section>
-  }
-  @if (query() && topics().length === 0) {
-    <p class="no-match text-secondary">No skills match “{{ query() }}”.</p>
-  }
-  <div class="topics">
-    @for (group of topics(); track group.topic.id) {
-      <app-panel
-        [heading]="group.topic.name"
-        [headingId]="'topic-' + group.topic.id"
-        [description]="group.topic.description"
-        [flush]="true"
-      >
-        <div class="table-scroll">
-          <table class="table" [attr.aria-labelledby]="'topic-' + group.topic.id">
-            <thead>
-              <tr>
-                <th scope="col">Skill</th>
-                <th scope="col" class="score-col">Mastery</th>
-                <th scope="col" class="status-col">Status</th>
-                <th scope="col" class="action-col"><span class="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of group.skills; track row.skill.id) {
-                <tr>
-                  <td class="name">
-                    <a [routerLink]="[row.skill.id]">{{ row.skill.name }}</a>
-                    <span class="skill-description text-secondary">
-                      <app-inline-text [text]="row.skill.description" />
-                    </span>
-                    <span class="skill-meta text-secondary">
-                      {{ row.skill.questionCount }} questions
-                      @if (row.buildsOn.length > 0) {
-                        · Builds on
-                        @for (pre of row.buildsOn; track pre.id; let last = $last) {
-                          <a [routerLink]="[pre.id]">{{ pre.name }}</a>{{ last ? '' : ', ' }}
-                        }
-                      }
-                    </span>
-                  </td>
-                  <td class="score-col">
-                    <app-mastery-meter
-                      [score]="row.progress?.score ?? 0"
-                      [label]="row.skill.name + ' mastery'"
-                    />
-                  </td>
-                  <td>
-                    <app-skill-status [progress]="row.progress" />
-                    @if (row.tierName && !row.progress?.mastered) {
-                      <span class="tier-name text-secondary">{{ row.tierName }}</span>
-                    }
-                  </td>
-                  <td class="action">
-                    <a class="btn btn--sm" [routerLink]="[row.skill.id, 'practice']">
-                      {{ row.progress?.attempts ? 'Continue' : 'Practice' }}
-                      <span class="sr-only">{{ row.skill.name }}</span>
-                    </a>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </app-panel>
+    @if (query() && topics().length === 0) {
+      <p class="no-match text-secondary">No skills match “{{ query() }}”.</p>
     }
-  </div>
+    <div class="topics">
+      @for (group of topics(); track group.topic.id) {
+        <app-panel
+          [heading]="group.topic.name"
+          [headingId]="'topic-' + group.topic.id"
+          [description]="group.topic.description"
+          [flush]="true"
+        >
+          <app-skill-table [rows]="group.skills" [labelledBy]="'topic-' + group.topic.id" />
+        </app-panel>
+      }
+    </div>
+  }
 }

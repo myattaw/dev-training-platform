@@ -98,3 +98,30 @@ catalog.
 
 Every skill has at least 15 questions, at least two at each tier and at least seven at tiers 4–5
 (`content/src/content.spec.ts`). Not written yet: hands-on Microsoft tenant labs.
+
+## Learning roadmaps
+
+Each technology page opens on a horizontal learning roadmap: its topics in
+stages, left to right, with the learner's mastery per topic, and the selected
+topic's skills and practical assignments below it (the full list is the
+**All skills** view; `?view=all`, and `?topic=<id>` keeps the selection).
+
+- **Layout from the curriculum only** (`buildRoadmap`,
+  packages/content-model/src/roadmap.ts). A topic builds on another when one of
+  its skills has a prerequisite there. The connections drawn are those
+  dependencies reduced to the direct ones; none is invented. Each topic goes in
+  the first stage after everything it builds on (or later, if its optional
+  `stage` hint says so), at most four topics per stage. Progress never moves
+  the layout.
+- **Stage names:** a track may name its stages (`roadmapStages`, which must
+  match the number of stages: content/src/skill-mastery/roadmap.spec.ts checks
+  every track). Otherwise names are generic by count (Foundations, Core
+  concepts, Applications, Advanced, Professional practice).
+- **Practical assignments** of a topic: the web challenges that list one of
+  its skills as a prerequisite, then the coding challenges, web challenges and
+  Enterprise Scenarios the job taxonomy lists next to its skills, with their
+  real status.
+- **Screens:** desktop draws the graph (HTML nodes, SVG connectors, one tab
+  stop, arrow keys between topics). When the stages are wider than the space,
+  only the roadmap scrolls, and it says so. Below 640 px the stages become a
+  grouped list.

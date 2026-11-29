@@ -87,6 +87,7 @@ export function splitTrack(track: TrackSource): SplitTrack {
       technologyId: track.id,
       name: topic.name,
       description: topic.description,
+      ...(topic.stage !== undefined ? { stage: topic.stage } : {}),
     });
     for (const skill of topic.skills) {
       skills.push({
@@ -109,6 +110,7 @@ export function splitTrack(track: TrackSource): SplitTrack {
         name: track.name,
         description: track.description,
         category: track.category,
+        ...(track.roadmapStages?.length ? { roadmapStages: [...track.roadmapStages] } : {}),
       },
       topics,
       skills,

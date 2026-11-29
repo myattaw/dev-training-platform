@@ -56,6 +56,12 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'Clear filters',
   'aria-pressed',
   'ng-component',
+  // Browser execution of frontend challenges: an ARIA role name (the in-browser test
+  // harness's role table and Monaco's HTML language worker; also a test's target role),
+  // and TypeScript syntax (the TypeScript compiler bundled for in-browser builds; also
+  // a code fragment of one question).
+  'columnheader',
+  'public readonly',
 ]);
 
 /**

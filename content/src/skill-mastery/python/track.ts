@@ -25,6 +25,15 @@ export const pythonTrack: TrackSource = {
   id: 'python',
   name: 'Python',
   category: 'languages',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: [
+    'Foundations',
+    'Core language',
+    'Functions',
+    'Intermediate Python',
+    'Advanced Python',
+    'Professional practice',
+  ],
   description:
     'Modern Python 3.14 from types, strings and collections through functions, OOP, exceptions, generators, type hints, testing, asyncio and practical data processing.',
   topics: [

@@ -42,6 +42,14 @@ export const angularTrack: TrackSource = {
   id: 'angular',
   name: 'Angular',
   category: 'frameworks',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: [
+    'Foundations',
+    'Core concepts',
+    'Application development',
+    'Advanced concepts',
+    'Production and architecture',
+  ],
   description:
     'Modern Angular from first component to enterprise application: templates, control flow, signals, components, dependency injection, routing, forms, HTTP, RxJS, testing, architecture, and the legacy patterns you will meet at work.',
   topics: [
