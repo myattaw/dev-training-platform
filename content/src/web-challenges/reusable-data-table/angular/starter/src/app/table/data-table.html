@@ -1,0 +1,31 @@
+<table [attr.aria-label]="caption()">
+  <thead>
+    <tr>
+      <!-- BEGIN EDITABLE: header -->
+      <!-- TODO (tasks "Render the headers and rows" and "Sort by a column"): one
+           <th scope="col"> per column with [attr.aria-sort]="ariaSort(column)". A sortable column's
+           header is a <button type="button"> showing column.header that calls sortBy(column);
+           other headers show column.header as text. -->
+      <!-- END EDITABLE: header -->
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- BEGIN EDITABLE: body -->
+    <!-- TODO (tasks "Render the headers and rows", "Emit the selected row" and "Show an empty
+         state"): one <tr> per row of visibleRows() (tracked by id) with one <td> per column
+         ({{ cellText(row, column) }}) and a last <td> with a Select button whose aria-label is
+         "Select <the row's first cell text>", e.g. "Select Ada Lovelace", calling select(row).
+         Without rows: one <tr> with a single cell (colspan: every column + 1) "No rows to show". -->
+    <!-- END EDITABLE: body -->
+  </tbody>
+</table>
+<nav [attr.aria-label]="caption() + ' pages'">
+  <!-- BEGIN EDITABLE: pager -->
+  <!-- TODO (task "Paginate"): disable Previous on the first page and Next on the last page;
+       show the page as "Page 1 of 3" in the provided span. -->
+  <button type="button" (click)="previous()">Previous</button>
+  <span data-testid="page-status">Page {{ page() }} of {{ pageCount() }}</span>
+  <button type="button" (click)="next()">Next</button>
+  <!-- END EDITABLE: pager -->
+</nav>

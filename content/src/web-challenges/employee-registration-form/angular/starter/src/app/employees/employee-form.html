@@ -1,0 +1,53 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="form-heading">
+  <h2 id="form-heading">Register a new employee</h2>
+  <!-- BEGIN EDITABLE: fields -->
+  <!-- TODO (task "Bind the fields"): connect each input and the select to its control with
+       formControlName (name, email, department, startDate, employeeId). Keep the labels.
+       TODO (task "Show errors at the right time"): under each field, show its message only when
+       showError('<field>') is true, e.g.
+         @if (showError('name')) { <p class="error" id="name-error">{{ errorFor('name') }}</p> } -->
+  <div class="field">
+    <label for="name">Full name</label>
+    <input id="name" type="text" aria-describedby="name-error" />
+  </div>
+  <div class="field">
+    <label for="email">Work email</label>
+    <input id="email" type="email" aria-describedby="email-error" />
+  </div>
+  <div class="field">
+    <label for="department">Department</label>
+    <select id="department" aria-describedby="department-error">
+      <option value="">Choose…</option>
+      @for (department of departments; track department) {
+        <option [value]="department">{{ department }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="start-date">Start date</label>
+    <input id="start-date" type="date" aria-describedby="start-date-error" />
+  </div>
+  <div class="field">
+    <label for="employee-id">Employee ID</label>
+    <input
+      id="employee-id"
+      type="text"
+      placeholder="EMP-1234"
+      aria-describedby="employee-id-error"
+    />
+  </div>
+  <!-- END EDITABLE: fields -->
+  <div class="actions">
+    <!-- BEGIN EDITABLE: actions -->
+    <!-- TODO (task "Show the saving state"): disable the button while saving() is true. -->
+    <button type="submit" class="primary">Register employee</button>
+    <!-- END EDITABLE: actions -->
+  </div>
+</form>
+
+@if (registered(); as name) {
+  <p role="status" class="success">Employee registered: {{ name }}</p>
+}
+@if (serverError(); as message) {
+  <p role="alert" class="error">{{ message }}</p>
+}

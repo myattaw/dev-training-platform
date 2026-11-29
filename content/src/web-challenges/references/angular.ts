@@ -589,11 +589,11 @@ const LIST: readonly WebReferenceTopic[] = [
     'ts-array-sort',
     'TypeScript and JavaScript',
     'Sorting a copy',
-    '`toSorted(compare)` returns a sorted copy (`sort` changes the array in place). `localeCompare` compares strings; subtract numbers.',
-    mdn('Global_Objects/Array/toSorted'),
+    'Spread into a new array, then sort it: `[...rows].sort(compare)` (`sort` alone changes the array in place, which a signal does not notice). `localeCompare` compares strings; subtract numbers.',
+    mdn('Global_Objects/Array/sort'),
     {
       source: 'language',
-      example: 'const byName = rows.toSorted((a, b) => a.name.localeCompare(b.name));',
+      example: 'const byName = [...rows].sort((a, b) => a.name.localeCompare(b.name));',
     },
   ),
   t(

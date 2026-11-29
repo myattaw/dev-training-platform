@@ -1,0 +1,43 @@
+/* Styles for the catalog (you may change them; they are not graded). */
+ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+li {
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+.name {
+  font-weight: 600;
+}
+.category {
+  color: #5b6573;
+  font-size: 13px;
+}
+.badge {
+  justify-self: start;
+  font-size: 12px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #e3f4e8;
+  color: #1d6b35;
+}
+.out {
+  color: #9a3412;
+  font-size: 12px;
+}
+.error {
+  border: 1px solid #f0b4b4;
+  background: #fdf1f1;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}

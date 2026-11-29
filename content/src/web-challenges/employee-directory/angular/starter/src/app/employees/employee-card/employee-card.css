@@ -1,0 +1,17 @@
+/* Styles for one card (you may change them; they are not graded). */
+.card {
+  border: 1px solid #d7dce3;
+  border-radius: 8px;
+  padding: 12px 16px;
+  background: #fff;
+}
+h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+p {
+  margin: 2px 0;
+}
+.muted {
+  color: #5b6472;
+}

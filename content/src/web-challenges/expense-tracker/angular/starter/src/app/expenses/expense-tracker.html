@@ -1,0 +1,70 @@
+<form [formGroup]="form" (ngSubmit)="save()" aria-label="New expense" novalidate>
+  <div class="field">
+    <label for="description">Description</label>
+    <input id="description" formControlName="description" autocomplete="off" />
+    @if (errorFor('description'); as message) {
+      <p class="error">{{ message }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="amount">Amount</label>
+    <input id="amount" type="number" step="0.01" formControlName="amount" />
+    @if (errorFor('amount'); as message) {
+      <p class="error">{{ message }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" formControlName="category">
+      @for (category of categories; track category) {
+        <option [value]="category">{{ category }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="date">Date</label>
+    <input id="date" type="date" formControlName="date" />
+    @if (errorFor('date'); as message) {
+      <p class="error">{{ message }}</p>
+    }
+  </div>
+  <button type="submit">Add expense</button>
+</form>
+
+@if (problem(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+<table aria-label="Expenses">
+  <thead>
+    <tr>
+      <th scope="col">Date</th>
+      <th scope="col">Description</th>
+      <th scope="col">Category</th>
+      <th scope="col" class="amount">Amount</th>
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- BEGIN EDITABLE: expense-rows -->
+    <!-- TODO (task "List the expenses"): one <tr> per expense of expenses() (@for, tracked by id)
+         with the date ({{ expense.date | date: 'MMM d, y' }}, e.g. "Nov 3, 2026"), the description,
+         the category, the amount ({{ expense.amount | currency: 'USD' }}, e.g. "$412.80") and a
+         button with the aria-label "Delete <description>" that calls remove(expense).
+         With no expenses, one row with a cell (colspan="5") "No expenses yet." -->
+    <!-- END EDITABLE: expense-rows -->
+  </tbody>
+</table>
+
+<section aria-labelledby="totals-heading">
+  <h2 id="totals-heading">Totals by category</h2>
+  <ul aria-label="Totals by category">
+    <!-- BEGIN EDITABLE: category-totals -->
+    <!-- TODO (task "Show the totals"): one <li> per entry of categoryTotals():
+         "<category> <amount, with the currency pipe>", e.g. "Travel $730.80". -->
+    <!-- END EDITABLE: category-totals -->
+  </ul>
+  <p>
+    Total: <strong data-testid="total">{{ total() | currency: 'USD' }}</strong>
+  </p>
+</section>

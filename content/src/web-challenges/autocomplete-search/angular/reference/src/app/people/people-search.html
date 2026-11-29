@@ -1,0 +1,26 @@
+<div class="search">
+  <label for="people-search">Search people</label>
+  <input id="people-search" type="search" autocomplete="off" [formControl]="query" />
+</div>
+
+<!-- BEGIN EDITABLE: results -->
+@let s = state();
+@if (s.status === 'loading') {
+  <p role="status">Searching…</p>
+} @else if (s.status === 'error') {
+  <p role="alert">The search failed. Please try again.</p>
+} @else if (s.status === 'done') {
+  @if (s.results.length > 0) {
+    <ul aria-label="Results">
+      @for (person of s.results; track person.id) {
+        <li>
+          <span class="name">{{ person.name }}</span> —
+          <span class="title">{{ person.title }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p>No matches for “{{ s.query }}”</p>
+  }
+}
+<!-- END EDITABLE: results -->

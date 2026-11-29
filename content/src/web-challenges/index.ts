@@ -8,6 +8,15 @@ import * as orderService from './order-service/challenge';
 import * as paginationSorting from './pagination-sorting/challenge';
 import * as productSearchApi from './product-search-api/challenge';
 import * as roleBasedAccessControl from './role-based-access-control/challenge';
+import * as autocompleteSearch from './autocomplete-search/challenge';
+import * as employeeRegistrationForm from './employee-registration-form/challenge';
+import * as reusableDataTable from './reusable-data-table/challenge';
+import * as employeeDirectory from './employee-directory/challenge';
+import * as expenseTracker from './expense-tracker/challenge';
+import * as taskManager from './task-manager/challenge';
+import * as employeeManagementPortal from './employee-management-portal/challenge';
+import * as httpInterceptor from './http-interceptor/challenge';
+import * as productCatalog from './product-catalog/challenge';
 import * as shoppingCart from './shopping-cart/challenge';
 import * as userRegistration from './user-registration/challenge';
 
@@ -30,4 +39,13 @@ export const WEB_CHALLENGES: readonly WebChallengeEntry[] = [
   roleBasedAccessControl,
   // Frontend (Angular)
   shoppingCart,
+  employeeDirectory,
+  taskManager,
+  expenseTracker,
+  employeeRegistrationForm,
+  reusableDataTable,
+  productCatalog,
+  autocompleteSearch,
+  employeeManagementPortal,
+  httpInterceptor,
 ];

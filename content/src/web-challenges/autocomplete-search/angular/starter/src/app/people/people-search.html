@@ -1,0 +1,14 @@
+<div class="search">
+  <label for="people-search">Search people</label>
+  <input id="people-search" type="search" autocomplete="off" [formControl]="query" />
+</div>
+
+<!-- BEGIN EDITABLE: results -->
+<!-- TODO (task "Show the results"): by state().status —
+     loading: <p role="status">Searching…</p>
+     done with results: <ul aria-label="Results"> with one <li> per person (tracked by id):
+       "<name> — <title>"
+     done without results: <p>No matches for “<query>”</p> (with curly quotes)
+     error: <p role="alert">The search failed. Please try again.</p>
+     idle: nothing. -->
+<!-- END EDITABLE: results -->

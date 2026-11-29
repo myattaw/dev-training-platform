@@ -1,0 +1,31 @@
+/* Styles for the table (you may change them; they are not graded). */
+:host {
+  display: block;
+  margin-bottom: 8px;
+}
+th button {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+}
+th[aria-sort='ascending'] button {
+  border-bottom: 2px solid #1769aa;
+}
+th[aria-sort='descending'] button {
+  border-top: 2px solid #1769aa;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

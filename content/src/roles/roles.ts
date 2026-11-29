@@ -173,7 +173,7 @@ export const ROLES: readonly JobRole[] = [
   },
   {
     id: 'fullstack-angular-dotnet-developer',
-    version: 1,
+    version: 2,
     status: 'available',
     title: 'Full-Stack Angular + .NET Developer',
     summary: 'TypeScript and Angular in the browser, C#, ASP.NET Core and SQL on the server.',
@@ -210,8 +210,22 @@ export const ROLES: readonly JobRole[] = [
       {
         id: 'angular',
         name: 'Angular',
-        description: 'Signals, computed state and component inputs and outputs.',
-        activities: skills('ng-signals', 'ng-component-io'),
+        description:
+          'Components, templates and signals, services, forms and the HttpClient, practiced in real Angular applications.',
+        activities: [
+          ...skills(
+            'ng-standalone-components',
+            'ng-for-track',
+            'ng-signals',
+            'ng-component-io',
+            'ng-services-inject',
+            'ng-reactive-forms',
+            'ng-http-client',
+          ),
+          webChallenge('shopping-cart', 'angular'),
+          webChallenge('employee-registration-form', 'angular'),
+          webChallenge('employee-directory', 'angular'),
+        ],
       },
       {
         id: 'csharp',
@@ -261,6 +275,310 @@ export const ROLES: readonly JobRole[] = [
         name: 'Automated testing',
         description: 'Testing practices and testable API design.',
         activities: skills('cs-unit-testing', 'eng-testing', 'aspnet-testing-architecture'),
+      },
+    ],
+  },
+  {
+    id: 'junior-angular-developer',
+    version: 1,
+    status: 'available',
+    title: 'Junior Angular Developer',
+    summary:
+      'The Angular a first frontend role needs: templates, signals, components, forms and HTTP.',
+    description:
+      'Builds features in an existing Angular application with guidance: components and templates, signal state, forms, calling an API and showing loading and error states. The path starts with TypeScript and HTML, then builds real Angular applications graded in a browser.',
+    technologies: [
+      'angular',
+      'typescript',
+      'html',
+      'css',
+      'angular-signals',
+      'angular-forms',
+      'angular-http',
+      'git',
+    ],
+    competencies: [
+      {
+        id: 'typescript-html',
+        name: 'TypeScript and HTML',
+        description: 'The types Angular code uses, and semantic, accessible markup.',
+        activities: skills(
+          'ts-union-types',
+          'ts-object-types',
+          'ts-generics',
+          'html-semantic-elements',
+          'html-forms',
+          'html-labels',
+        ),
+      },
+      {
+        id: 'components-templates',
+        name: 'Components and templates',
+        description: 'Standalone components, bindings, events and built-in control flow.',
+        activities: [
+          ...skills(
+            'ng-app-structure',
+            'ng-standalone-components',
+            'ng-interpolation-binding',
+            'ng-event-binding',
+            'ng-if-switch',
+            'ng-for-track',
+          ),
+          webChallenge('employee-directory', 'angular'),
+        ],
+      },
+      {
+        id: 'signals-state',
+        name: 'Signals and state',
+        description:
+          'Writable and computed signals, immutable updates and component communication.',
+        activities: [
+          ...skills('ng-signals', 'ng-signal-immutability', 'ng-component-io', 'ng-model-inputs'),
+          webChallenge('shopping-cart', 'angular'),
+          webChallenge('task-manager', 'angular'),
+        ],
+      },
+      {
+        id: 'forms',
+        name: 'Forms',
+        description: 'Typed reactive forms, validators and showing errors at the right time.',
+        activities: [
+          ...skills('ng-reactive-forms', 'ng-validators', 'ng-form-state'),
+          webChallenge('employee-registration-form', 'angular'),
+        ],
+      },
+      {
+        id: 'http',
+        name: 'Calling APIs',
+        description: 'Services with the HttpClient, loading and error states.',
+        activities: [
+          ...skills('ng-services-inject', 'ng-http-client', 'ng-http-states'),
+          webChallenge('product-catalog', 'angular'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'frontend-developer',
+    version: 1,
+    status: 'available',
+    title: 'Frontend Developer (Angular)',
+    summary:
+      'HTML, CSS and accessibility, then Angular applications with routing, forms, RxJS and tests.',
+    description:
+      'Owns the browser side of business applications: semantic, accessible and responsive pages, Angular components and state, routing, forms, API integration and automated tests. Every Angular step ends in a real application checked by a browser.',
+    technologies: [
+      'html',
+      'css',
+      'web-accessibility',
+      'angular',
+      'rxjs',
+      'angular-routing',
+      'angular-forms',
+      'angular-testing',
+      'typescript',
+    ],
+    competencies: [
+      {
+        id: 'html-css',
+        name: 'HTML and CSS',
+        description:
+          'Document structure, forms and labels, the box model, flexbox, grid and responsive layouts.',
+        activities: skills(
+          'html-document-structure',
+          'html-forms',
+          'css-box-model',
+          'css-flexbox',
+          'css-grid',
+          'css-responsive',
+        ),
+      },
+      {
+        id: 'accessibility',
+        name: 'Accessibility',
+        description: 'Accessible names, keyboard use and ARIA where it helps.',
+        activities: [
+          ...skills('html-labels', 'html-accessibility', 'ng-security-a11y'),
+          webChallenge('reusable-data-table', 'angular'),
+        ],
+      },
+      {
+        id: 'angular-core',
+        name: 'Angular components and state',
+        description: 'Templates, control flow, signals and reusable components.',
+        activities: [
+          ...skills(
+            'ng-standalone-components',
+            'ng-for-track',
+            'ng-signals',
+            'ng-component-io',
+            'ng-content-projection',
+            'ng-component-design',
+          ),
+          webChallenge('shopping-cart', 'angular'),
+          webChallenge('task-manager', 'angular'),
+        ],
+      },
+      {
+        id: 'routing-forms',
+        name: 'Routing and forms',
+        description: 'Routes, parameters and guards; typed forms and validation.',
+        activities: [
+          ...skills('ng-routes', 'ng-route-params', 'ng-reactive-forms', 'ng-validators'),
+          webChallenge('employee-management-portal', 'angular'),
+          webChallenge('employee-registration-form', 'angular'),
+        ],
+      },
+      {
+        id: 'data-rxjs',
+        name: 'APIs and RxJS',
+        description: 'HttpClient, loading and error states, and streams for search and user input.',
+        activities: [
+          ...skills('ng-http-client', 'ng-http-states', 'ng-rxjs-basics', 'ng-rxjs-search'),
+          webChallenge('product-catalog', 'angular'),
+          webChallenge('autocomplete-search', 'angular'),
+        ],
+      },
+      {
+        id: 'testing',
+        name: 'Testing',
+        description: 'Component and service tests with TestBed, and HTTP tests.',
+        activities: skills('ng-testing-components', 'ng-testing-services', 'ng-http-testing'),
+      },
+    ],
+  },
+  {
+    id: 'enterprise-angular-developer',
+    version: 1,
+    status: 'available',
+    title: 'Enterprise Angular Developer',
+    summary:
+      'Large Angular applications: DI, state, interceptors, guards, performance, security and migration.',
+    description:
+      'Maintains and grows large Angular applications in a team: dependency injection and provider scope, shared state, HTTP interceptors and authentication, route guards, change detection and performance, security and accessibility, and migrating NgModule code to modern Angular.',
+    technologies: [
+      'enterprise-angular',
+      'angular',
+      'rxjs',
+      'angular-http',
+      'angular-routing',
+      'angular-testing',
+      'ngrx',
+      'typescript',
+    ],
+    competencies: [
+      {
+        id: 'di-state',
+        name: 'Dependency injection and state',
+        description: 'Providers, injection tokens, injector scope and signal-based state services.',
+        activities: [
+          ...skills('ng-providers', 'ng-injector-scope', 'ng-state-management'),
+          webChallenge('task-manager', 'angular'),
+        ],
+      },
+      {
+        id: 'http-auth',
+        name: 'HTTP, interceptors and authentication',
+        description: 'Interceptors for tokens, errors and loading; guards for navigation.',
+        activities: [
+          ...skills('ng-http-interceptors', 'ng-route-guards', 'ng-security-a11y'),
+          webChallenge('http-interceptor', 'angular'),
+          webChallenge('employee-management-portal', 'angular'),
+        ],
+      },
+      {
+        id: 'rxjs',
+        name: 'RxJS in services',
+        description: 'Flattening operators, combining streams and converting to signals.',
+        activities: [
+          ...skills('ng-rxjs-flattening', 'ng-rxjs-combining', 'ng-rxjs-interop'),
+          webChallenge('autocomplete-search', 'angular'),
+        ],
+      },
+      {
+        id: 'performance',
+        name: 'Change detection and performance',
+        description: 'OnPush and zoneless change detection, deferrable views and lazy loading.',
+        activities: skills('ng-change-detection', 'ng-lazy-loading', 'ng-architecture'),
+      },
+      {
+        id: 'legacy',
+        name: 'Legacy code and migration',
+        description:
+          'NgModules, decorator inputs and constructor injection, and moving to standalone and signals.',
+        activities: skills('ng-ngmodules', 'ng-migration'),
+      },
+      {
+        id: 'testing',
+        name: 'Testing',
+        description: 'Service, router and HTTP tests.',
+        activities: skills('ng-testing-services', 'ng-http-testing'),
+      },
+    ],
+  },
+  {
+    id: 'fullstack-angular-java-developer',
+    version: 1,
+    status: 'available',
+    title: 'Full-Stack Angular + Java Developer',
+    summary: 'Angular in the browser, Java and Spring Boot on the server.',
+    description:
+      'Builds features end to end on the most common enterprise stack: an Angular frontend and a Spring Boot REST API over the same contract. Each half is graded with real applications (the API over HTTP, the frontend in a browser against a mock of that API); projects that connect both are planned.',
+    technologies: [
+      'angular',
+      'typescript',
+      'java',
+      'spring-boot',
+      'rest',
+      'angular-forms',
+      'angular-routing',
+      'git',
+    ],
+    competencies: [
+      {
+        id: 'angular',
+        name: 'Angular',
+        description: 'Components, signals, forms, routing and the HttpClient.',
+        activities: [
+          ...skills(
+            'ng-standalone-components',
+            'ng-signals',
+            'ng-component-io',
+            'ng-reactive-forms',
+            'ng-routes',
+            'ng-http-client',
+          ),
+          webChallenge('employee-directory', 'angular'),
+          webChallenge('employee-registration-form', 'angular'),
+          webChallenge('employee-management-portal', 'angular'),
+        ],
+      },
+      {
+        id: 'typescript',
+        name: 'TypeScript',
+        description: 'The types Angular code relies on.',
+        activities: skills('ts-union-types', 'ts-object-types', 'ts-generics'),
+      },
+      {
+        id: 'java',
+        name: 'Java for the back end',
+        description: 'Classes, interfaces, collections and generics.',
+        activities: skills(
+          'java-classes-objects',
+          'java-inheritance-interfaces',
+          'java-collections',
+          'java-generics',
+        ),
+      },
+      {
+        id: 'spring-api',
+        name: 'The Spring Boot API',
+        description:
+          'The REST API the Angular application calls: endpoints, validation and errors.',
+        activities: [
+          webChallenge('employee-rest-api', 'spring-boot'),
+          webChallenge('user-registration', 'spring-boot'),
+        ],
       },
     ],
   },

@@ -260,7 +260,10 @@ async function runScenario(browser, scenario, ctxBase) {
   page.on('pageerror', (e) => errors.length < 50 && errors.push(clip(String(e.message ?? e), 500)));
   page.on('console', (m) => {
     const line = clip(`${m.type() === 'log' ? '' : `[${m.type()}] `}${m.text()}`, 500);
-    if (m.type() === 'error' && errors.length < 50) errors.push(clip(m.text(), 500));
+    // Chromium logs every 4xx/5xx response as "Failed to load resource": a status, not a page error.
+    if (m.type() === 'error' && errors.length < 50 && !/^Failed to load resource/.test(m.text())) {
+      errors.push(clip(m.text(), 500));
+    }
     if (ctx.console.length < MAX_CONSOLE_LINES) ctx.console.push(line);
   });
   page.on('dialog', (d) => void d.dismiss());
