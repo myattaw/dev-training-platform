@@ -6,14 +6,17 @@ import { parseRegions, type WebTask } from '@pracstack/content-model';
  * feedback only: progress, XP and "solved" come from graded submissions on
  * the server, never from here.
  *
- * - not-tested: none of the task's visible tests has a result yet.
- * - failed: a visible test of the task failed (or, after a submission, one of
- *   its hidden categories), and its prerequisites are passing.
+ * - not-started: no results, and the task's code is still the starter's.
+ * - not-tested: none of the task's visible tests has a result for the code yet.
+ * - failed: a visible test of the task failed (or, on a submission, a hidden
+ *   category only this task covers), and its prerequisites are passing.
  * - blocked: the task cannot be judged yet: one of its tests failed while a
  *   task it goes through (`requires`) is not passing, or the last run did not
  *   build or start the application.
- * - passing: all of its visible tests passed; hidden tests still to come (on submission).
- * - verified: its visible tests and its hidden categories all passed.
+ * - passing: all of its visible tests passed (in the browser or on the server):
+ *   practice feedback, final verification on submission.
+ * - verified: a graded submission (server) passed its visible tests and its
+ *   hidden categories for the current code. Never from browser results.
  * - stale: the task's code changed since the results above.
  *
  * A missing result is never a failure and a test that did not run never
@@ -22,7 +25,14 @@ import { parseRegions, type WebTask } from '@pracstack/content-model';
  * runs, so an older run finishing late never replaces a newer one's results.
  */
 
-export type TaskState = 'not-tested' | 'failed' | 'blocked' | 'passing' | 'verified' | 'stale';
+export type TaskState =
+  'not-started' | 'not-tested' | 'failed' | 'blocked' | 'passing' | 'verified' | 'stale';
+
+/**
+ * Where a result came from: the learner's browser (practice, never
+ * authoritative), a server test run, or a graded server submission.
+ */
+export type ResultSource = 'browser' | 'server' | 'submission';
 
 /** A hash per editable region (`path#region`) of the code a run used. */
 export type CodeSnapshot = Readonly<Record<string, string>>;
@@ -32,6 +42,8 @@ export interface TestOutcome {
   /** Order of the run that produced it (runs are numbered as they start). */
   readonly seq: number;
   readonly snapshot: CodeSnapshot;
+  /** Missing in results saved before sources existed: a server run. */
+  readonly source?: ResultSource;
 }
 
 /** A run that produced no test results: the build or the start failed, or the runner did. */
@@ -45,6 +57,8 @@ export interface TaskResults {
   readonly outcomes: Readonly<Record<string, TestOutcome>>;
   /** The latest run, when it produced no test results. */
   readonly problem?: RunProblem;
+  /** The latest graded submission's outcomes (visible tests and hidden categories). */
+  readonly submitted?: Readonly<Record<string, TestOutcome>>;
   /** The next run number. */
   readonly nextSeq: number;
 }
@@ -119,13 +133,23 @@ const PROBLEM_TEXT: Readonly<Record<RunProblem['kind'], string>> = {
   infrastructure: 'The last run could not finish (not caused by your code). Run the tests again.',
 };
 
-/** The state of every task, prerequisites first. */
+/**
+ * The state of every task, prerequisites first. `starter` (the starter
+ * code's snapshot) tells untouched tasks apart from edited but untested ones.
+ */
 export function taskViews(
   tasks: readonly WebTask[],
   results: TaskResults,
   current: CodeSnapshot,
+  starter?: CodeSnapshot,
 ): ReadonlyMap<string, TaskView> {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  // A hidden category can cover several tasks: its failure is one task's only if it covers only that one.
+  const coverage = new Map<string, number>();
+  for (const t of tasks)
+    for (const v of t.verifiedBy)
+      if (v.startsWith('hidden:')) coverage.set(v, (coverage.get(v) ?? 0) + 1);
+  const ctx: ViewContext = { results, current, byId, coverage, ...(starter ? { starter } : {}) };
   const views = new Map<string, TaskView>();
   const visit = (task: WebTask, stack: Set<string>): TaskView => {
     const known = views.get(task.id);
@@ -136,7 +160,7 @@ export function taskViews(
       .filter((t): t is WebTask => t !== undefined && !stack.has(t.id))
       .map((t) => ({ task: t, view: visit(t, stack) }));
     stack.delete(task.id);
-    const view = viewOf(task, prereqs, results, current, byId);
+    const view = viewOf(task, prereqs, ctx);
     views.set(task.id, view);
     return view;
   };
@@ -144,12 +168,18 @@ export function taskViews(
   return views;
 }
 
+interface ViewContext {
+  readonly results: TaskResults;
+  readonly current: CodeSnapshot;
+  readonly starter?: CodeSnapshot;
+  readonly byId: ReadonlyMap<string, WebTask>;
+  readonly coverage: ReadonlyMap<string, number>;
+}
+
 function viewOf(
   task: WebTask,
   prereqs: readonly { task: WebTask; view: TaskView }[],
-  results: TaskResults,
-  current: CodeSnapshot,
-  byId: ReadonlyMap<string, WebTask>,
+  { results, current, starter, byId, coverage }: ViewContext,
 ): TaskView {
   const visibleIds = task.verifiedBy.filter((v) => !v.startsWith('hidden:'));
   const hiddenIds = task.verifiedBy.filter((v) => v.startsWith('hidden:'));
@@ -166,6 +196,15 @@ function viewOf(
     return { ...base, state: 'blocked', explanation: PROBLEM_TEXT[results.problem.kind] };
   }
   if (ran.length === 0) {
+    const own = `${task.file}#${task.region}`;
+    const ownKey = current[own] !== undefined ? own : `${task.file}#*`;
+    if (starter && starter[ownKey] === current[ownKey]) {
+      return {
+        ...base,
+        state: 'not-started',
+        explanation: 'Not started: its code is still the starter code.',
+      };
+    }
     return { ...base, state: 'not-tested', explanation: 'Not tested yet: run the tests.' };
   }
   if (ran.some((o) => !fresh(o, keys, current))) {
@@ -196,30 +235,48 @@ function viewOf(
       explanation: `${count}; ${visible.length - ran.length} not run yet: run all tests.`,
     };
   }
-  // All visible tests passed. Hidden categories come only from submissions.
-  const hidden = hiddenIds.map((id) => results.outcomes[id]);
-  const hiddenFresh = hidden.filter(
-    (o): o is TestOutcome => o !== undefined && fresh(o, keys, current),
-  );
-  if (hiddenFresh.some((o) => !o.passed)) {
+  // All visible tests passed. Verification comes only from a graded submission.
+  const inBrowser = ran.some((o) => o.source === 'browser');
+  const where = inBrowser ? ' in your browser' : '';
+  const submitted = results.submitted ?? {};
+  const fromSubmission = (id: string) => {
+    const o = submitted[id];
+    return o !== undefined && fresh(o, keys, current) ? o : undefined;
+  };
+  const hiddenFailed = hiddenIds.filter((id) => fromSubmission(id)?.passed === false);
+  if (hiddenFailed.some((id) => (coverage.get(id) ?? 1) === 1)) {
     return {
       ...base,
       state: 'failed',
-      explanation: `${count}, but hidden tests for this task failed on submission: check the edge cases in the contract.`,
+      explanation: `${count}${where}, but hidden tests for this task failed on submission: check the edge cases in the contract.`,
     };
   }
-  if (hiddenIds.length > 0 && hiddenFresh.length < hiddenIds.length) {
+  const verified =
+    visibleIds.every((id) => fromSubmission(id)?.passed === true) &&
+    hiddenIds.every((id) => fromSubmission(id)?.passed === true);
+  if (verified) {
+    return {
+      ...base,
+      state: 'verified',
+      explanation:
+        hiddenIds.length > 0
+          ? `${count}, and its hidden tests passed: verified on submission.`
+          : `${count}: verified on submission.`,
+    };
+  }
+  if (hiddenFailed.length > 0) {
     return {
       ...base,
       state: 'passing',
-      explanation: `${count}. Final verification on submission.`,
+      explanation: `${count}${where}. On the last submission, hidden tests that cover this task and others failed: check those tasks too.`,
     };
   }
   return {
     ...base,
-    state: 'verified',
-    explanation:
-      hiddenIds.length > 0 ? `${count}, and its hidden tests passed on submission.` : `${count}.`,
+    state: 'passing',
+    explanation: inBrowser
+      ? `${count} in your browser (practice). Submit for final verification on the server.`
+      : `${count}. Final verification on submission.`,
   };
 }
 
@@ -232,25 +289,38 @@ export function recordRun(
     readonly visible: readonly { readonly id: string; readonly passed: boolean }[];
     readonly hidden: readonly { readonly category: string; readonly passed: boolean }[];
     readonly problem?: RunProblem['kind'];
+    /** Default: a submission when it has hidden results, otherwise a server run. */
+    readonly source?: ResultSource;
   },
 ): TaskResults {
   if (run.problem) {
     const newer = results.problem && results.problem.seq > seq;
     return newer ? results : { ...results, problem: { kind: run.problem, seq } };
   }
-  const outcomes: Record<string, TestOutcome> = { ...results.outcomes };
-  const put = (id: string, passed: boolean) => {
-    const existing = outcomes[id];
-    if (existing && existing.seq > seq) return;
-    outcomes[id] = { passed, seq, snapshot };
-  };
-  for (const v of run.visible) put(v.id, v.passed);
+  const source: ResultSource = run.source ?? (run.hidden.length > 0 ? 'submission' : 'server');
   const byCategory = new Map<string, boolean>();
   for (const h of run.hidden)
     byCategory.set(h.category, (byCategory.get(h.category) ?? true) && h.passed);
-  for (const [category, passed] of byCategory) put(`hidden:${category}`, passed);
+  const write = (from: Readonly<Record<string, TestOutcome>>): Record<string, TestOutcome> => {
+    const into: Record<string, TestOutcome> = { ...from };
+    const put = (id: string, passed: boolean) => {
+      const existing = into[id];
+      if (existing && existing.seq > seq) return;
+      into[id] = { passed, seq, snapshot, source };
+    };
+    for (const v of run.visible) put(v.id, v.passed);
+    for (const [category, passed] of byCategory) put(`hidden:${category}`, passed);
+    return into;
+  };
+  const outcomes = write(results.outcomes);
+  const submitted = source === 'submission' ? write(results.submitted ?? {}) : results.submitted;
   const problem = results.problem && results.problem.seq > seq ? results.problem : undefined;
-  return { outcomes, nextSeq: results.nextSeq, ...(problem ? { problem } : {}) };
+  return {
+    outcomes,
+    nextSeq: results.nextSeq,
+    ...(submitted ? { submitted } : {}),
+    ...(problem ? { problem } : {}),
+  };
 }
 
 /** Counts for the progress line: verified and passing are disjoint. */

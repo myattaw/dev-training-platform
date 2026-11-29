@@ -24,7 +24,9 @@ export function isImmutableAsset(path: string): boolean {
   return (
     // 8-character content hashes: letters, digits, '-' and '_' (Angular 22+).
     /^(chunk|main|polyfills|styles|worker)-[A-Za-z0-9_-]{8}\.(js|css)(\.map)?$/.test(p) ||
-    /^media\/[^/]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(p)
+    /^media\/[^/]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(p) ||
+    // The browser runtime (packages/frontend-runtime): a versioned folder, hashed names.
+    /^runtime\/[a-z]+-\d+\.\d+\.\d+\/[a-z]+-[A-Za-z0-9_-]{8}\.(js|json)$/.test(p)
   );
 }
 

@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { App, Validations } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { AwsSolutionsChecks } from 'cdk-nag';
-import { appContentSecurityPolicy, workerContentSecurityPolicy } from '@pracstack/web-security';
+import {
+  appContentSecurityPolicy,
+  previewContentSecurityPolicy,
+  workerContentSecurityPolicy,
+} from '@pracstack/web-security';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   API_THROTTLE,
@@ -337,6 +341,30 @@ describe('security', () => {
     )?.[0];
     expect(app).toBe(appContentSecurityPolicy({ connectOrigins: [origin ?? ''], https: true }));
     expect(policies).toContain(workerContentSecurityPolicy());
+    expect(policies).toContain(previewContentSecurityPolicy());
+  });
+
+  it('serves the preview frame with its own headers: sandboxed, no network, framed by PracStack only', () => {
+    const dist = resourcesOf('AWS::CloudFront::Distribution')[0]?.Properties.DistributionConfig as {
+      CacheBehaviors: { PathPattern: string; ResponseHeadersPolicyId: { Ref: string } }[];
+    };
+    const preview = dist.CacheBehaviors.find((b) => b.PathPattern === '/preview/*');
+    expect(preview).toBeDefined();
+    const policy = resources()[preview?.ResponseHeadersPolicyId.Ref ?? ''] as {
+      Properties: {
+        ResponseHeadersPolicyConfig: {
+          SecurityHeadersConfig: Record<
+            string,
+            { ContentSecurityPolicy?: string; FrameOption?: string }
+          >;
+        };
+      };
+    };
+    const headers = policy.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig;
+    expect(headers['ContentSecurityPolicy']?.ContentSecurityPolicy).toBe(
+      previewContentSecurityPolicy(),
+    );
+    expect(headers['FrameOptions']?.FrameOption).toBe('SAMEORIGIN');
   });
 
   it('routes /api/* to the API uncached, forwarding Authorization', () => {
@@ -753,6 +781,10 @@ describe('web hosting', () => {
       'chunk--3IhnF3m.js',
       'chunk-5r1-tvj6.js',
       'worker-B0vU_33C.js',
+      // The browser runtime for frontend challenges (packages/frontend-runtime)
+      'runtime/angular-22.3.0/compiler-ha17RIbl.js',
+      'runtime/angular-22.3.0/environment-7O36Pff_.json',
+      'runtime/angular-22.3.0/vendor-aehh_Rc0.js',
     ])
       expect(isImmutableAsset(f), f).toBe(true);
     for (const f of [
@@ -761,6 +793,8 @@ describe('web hosting', () => {
       'monaco.css',
       'favicon.ico',
       'content/manifest.json',
+      'runtime/manifest.json',
+      'preview/frame.js',
     ])
       expect(isImmutableAsset(f), f).toBe(false);
   });

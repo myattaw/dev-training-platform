@@ -37,6 +37,13 @@ async function initMonaco(): Promise<MonacoApi> {
       if (label === 'typescript' || label === 'javascript') {
         return new Worker(new URL('./workers/ts.worker', import.meta.url), { type: 'module' });
       }
+      // HTML and CSS models (Angular templates and styles) have their own language workers.
+      if (label === 'html' || label === 'handlebars' || label === 'razor') {
+        return new Worker(new URL('./workers/html.worker', import.meta.url), { type: 'module' });
+      }
+      if (label === 'css' || label === 'scss' || label === 'less') {
+        return new Worker(new URL('./workers/css.worker', import.meta.url), { type: 'module' });
+      }
       return new Worker(new URL('./workers/editor.worker', import.meta.url), { type: 'module' });
     },
   };

@@ -288,6 +288,82 @@ describe('task states', () => {
     });
   });
 
+  it('never verifies a task from browser results: practice until a graded submission', () => {
+    const files = edit(starter, CONTROLLER, 'get-by-id', 'ok');
+    const all = [
+      { id: 'gets-one', passed: true },
+      { id: 'unknown-404', passed: true },
+    ];
+    let results = run(EMPTY_RESULTS, files, { visible: all, hidden: [], source: 'browser' });
+    expect(taskViews(tasks, results, snapshotOf(files, editable)).get('read-one')).toMatchObject({
+      state: 'passing',
+      explanation:
+        '2/2 visible tests passed in your browser (practice). Submit for final verification on the server.',
+    });
+    // Even a task without hidden tests is only verified by a submission.
+    const simple = task({
+      id: 'simple',
+      file: CONTROLLER,
+      region: 'get-by-id',
+      verifiedBy: ['gets-one'],
+    });
+    expect(taskViews([simple], results, snapshotOf(files, editable)).get('simple')?.state).toBe(
+      'passing',
+    );
+    results = run(results, files, {
+      visible: all,
+      hidden: [{ category: 'not-found', passed: true }],
+      source: 'submission',
+    });
+    expect(taskViews(tasks, results, snapshotOf(files, editable)).get('read-one')?.state).toBe(
+      'verified',
+    );
+    // Later browser runs on the same code keep the verification.
+    results = run(results, files, { visible: all, hidden: [], source: 'browser' });
+    expect(taskViews(tasks, results, snapshotOf(files, editable)).get('read-one')?.state).toBe(
+      'verified',
+    );
+    // A change in the task's code ends it: the submission was about other code.
+    const changed = edit(files, CONTROLLER, 'get-by-id', 'changed');
+    results = run(results, changed, { visible: all, hidden: [], source: 'browser' });
+    expect(taskViews(tasks, results, snapshotOf(changed, editable)).get('read-one')?.state).toBe(
+      'passing',
+    );
+  });
+
+  it('tells untouched tasks (not started) from edited, untested ones', () => {
+    const files = edit(starter, CONTROLLER, 'get-by-id', 'begun');
+    const views = taskViews(
+      tasks,
+      EMPTY_RESULTS,
+      snapshotOf(files, editable),
+      snapshotOf(starter, editable),
+    );
+    expect(views.get('read-one')?.state).toBe('not-tested');
+    expect(views.get('validate')).toMatchObject({
+      state: 'not-started',
+      explanation: 'Not started: its code is still the starter code.',
+    });
+  });
+
+  it('does not fail a passing task for a hidden category it shares with an unfinished task', () => {
+    let files = edit(starter, SERVICE, 'validate', 'ok');
+    files = edit(files, CONTROLLER, 'create', 'unfinished');
+    const results = run(EMPTY_RESULTS, files, {
+      visible: [
+        { id: 'task-validate', passed: true },
+        { id: 'creates', passed: false },
+      ],
+      // "validation" covers both "Validate the fields" and "Answer POST".
+      hidden: [{ category: 'validation', passed: false }],
+      source: 'submission',
+    });
+    const views = taskViews(tasks, results, snapshotOf(files, editable));
+    expect(views.get('validate')).toMatchObject({ state: 'passing' });
+    expect(views.get('validate')?.explanation).toContain('cover this task and others failed');
+    expect(views.get('answer-post')?.state).toBe('failed');
+  });
+
   it('counts verified and passing tasks without double counting', () => {
     expect(progressLabel({ verified: 2, passing: 3, total: 6 })).toBe(
       '2 verified and 3 passing of 6 tasks',

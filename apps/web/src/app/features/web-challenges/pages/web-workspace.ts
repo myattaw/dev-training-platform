@@ -13,14 +13,17 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import type {
   WebDiagnostic,
+  WebExecutionCapabilities,
   WebHttpRequest,
   WebPreviewBundle,
   WebRun,
+  WebRunResult,
   WebTimedSession,
   WebVerdict,
 } from '@pracstack/api-contracts';
 import { WEB_VERDICT_LABELS } from '@pracstack/api-contracts';
 import {
+  isUiTest,
   parseRegions,
   WEB_FRAMEWORK_LABELS,
   type WebChallenge,
@@ -59,6 +62,12 @@ import {
   taskViews,
 } from '../data-access/task-status';
 import { explainDiagnostic } from '../editor/hints';
+import {
+  BrowserBuildService,
+  type BrowserBuildResult,
+  browserBuildUnsupported,
+} from '../execution/browser-build';
+import { runBrowserTests } from '../execution/browser-tests';
 import { projectSymbols } from '../editor/project-symbols';
 import { FileTree, type TreeFilter } from '../ui/file-tree';
 import { AppPreview, type PreviewConsoleLine, type PreviewStatus } from '../ui/app-preview';
@@ -85,9 +94,23 @@ interface Loaded {
   readonly project: WebImplementation;
   /** Whether this server can run this framework's projects. */
   readonly executionAvailable: boolean;
+  /** What can run where (from the server; see WebExecutionCapabilities). */
+  readonly capabilities: WebExecutionCapabilities;
   readonly starter: Readonly<Record<string, string>>;
   /** A frontend challenge: the application preview replaces the HTTP client. */
   readonly frontend: boolean;
+}
+
+/** How the workspace runs things, from the server's capabilities and this browser's support. */
+export interface WorkspaceExecution {
+  /** Builds and visible tests run in this browser (no server compute, never recorded). */
+  readonly inBrowser: boolean;
+  readonly canBuild: boolean;
+  readonly canTest: boolean;
+  readonly canSubmit: boolean;
+  readonly httpClient: boolean;
+  /** Why this browser cannot build, when the server would allow it. */
+  readonly unsupported?: string;
 }
 
 /** Lines of the preview's console kept (the newest). */
@@ -121,6 +144,8 @@ const MAX_CONSOLE_LINES = 500;
     ReferencePanel,
     AppPreview,
   ],
+  // One compiler worker per workspace: it ends when the learner leaves.
+  providers: [BrowserBuildService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './web-workspace.html',
   styleUrl: './web-workspace.css',
@@ -132,6 +157,7 @@ export class WebWorkspace {
   readonly timed = input<string>();
 
   private readonly service = inject(WebChallengesService);
+  protected readonly browser = inject(BrowserBuildService);
   private readonly router = inject(Router);
   private readonly resetDialog = viewChild<ConfirmDialog>('resetDialog');
   private readonly editor = viewChild(ProjectEditor);
@@ -199,12 +225,46 @@ export class WebWorkspace {
   protected readonly previewConsole = signal<readonly PreviewConsoleLine[]>([]);
   /** The latest build failed (cleared by the next successful build). */
   private readonly previewFailed = signal(false);
+  /** The code the preview was built from (to say when it is out of date). */
+  private readonly previewSource = signal<string | undefined>(undefined);
+  /** A build or test run in this browser is in progress. */
+  private readonly browserBusy = signal<'building' | 'testing' | undefined>(undefined);
   protected readonly previewStatus = computed<PreviewStatus>(() => {
-    const building = [this.run(), this.requestRun()].some(
-      (r) => r !== undefined && r.status !== 'completed' && r.mode !== 'submit',
-    );
+    const stage = this.browser.stage();
+    if (this.browserBusy() && (stage === 'loading' || stage === 'preparing')) return 'preparing';
+    const building =
+      this.browserBusy() === 'building' ||
+      [this.run(), this.requestRun()].some(
+        (r) => r !== undefined && r.status !== 'completed' && r.mode !== 'submit',
+      );
     if (building) return 'building';
     return this.previewFailed() ? 'failed' : 'idle';
+  });
+  /** The preview shows older code than the editor. */
+  protected readonly previewStale = computed(() => {
+    const source = this.previewSource();
+    return (
+      source !== undefined &&
+      this.previewBundle() !== undefined &&
+      source !== JSON.stringify(snapshotOf(this.contents(), this.editableFiles()))
+    );
+  });
+
+  /** What runs where: in this browser (frontend), on the server, or not here. */
+  protected readonly execution = computed<WorkspaceExecution | undefined>(() => {
+    const l = this.loaded();
+    if (!l) return undefined;
+    const c = l.capabilities;
+    const unsupported = c.browserBuild ? browserBuildUnsupported() : undefined;
+    const inBrowser = c.browserBuild && !unsupported;
+    return {
+      inBrowser,
+      canBuild: inBrowser || (l.frontend && c.serverRuns),
+      canTest: (inBrowser && c.browserTests) || c.serverRuns,
+      canSubmit: c.submissions,
+      httpClient: c.httpClient && !l.frontend,
+      ...(unsupported ? { unsupported } : {}),
+    };
   });
 
   protected readonly guide = computed(() => this.loaded()?.project.guide);
@@ -264,6 +324,7 @@ export class WebWorkspace {
       this.guide()?.tasks ?? [],
       this.taskResults(),
       snapshotOf(this.contents(), this.editableFiles()),
+      snapshotOf(this.loaded()?.starter ?? {}, this.editableFiles()),
     ),
   );
 
@@ -303,9 +364,11 @@ export class WebWorkspace {
 
   protected readonly namespace = computed(() => `${this.id()}/${this.framework()}`);
 
-  /** A run of this user is in progress (the server allows one at a time). */
-  protected readonly running = computed(() =>
-    [this.run(), this.requestRun()].some((r) => r !== undefined && r.status !== 'completed'),
+  /** A run of this user is in progress (the server allows one at a time; so does this browser). */
+  protected readonly running = computed(
+    () =>
+      this.browserBusy() !== undefined ||
+      [this.run(), this.requestRun()].some((r) => r !== undefined && r.status !== 'completed'),
   );
 
   /** The run whose output and diagnostics are shown: the one that finished last. */
@@ -445,15 +508,32 @@ export class WebWorkspace {
         this.timedSession.set(undefined);
       }
 
+      const executionAvailable =
+        detail.executionAvailable &&
+        (detail.executionFrameworks ?? [fw]).includes(fw as WebFramework);
+      const frontend = detail.challenge.stack === 'frontend';
+      // An older API without capabilities: server runs only.
+      const capabilities = detail.execution?.find((c) => c.framework === fw) ?? {
+        framework: fw,
+        browserBuild: false,
+        browserTests: false,
+        serverRuns: executionAvailable,
+        submissions: executionAvailable,
+        httpClient: executionAvailable && !frontend,
+      };
       this.loaded.set({
         challenge: detail.challenge,
         project,
-        executionAvailable:
-          detail.executionAvailable &&
-          (detail.executionFrameworks ?? [fw]).includes(fw as WebFramework),
+        executionAvailable,
+        capabilities,
         starter,
-        frontend: detail.challenge.stack === 'frontend',
+        frontend,
       });
+      this.previewBundle.set(undefined);
+      this.previewSource.set(undefined);
+      this.previewFailed.set(false);
+      // Start downloading the compiler while the learner reads the assignment.
+      if (this.execution()?.inBrowser) void this.browser.prepare().catch(() => undefined);
       this.contents.set(contents);
       this.savedRequests.set(readLocalRequests(id, fw));
       this.openTabs.set([project.entryFile]);
@@ -573,10 +653,10 @@ export class WebWorkspace {
    * task checklist. A run that built or started nothing blocks the tasks
    * until the next run. Older runs never replace newer results.
    */
-  private recordOutcomes(run: WebRun): void {
+  private recordOutcomes(run: WebRun, browser = false): void {
     const meta = this.pendingRuns.get(run.id);
     const result = run.result;
-    if (!meta || !result || run.mode === 'requests') return;
+    if (!meta || !result || run.mode === 'requests' || run.mode === 'preview') return;
     this.pendingRuns.delete(run.id);
     const problems: Partial<Record<string, RunProblem['kind']>> = {
       'compilation-error': 'compilation',
@@ -589,6 +669,7 @@ export class WebWorkspace {
     const next = recordRun(this.taskResults(), meta.seq, meta.snapshot, {
       visible: result.visible.map((v) => ({ id: v.id, passed: v.passed })),
       hidden: result.hidden,
+      source: browser ? 'browser' : run.mode === 'submit' ? 'submission' : 'server',
       ...(problem ? { problem } : {}),
     });
     this.taskResults.set(next);
@@ -700,8 +781,17 @@ export class WebWorkspace {
 
   protected async runTests(mode: 'visible' | 'submit', tests?: readonly string[]): Promise<void> {
     if (this.running()) return;
+    const execution = this.execution();
+    if (mode === 'visible' && execution?.inBrowser) {
+      await this.runTestsInBrowser(tests);
+      return;
+    }
     this.runError.set(null);
     this.bottomTab.set('tests');
+    if (mode === 'submit' && execution && !execution.canSubmit) {
+      this.runError.set(this.submitUnavailable());
+      return;
+    }
     this.flushLocal();
     const files = this.submittedFiles();
     const results = this.taskResults();
@@ -728,11 +818,193 @@ export class WebWorkspace {
 
   /* ---------- Frontend preview ---------- */
 
+  /** Why Submit cannot grade here (shown instead of sending anything). */
+  protected submitUnavailable(): string {
+    const reason = this.loaded()?.capabilities.serverUnavailableReason;
+    if (reason === 'plan')
+      return 'Graded submissions of this framework are part of PracStack Pro, which is not available yet.';
+    if (reason === 'disabled') return 'Final grading is temporarily unavailable. Try again later.';
+    return this.execution()?.inBrowser
+      ? 'Final grading of this framework is not available on this server yet. Build the preview and run the visible tests in your browser: they are practice feedback and are not recorded.'
+      : 'Running applications is not available on this server yet. You can read, edit and save your project.';
+  }
+
+  /** A run as the results panel shows it, for work done in this browser (never sent anywhere). */
+  private browserRun(
+    id: string,
+    mode: 'visible' | 'preview',
+    status: WebRun['status'],
+    result?: WebRunResult,
+    tests?: readonly string[],
+  ): WebRun {
+    return {
+      id,
+      challengeId: this.id(),
+      framework: this.framework() as WebFramework,
+      mode,
+      status,
+      acceptedAt: new Date().toISOString(),
+      ...(result ? { result } : {}),
+      ...(tests ? { tests } : {}),
+    };
+  }
+
+  private buildLogs(build: BrowserBuildResult): string[] {
+    const env = this.browser.metrics();
+    return [
+      `Built in your browser with Angular ${this.browser.version() ?? ''} in ${build.durationMs} ms${
+        env.loadMs !== undefined && env.builds <= 1
+          ? ` (first start: compiler ready in ${env.loadMs} ms)`
+          : ''
+      }.`,
+      ...build.warnings,
+      ...build.diagnostics.map(
+        (d) => `ERROR ${d.file ?? ''}${d.line ? `:${d.line}:${d.column ?? 1}` : ''} ${d.message}`,
+      ),
+    ];
+  }
+
+  /** Builds in this browser; updates the preview when the build succeeds. */
+  private async buildInBrowser(): Promise<BrowserBuildResult | undefined> {
+    const files = this.contents();
+    const source = JSON.stringify(snapshotOf(files, this.editableFiles()));
+    const build = await this.browser.build(files);
+    if (this.destroyed || !this.browser.isLatest(build.revision)) return undefined;
+    if (build.ok && build.bundle) {
+      this.previewFailed.set(false);
+      this.previewBundle.set(build.bundle);
+      this.previewSource.set(source);
+    } else {
+      this.previewFailed.set(true);
+    }
+    return build;
+  }
+
+  /** Visible tests in this browser: build, then each test in a fresh sandboxed frame. */
+  private async runTestsInBrowser(tests?: readonly string[]): Promise<void> {
+    const loaded = this.loaded();
+    const mockApi = loaded?.challenge.frontend?.mockApi;
+    if (!loaded || !mockApi) return;
+    this.runError.set(null);
+    this.bottomTab.set('tests');
+    this.flushLocal();
+    const results = this.taskResults();
+    const seq = results.nextSeq;
+    this.taskResults.set({ ...results, nextSeq: seq + 1 });
+    const snapshot = snapshotOf(this.contents(), this.editableFiles());
+    const id = `browser-${seq}`;
+    this.pendingRuns.set(id, { seq, snapshot });
+    this.browserBusy.set('building');
+    this.run.set(this.browserRun(id, 'visible', 'building', undefined, tests));
+    this.announce('Building in your browser.');
+    try {
+      const build = await this.buildInBrowser();
+      if (!build) return;
+      if (!build.ok || !build.bundle) {
+        const run = this.browserRun(
+          id,
+          'visible',
+          'completed',
+          {
+            verdict: 'compilation-error',
+            message: 'The project did not compile in your browser. Fix the errors below.',
+            diagnostics: build.diagnostics,
+            visible: [],
+            hidden: [],
+            logs: this.buildLogs(build),
+            durationMs: build.durationMs,
+          },
+          tests,
+        );
+        this.finishBrowserRun(run);
+        return;
+      }
+      this.browserBusy.set('testing');
+      this.run.set(this.browserRun(id, 'visible', 'testing', undefined, tests));
+      const ui = this.visibleTests()
+        .filter(isUiTest)
+        .filter((t) => !tests || tests.includes(t.id));
+      const ran = await runBrowserTests({
+        bundle: build.bundle,
+        api: mockApi,
+        tests: ui,
+        cancelled: () => this.destroyed,
+      });
+      if (this.destroyed) return;
+      const passed = ran.results.every((r) => r.passed);
+      const run = this.browserRun(
+        id,
+        'visible',
+        'completed',
+        {
+          verdict: passed ? 'accepted' : 'tests-failed',
+          diagnostics: [],
+          visible: ran.results,
+          hidden: [],
+          logs: [
+            ...this.buildLogs(build),
+            `Ran ${ran.results.length} visible ${ran.results.length === 1 ? 'test' : 'tests'} in your browser in ${(ran.durationMs / 1000).toFixed(1)} s.`,
+          ],
+          console: ran.console,
+          durationMs: build.durationMs + ran.durationMs,
+        },
+        tests,
+      );
+      this.finishBrowserRun(run);
+    } catch (err) {
+      this.pendingRuns.delete(id);
+      this.run.set(undefined);
+      this.runError.set(errorMessage(err));
+    } finally {
+      this.browserBusy.set(undefined);
+    }
+  }
+
+  private finishBrowserRun(run: WebRun): void {
+    this.run.set(run);
+    this.latest.set('tests');
+    this.recordOutcomes(run, true);
+    const verdict = run.result?.verdict ?? 'infrastructure-error';
+    this.announce(
+      `${run.tests ? 'Task tests' : 'Visible tests'} in your browser: ${verdict.replace(/-/g, ' ')}.`,
+    );
+  }
+
   /** Builds the current code for the preview only (no tests; not graded). */
   protected async buildPreview(): Promise<void> {
     if (this.running()) return;
     this.requestError.set(null);
     this.flushLocal();
+    if (this.execution()?.inBrowser) {
+      this.browserBusy.set('building');
+      const id = `browser-preview-${Date.now()}`;
+      this.requestRun.set(this.browserRun(id, 'preview', 'building'));
+      this.announce('Building the application in your browser.');
+      try {
+        const build = await this.buildInBrowser();
+        if (!build) return;
+        this.requestRun.set(
+          this.browserRun(id, 'preview', 'completed', {
+            verdict: build.ok ? 'built' : 'compilation-error',
+            diagnostics: build.diagnostics,
+            visible: [],
+            hidden: [],
+            logs: this.buildLogs(build),
+            durationMs: build.durationMs,
+          }),
+        );
+        this.latest.set('requests');
+        if (!build.ok) this.bottomTab.set('output');
+        this.announce(build.ok ? 'Preview built.' : 'The build failed: see the errors.');
+      } catch (err) {
+        this.requestRun.set(undefined);
+        this.runError.set(errorMessage(err));
+        this.bottomTab.set('tests');
+      } finally {
+        this.browserBusy.set(undefined);
+      }
+      return;
+    }
     try {
       const res = await this.service.createRun(this.id(), {
         framework: this.framework() as WebFramework,

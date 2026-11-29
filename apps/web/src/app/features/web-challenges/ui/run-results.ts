@@ -28,7 +28,8 @@ import { VERDICT_LABELS, VERDICT_STATUS } from './labels';
       } @else if (r.result; as result) {
         <div class="summary" role="status">
           <app-status-indicator [type]="verdictStatus[result.verdict]">
-            {{ r.mode === 'submit' ? 'Submission' : r.tests ? 'Task tests' : 'Visible tests' }}:
+            {{ r.mode === 'submit' ? 'Submission' : r.tests ? 'Task tests' : 'Visible tests'
+            }}{{ practice() ? ' in your browser' : '' }}:
             {{ verdictLabels[result.verdict] }}
           </app-status-indicator>
           @if (counts(); as c) {
@@ -46,7 +47,16 @@ import { VERDICT_LABELS, VERDICT_STATUS } from './labels';
         @if (result.message) {
           <p class="message">{{ result.message }}</p>
         }
-        @if (r.mode === 'visible' && result.verdict === 'accepted') {
+        @if (practice()) {
+          <p class="message text-secondary">
+            Practice run in your browser: not recorded.
+            {{
+              canSubmit()
+                ? 'Submit to run the hidden tests on the server and record your result.'
+                : 'Graded submissions are not available on this server yet, so results are not recorded.'
+            }}
+          </p>
+        } @else if (r.mode === 'visible' && result.verdict === 'accepted') {
           <p class="message text-secondary">
             Visible tests pass. Submit to run the hidden tests and record your result.
           </p>
@@ -226,6 +236,10 @@ import { VERDICT_LABELS, VERDICT_STATUS } from './labels';
 export class RunResults {
   readonly run = input<WebRun | undefined>(undefined);
   readonly tests = input<readonly WebTest[]>([]);
+  /** The run happened in the learner's browser (practice; never recorded). */
+  readonly practice = input(false);
+  /** Whether graded submissions are available (for the practice note). */
+  readonly canSubmit = input(true);
   readonly openDiagnostic = output<WebDiagnostic>();
 
   protected readonly verdictLabels = VERDICT_LABELS;
@@ -249,11 +263,11 @@ export class RunResults {
       case 'queued':
         return 'Waiting for a free runner…';
       case 'building':
-        return 'Building your project…';
+        return this.practice() ? 'Building in your browser…' : 'Building your project…';
       case 'starting':
         return 'Starting the application…';
       case 'testing':
-        return 'Running tests…';
+        return this.practice() ? 'Running the visible tests in your browser…' : 'Running tests…';
       default:
         return 'Working…';
     }

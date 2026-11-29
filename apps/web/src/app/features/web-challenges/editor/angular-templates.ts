@@ -172,8 +172,9 @@ let registered = false;
 export function inAngularProject(monaco: MonacoApi, model: Monaco.editor.ITextModel): boolean {
   const path = model.uri.path;
   const parts = path.split('/').filter(Boolean);
-  // file:///<challenge>/<framework>/<path…>
-  const ns = `/${parts.slice(0, 2).join('/')}/`;
+  // file:///projects/<challenge>/<framework>/<path…> (ui/project-editor.ts)
+  if (parts[0] !== 'projects') return false;
+  const ns = `/${parts.slice(0, 3).join('/')}/`;
   return monaco.editor
     .getModels()
     .some((m) => m.uri.path === `${ns}angular.json` && m.uri.scheme === model.uri.scheme);

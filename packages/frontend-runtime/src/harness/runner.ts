@@ -87,6 +87,34 @@ async function actionable(el: Element, what: string): Promise<void> {
   }
 }
 
+/**
+ * Moves focus like a user's input would. In the sandboxed frame, scripts may
+ * not focus without a user gesture (Chrome's focus-without-user-activation
+ * policy); then the focus and blur events are dispatched directly, so the
+ * application still sees fields being entered and left (Angular's touched state).
+ */
+let focused: Element | undefined;
+const focusAllowed = (): boolean => {
+  const policy = (document as { featurePolicy?: { allowsFeature(f: string): boolean } })
+    .featurePolicy;
+  return policy?.allowsFeature('focus-without-user-activation') ?? true;
+};
+
+function moveFocus(el: Element): void {
+  const previous = focused ?? document.activeElement ?? undefined;
+  if (previous === el) return;
+  if (focusAllowed() && el instanceof HTMLElement) el.focus({ preventScroll: true });
+  if (document.activeElement !== el) {
+    if (previous && previous !== document.body) {
+      previous.dispatchEvent(new FocusEvent('blur', { relatedTarget: el }));
+      previous.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: el }));
+    }
+    el.dispatchEvent(new FocusEvent('focus', { relatedTarget: previous ?? null }));
+    el.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: previous ?? null }));
+  }
+  focused = el;
+}
+
 function pointer(el: Element, type: string): void {
   const Ctor = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
   el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, composed: true, button: 0 }));
@@ -96,7 +124,7 @@ function clickElement(el: Element): void {
   (el as HTMLElement).scrollIntoView?.({ block: 'center' });
   pointer(el, 'pointerdown');
   el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
-  if (el instanceof HTMLElement) el.focus({ preventScroll: true });
+  moveFocus(el);
   pointer(el, 'pointerup');
   el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
   (el as HTMLElement).click();
@@ -156,7 +184,7 @@ async function perform(action: UiAction, ctx: HarnessContext): Promise<void> {
     const what = `Filling the ${describeTarget(action.fill)}`;
     await actionable(el, what);
     const input = field(el, what);
-    input.focus();
+    moveFocus(input);
     setValue(input, action.value);
     inputEvent(input, action.value, 'insertText');
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -167,7 +195,7 @@ async function perform(action: UiAction, ctx: HarnessContext): Promise<void> {
     const what = `Typing in the ${describeTarget(action.type)}`;
     await actionable(el, what);
     const input = field(el, what);
-    input.focus();
+    moveFocus(input);
     const delay = Math.min(action.delayMs ?? 20, 500);
     for (const ch of action.value) {
       key(input, 'keydown', ch);
@@ -189,7 +217,7 @@ async function perform(action: UiAction, ctx: HarnessContext): Promise<void> {
       options.find((o) => collapse(o.label) === action.value) ??
       options.find((o) => o.value === action.value);
     if (!option) throw new StepError(`${what} failed: no option "${action.value}".`);
-    el.focus();
+    moveFocus(el);
     el.value = option.value;
     option.selected = true;
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -211,7 +239,7 @@ async function perform(action: UiAction, ctx: HarnessContext): Promise<void> {
   }
   if ('press' in action) {
     const el = await one(ctx, action.press);
-    if (el instanceof HTMLElement) el.focus();
+    moveFocus(el);
     const proceed = key(el, 'keydown', action.key);
     if (proceed && action.key === 'Enter') {
       // Implicit submission and activation, as the browser does for a real key press.
@@ -279,6 +307,7 @@ export async function runScenario(
   scenario: UiScenario,
   ctx: HarnessContext,
 ): Promise<UiScenarioResult> {
+  focused = undefined;
   const observations: unknown[][] = [];
   let failedStep: { index: number; message: string } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;

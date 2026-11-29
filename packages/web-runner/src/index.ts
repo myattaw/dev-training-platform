@@ -19,6 +19,7 @@ export {
   enforceRegions,
   isSafeProjectPath,
   tarProject,
+  untarProject,
   validateSubmittedFiles,
 } from './files';
 export type { FileLimits, FileValidation } from './files';

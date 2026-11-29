@@ -74,7 +74,7 @@ export const PREVIEW_LIMITS = {
 
 const SESSION = /^[A-Za-z0-9-]{8,64}$/;
 /** The framework bundles the build script writes (content-hashed, PracStack's origin). */
-export const VENDOR_PATH = /^/runtime/[a-z]+-d+.d+.d+/vendor-[A-Za-z0-9_-]{8}.js$/;
+export const VENDOR_PATH = /^\/runtime\/[a-z]+-\d+\.\d+\.\d+\/vendor-[A-Za-z0-9_-]{8}\.js$/;
 const isString = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 
 /** Parses a message from the parent (in the frame). */

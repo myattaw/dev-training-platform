@@ -141,9 +141,16 @@ export interface WebRunResult {
 
 /** A built frontend application for the preview frame (see docs/frontend-challenges.md). */
 export interface WebPreviewBundle {
-  /** One ES module with the whole application. */
+  /**
+   * `module` (default): one ES module with the whole application (a server
+   * build). `classic`: a browser build: the application script, run after the
+   * pinned framework bundle at `vendor` (never sent by the server).
+   */
+  readonly format?: 'module' | 'classic';
   readonly script: string;
   readonly styles: string;
+  /** Browser builds: PracStack's own /runtime/ framework bundle. */
+  readonly vendor?: string;
 }
 
 /**

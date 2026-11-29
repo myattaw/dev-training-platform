@@ -3,7 +3,7 @@ import { batchBodyToRun, newBatchKey, verifyBatch, type WebBatchEvent } from './
 import type { WebExecutor } from './executor';
 import type { ProbeRequest, WebProject, WebRunnerFramework } from './protocol';
 import { tarProject } from './files';
-import type { BatchPhase, BatchRun } from './run-tests';
+import type { BatchPhase, BatchRun, UiBatch } from './run-tests';
 
 /**
  * Result of invoking a function synchronously (e.g. AWS Lambda `Invoke`);
@@ -42,6 +42,8 @@ export class LambdaWebExecutor implements WebExecutor {
     project: WebProject,
     sequences: readonly (readonly ProbeRequest[])[],
     onPhase?: (phase: BatchPhase) => void,
+    /** Frontend projects: the UI scenarios (previews are built in the browser, not here). */
+    ui?: UiBatch,
   ): Promise<BatchRun> {
     const functionName = this.functions[project.framework];
     if (!functionName) {
@@ -55,7 +57,8 @@ export class LambdaWebExecutor implements WebExecutor {
       framework: project.framework,
       tar: tarProject(project.files).toString('base64'),
       ...(project.spring ? { spring: project.spring } : {}),
-      sequences,
+      sequences: ui ? sequences.map(() => []) : sequences,
+      ...(ui ? { ui: { scenarios: ui.scenarios } } : {}),
     };
     onPhase?.('building');
     const outcome = await this.invoke(functionName, event);
@@ -96,7 +99,7 @@ export class LambdaWebExecutor implements WebExecutor {
             message: 'The application runner returned a result that could not be verified.',
           };
         }
-        return batchBodyToRun(project.framework, body);
+        return batchBodyToRun(project.framework, body, ui?.scenarios);
       }
     }
   }

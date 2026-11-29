@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { WebTest } from '@pracstack/content-model';
+import type { UiScenario, WebTest } from '@pracstack/content-model';
 import { parseDiagnostics } from './diagnostics';
+import { sanitizeUiResult } from './docker-web-runner';
 import {
   HTTP_METHODS,
   type BuildDiagnostic,
@@ -29,6 +30,12 @@ import { type BatchRun, gradeBatch, type WebTestRun } from './run-tests';
  * and passes it to no process), so a forged response fails verification and the
  * worker treats it as an infrastructure error. Expected values never leave the
  * trusted side: the event carries requests only.
+ *
+ * Frontend projects (Angular, once an operator deploys its runner function)
+ * carry UI scenarios instead of request sequences: actions and what to
+ * observe, never expected values. The runner compiles the project, serves it
+ * on loopback and runs the scenarios in Chromium; the observations come back
+ * signed, and the worker grades them (gradeUiTest), as with the local probe.
  */
 
 /** Limits the caller may lower (never raise) for one batch. */
@@ -48,8 +55,10 @@ export interface WebBatchEvent {
   /** A ustar archive of the assembled project, base64. */
   readonly tar: string;
   readonly spring?: { readonly mainClass: string; readonly librarySet: SpringLibrarySet };
-  /** Requests only, never expectations. */
+  /** Requests only, never expectations. Empty sequences for frontend projects. */
   readonly sequences: readonly (readonly ProbeRequest[])[];
+  /** Frontend projects: the UI scenarios, in test order (actions and observations only). */
+  readonly ui?: { readonly scenarios: readonly UiScenario[] };
   readonly limits?: WebBatchLimits;
 }
 
@@ -73,6 +82,10 @@ export interface WebBatchBody {
   readonly logs: readonly string[];
   /** One list of responses per sequence (completed batches only). */
   readonly results?: readonly (readonly ProbeResponse[])[];
+  /** Frontend projects: what the probe observed per scenario (untrusted until bounded). */
+  readonly ui?: readonly unknown[];
+  /** Frontend projects: the application's browser console (bounded). */
+  readonly console?: readonly string[];
   /** Milliseconds from the start of the run at each step. */
   readonly timings: Readonly<Record<string, number>>;
 }
@@ -90,6 +103,8 @@ export const WEB_BATCH_LIMITS = {
   maxSequences: 100,
   maxStepsPerSequence: 30,
   maxTarBytes: 2_000_000,
+  /** One UI scenario, serialized. */
+  maxScenarioChars: 100_000,
 } as const;
 
 export const newBatchKey = (): string => randomBytes(32).toString('hex');
@@ -138,15 +153,13 @@ const JAVA_CLASS = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 /** Validates an invocation payload (the runner trusts nothing it receives). */
 export function parseWebBatchEvent(raw: unknown): WebBatchEvent | undefined {
   if (!isRecord(raw)) return undefined;
-  const { runId, key, framework, tar, spring, sequences, limits } = raw;
+  const { runId, key, framework, tar, spring, sequences, limits, ui } = raw;
   if (typeof runId !== 'string' || !RUN_ID.test(runId)) return undefined;
   if (typeof key !== 'string' || !KEY.test(key)) return undefined;
-  // Lambda batches are HTTP projects; frontend projects have their own runner (not on Lambda yet).
-  if (
-    !WEB_RUNNER_FRAMEWORKS.includes(framework as WebRunnerFramework) ||
-    BROWSER_FRAMEWORKS.includes(framework as WebRunnerFramework)
-  )
-    return undefined;
+  if (!WEB_RUNNER_FRAMEWORKS.includes(framework as WebRunnerFramework)) return undefined;
+  // Frontend projects come with UI scenarios (and no requests); HTTP projects without.
+  const frontend = BROWSER_FRAMEWORKS.includes(framework as WebRunnerFramework);
+  if (frontend ? !validUi(ui) : ui !== undefined) return undefined;
   if (typeof tar !== 'string' || tar.length > (WEB_BATCH_LIMITS.maxTarBytes * 4) / 3 + 4) {
     return undefined;
   }
@@ -175,6 +188,23 @@ export function parseWebBatchEvent(raw: unknown): WebBatchEvent | undefined {
   return raw as unknown as WebBatchEvent;
 }
 
+function validUi(ui: unknown): boolean {
+  if (!isRecord(ui) || !Array.isArray(ui['scenarios'])) return false;
+  const scenarios = ui['scenarios'] as unknown[];
+  if (scenarios.length > WEB_BATCH_LIMITS.maxSequences) return false;
+  return scenarios.every((s) => {
+    if (!isRecord(s) || typeof s['path'] !== 'string' || !s['path'].startsWith('/')) return false;
+    if (s['viewport'] !== 'desktop' && s['viewport'] !== 'mobile') return false;
+    if (!isRecord(s['api']) || !Array.isArray(s['steps'])) return false;
+    if (s['steps'].length > WEB_BATCH_LIMITS.maxStepsPerSequence) return false;
+    try {
+      return JSON.stringify(s).length <= WEB_BATCH_LIMITS.maxScenarioChars;
+    } catch {
+      return false;
+    }
+  });
+}
+
 function isProbeRequest(step: unknown): boolean {
   if (!isRecord(step)) return false;
   const { method, path, headers, body, capture } = step;
@@ -192,14 +222,31 @@ function isProbeRequest(step: unknown): boolean {
   return true;
 }
 
-/** A verified batch as the runner-neutral outcome (the same the Docker runner gives). */
-export function batchBodyToRun(framework: WebRunnerFramework, body: WebBatchBody): BatchRun {
+/**
+ * A verified batch as the runner-neutral outcome (the same the Docker runner
+ * gives). `scenarios`: a frontend batch's UI scenarios, to bound what the
+ * probe observed (it reflects the learner's page) before grading.
+ */
+export function batchBodyToRun(
+  framework: WebRunnerFramework,
+  body: WebBatchBody,
+  scenarios?: readonly UiScenario[],
+): BatchRun {
   const logs = body.logs;
   switch (body.kind) {
     case 'completed':
       return {
         kind: 'completed',
         responses: body.results ?? [],
+        ...(scenarios
+          ? {
+              ui: scenarios.map((s, i) => sanitizeUiResult(body.ui?.[i], s)),
+              console: (Array.isArray(body.console) ? body.console : [])
+                .filter((l): l is string => typeof l === 'string')
+                .slice(0, 200)
+                .map((l) => l.slice(0, 500)),
+            }
+          : {}),
         logs,
         durationMs: body.timings['total'] ?? 0,
       };

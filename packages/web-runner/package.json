@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./probe-lib": "./docker/probe/probe-lib.mjs"
+    "./probe-lib": "./docker/probe/probe-lib.mjs",
+    "./browser-probe-lib": "./docker/browser/browser-probe-lib.mjs"
   },
   "scripts": {
     "test": "vitest run",
