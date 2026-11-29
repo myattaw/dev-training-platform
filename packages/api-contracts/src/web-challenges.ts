@@ -105,7 +105,7 @@ export interface WebRunResult {
   readonly console?: readonly string[];
 }
 
-/** A built frontend application for the preview frame (see docs/frontend-preview.md). */
+/** A built frontend application for the preview frame (see docs/frontend-challenges.md). */
 export interface WebPreviewBundle {
   /** One ES module with the whole application. */
   readonly script: string;
@@ -208,6 +208,8 @@ export interface WebChallengeProgress {
 /** GET /api/web-challenges/progress */
 export interface WebProgressResponse {
   readonly challenges: readonly WebChallengeProgress[];
+  /** Frameworks this server can run (the catalog marks the others as browse-only here). */
+  readonly executionFrameworks?: readonly WebFramework[];
 }
 
 export interface WebSubmissionSummary {

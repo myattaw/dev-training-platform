@@ -84,6 +84,8 @@ export interface MockRequestRecord {
   readonly query: Readonly<Record<string, string>>;
   /** Parsed JSON body, or the raw text when it is not JSON. */
   readonly body?: unknown;
+  /** Request headers the application set (lower-case names; browser defaults left out). */
+  readonly headers?: Readonly<Record<string, string>>;
   /** The request was cancelled before its response (e.g. by `switchMap`). */
   readonly aborted?: boolean;
   /** Status sent, when the response was delivered. */
@@ -160,6 +162,8 @@ export interface UiMatcher {
     readonly query?: Readonly<Record<string, string>>;
     /** The JSON body includes these fields with these values. */
     readonly body?: Readonly<Record<string, unknown>>;
+    /** Headers with these exact values (lower-case names); `null`: the header is absent. */
+    readonly headers?: Readonly<Record<string, string | null>>;
     readonly aborted?: boolean;
   };
   /** `requests`: exactly this many matching requests. */
@@ -394,6 +398,10 @@ function requestMatches(r: MockRequestRecord, w: NonNullable<UiMatcher['where']>
     if ((r.query ?? {})[k] !== v) return false;
   }
   if (w.body && !includesFields(r.body, w.body)) return false;
+  for (const [name, value] of Object.entries(w.headers ?? {})) {
+    const actual = (r.headers ?? {})[name.toLowerCase()];
+    if (value === null ? actual !== undefined : actual !== value) return false;
+  }
   return true;
 }
 

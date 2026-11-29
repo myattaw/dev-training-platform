@@ -32,6 +32,8 @@ export class WebChallengesService {
 
   /** Per-challenge progress of the signed-in user (refreshed after submissions). */
   readonly progress = signal<ReadonlyMap<string, WebChallengeProgress>>(new Map());
+  /** Frameworks this server can run; undefined until known (signed out, or not loaded). */
+  readonly executionFrameworks = signal<readonly WebFramework[] | undefined>(undefined);
 
   async summaries(): Promise<readonly WebChallengeSummary[]> {
     return (await this.content.manifest()).webChallenges ?? [];
@@ -44,6 +46,7 @@ export class WebChallengesService {
   async loadProgress(): Promise<void> {
     const res = await this.api.get<WebProgressResponse>('/web-challenges/progress');
     this.progress.set(new Map(res.challenges.map((p) => [p.challengeId, p])));
+    if (res.executionFrameworks) this.executionFrameworks.set(res.executionFrameworks);
   }
 
   recordProgress(progress: WebChallengeProgress): void {

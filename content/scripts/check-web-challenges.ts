@@ -18,7 +18,11 @@ import { checkWebChallenge } from '../src/checks/web-references';
 import { WEB_CHALLENGES, type WebChallengeEntry } from '../src/web-challenges';
 
 const [challengeId, framework] = process.argv.slice(2);
-const runner = new DockerWebRunner({ maxConcurrent: 3, maxQueue: 1000 });
+// PRACSTACK_WEB_CONCURRENCY lowers parallel builds (e.g. 1 when several checks share a machine).
+const runner = new DockerWebRunner({
+  maxConcurrent: Number(process.env['PRACSTACK_WEB_CONCURRENCY'] ?? 3),
+  maxQueue: 1000,
+});
 const status = await runner.check();
 if (!status.ok) {
   console.error(status.message);

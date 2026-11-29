@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { SkillProgress } from '@pracstack/api-contracts';
 import { tierLabel } from '@pracstack/scoring';
@@ -58,7 +58,14 @@ export class TechnologyOverview {
     return map;
   });
 
-  protected readonly topics = computed(() => {
+  /** Find skills by name, description or topic (e.g. "forms", "RxJS", "testing"). */
+  protected readonly query = signal('');
+
+  protected onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  private readonly allTopics = computed(() => {
     const state = this.track.state();
     if (state.status !== 'ready' || !state.value) return [];
     const track = state.value;
@@ -79,6 +86,40 @@ export class TechnologyOverview {
         }),
     }));
   });
+
+  protected readonly topics = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (!q) return this.allTopics();
+    return this.allTopics()
+      .map((g) => ({
+        ...g,
+        skills: g.topic.name.toLowerCase().includes(q)
+          ? g.skills
+          : g.skills.filter(
+              (r) =>
+                r.skill.name.toLowerCase().includes(q) ||
+                r.skill.description.toLowerCase().includes(q),
+            ),
+      }))
+      .filter((g) => g.skills.length > 0);
+  });
+
+  /** A compact index of the topics (with mastered counts), for tracks with many topics. */
+  protected readonly topicIndex = computed(() =>
+    this.allTopics().map((g) => ({
+      id: g.topic.id,
+      name: g.topic.name,
+      total: g.skills.length,
+      mastered: g.skills.filter((r) => r.progress?.mastered).length,
+    })),
+  );
+
+  protected readonly questionTotal = computed(() =>
+    this.allTopics().reduce(
+      (n, g) => n + g.skills.reduce((m, r) => m + r.skill.questionCount, 0),
+      0,
+    ),
+  );
 
   /** What to practice next; only once progress has loaded, so it reflects the learner. */
   protected readonly recommendations = computed(() => {

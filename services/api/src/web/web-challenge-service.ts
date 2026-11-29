@@ -129,7 +129,10 @@ export class WebChallengeService {
 
   async progress(user: Caller): Promise<WebProgressResponse> {
     const records = await this.deps.store.listWebProgress(user.id);
-    return { challenges: records.map(publicProgress) };
+    return {
+      challenges: records.map(publicProgress),
+      executionFrameworks: [...this.executionFrameworks],
+    };
   }
 
   async history(user: Caller, challengeId: string): Promise<WebSubmissionsResponse> {

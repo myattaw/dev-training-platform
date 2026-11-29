@@ -231,6 +231,7 @@ async function runScenario(browser, scenario, ctxBase) {
       method: req.method(),
       url: url.pathname + url.search,
       body: req.postData(),
+      headers: req.headers(),
     });
     records.set(req, res.record);
     const delivery = (async () => {

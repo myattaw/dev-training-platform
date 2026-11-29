@@ -81,7 +81,7 @@ const api = createApi({
   // Without the web worker, web challenges are browse-only (docs/lambda-web-runner.md).
   webStore: new DynamoWebStore({ tableName }),
   ...(webDispatch ? { webDispatch } : {}),
-  // Frameworks with a deployed web runner function (Angular needs its own; see docs/frontend-preview.md).
+  // Frameworks with a deployed web runner function (Angular needs its own; see docs/frontend-challenges.md).
   webExecutionFrameworks: (
     process.env['WEB_EXECUTION_FRAMEWORKS'] ?? 'aspnetcore,spring-boot,django'
   )

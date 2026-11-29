@@ -174,7 +174,8 @@ function validateAssignment(
       continue;
     }
     regions.set(file, new Set(parsed.regions.map((r) => r.id)));
-    if (impl.guide && parsed.regions.length === 0) {
+    // Stylesheets may be editable as a whole: styling is the learner's, and never graded.
+    if (impl.guide && parsed.regions.length === 0 && !/\.(?:css|scss)$/.test(file)) {
       error(ipath, `${file}: a guided assignment's editable file needs editable regions`);
     }
     const reference = impl.reference[file];

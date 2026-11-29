@@ -7,8 +7,11 @@ import {
   WEB_CATEGORY_LABELS,
   WEB_FRAMEWORK_LABELS,
   WEB_FRAMEWORKS,
+  WEB_STACK_LABELS,
+  WEB_STACKS,
   type WebChallengeCategory,
   type WebFramework,
+  type WebStack,
 } from '@pracstack/content-model';
 import { asyncResource } from '../../../shared/async/async-state';
 import { Alert } from '../../../shared/ui/alert/alert';
@@ -49,8 +52,29 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
   template: `
     <app-page-header
       heading="Web Development Challenges"
-      description="Work in real application projects: several files, a framework, HTTP endpoints. Your project is built and run in a sandbox and graded with real HTTP requests."
+      description="Work in real application projects: APIs graded with real HTTP requests, and browser applications graded by a real browser. Your project is built and run in a sandbox."
     />
+
+    <nav class="stack-tabs" aria-label="Challenge type">
+      <button
+        type="button"
+        class="stack-tab"
+        [attr.aria-pressed]="stackFilter() === null"
+        (click)="setStack(null)"
+      >
+        All <span class="count">{{ stackCount(null) }}</span>
+      </button>
+      @for (st of stacks; track st) {
+        <button
+          type="button"
+          class="stack-tab"
+          [attr.aria-pressed]="stackFilter() === st"
+          (click)="setStack(st)"
+        >
+          {{ stackLabels[st] }} <span class="count">{{ stackCount(st) }}</span>
+        </button>
+      }
+    </nav>
 
     <app-panel
       heading="Challenges"
@@ -76,7 +100,7 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
             <option value="" [selected]="frameworkFilter() === null">Any framework</option>
             @for (f of frameworks; track f) {
               <option [value]="f" [selected]="frameworkFilter() === f">
-                {{ frameworkLabels[f] }}
+                {{ frameworkLabels[f] }}{{ frameworkCount(f) === 0 ? ' (none yet)' : '' }}
               </option>
             }
           </select>
@@ -158,9 +182,20 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
                   </td>
                   <td class="frameworks">
                     @for (f of row.c.frameworks; track f) {
-                      <app-badge [color]="row.solvedIn.includes(f) ? 'green' : 'grey'">{{
-                        frameworkLabels[f]
-                      }}</app-badge>
+                      @if (browseOnly(f)) {
+                        <app-badge
+                          class="soon"
+                          [attr.title]="
+                            frameworkLabels[f] +
+                            ': available, but running it is not enabled on this server yet (browse only)'
+                          "
+                          >{{ frameworkLabels[f] }} · browse only</app-badge
+                        >
+                      } @else {
+                        <app-badge [color]="row.solvedIn.includes(f) ? 'green' : 'grey'">{{
+                          frameworkLabels[f]
+                        }}</app-badge>
+                      }
                     }
                     @for (f of row.c.comingSoon; track f) {
                       <app-badge class="soon" [attr.title]="frameworkLabels[f] + ': coming soon'"
@@ -182,6 +217,15 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
             </tbody>
           </table>
         </div>
+      } @else if (stackFilter() === 'full-stack' && stackCount('full-stack') === 0) {
+        <app-empty-state
+          heading="Full-stack challenges are not available yet"
+          message="They will connect an Angular frontend to a Spring Boot, ASP.NET Core or Django REST API you build. Until then, practice each side: the frontend challenges use a mock API with the same contracts."
+        />
+      } @else if (frameworkFilter() && emptyReason(); as reason) {
+        <app-empty-state heading="No matching assignments" [message]="reason">
+          <button type="button" class="btn" (click)="clearFilters()">Clear filters</button>
+        </app-empty-state>
       } @else if (total() === 0) {
         <app-empty-state
           heading="No web challenges yet"
@@ -198,6 +242,30 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
     </app-panel>
   `,
   styles: `
+    .stack-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      margin: 0 0 var(--space-3);
+    }
+    .stack-tab {
+      padding: var(--space-1) var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm, 4px);
+      background: var(--color-surface, #fff);
+      font: inherit;
+      cursor: pointer;
+    }
+    .stack-tab[aria-pressed='true'] {
+      border-color: var(--color-primary, #1769aa);
+      background: var(--color-selected, #e6f0f9);
+      font-weight: var(--font-weight-bold);
+    }
+    .stack-tab .count {
+      color: var(--color-text-secondary);
+      font-weight: normal;
+      margin-left: 2px;
+    }
     .filters {
       display: flex;
       flex-wrap: wrap;
@@ -260,6 +328,7 @@ export class WebChallengeCatalog {
   readonly difficulty = input<string>();
   readonly category = input<string>();
   readonly status = input<string>();
+  readonly stack = input<string>();
 
   private readonly service = inject(WebChallengesService);
   private readonly router = inject(Router);
@@ -271,6 +340,8 @@ export class WebChallengeCatalog {
   );
   protected readonly frameworks = WEB_FRAMEWORKS;
   protected readonly frameworkLabels = WEB_FRAMEWORK_LABELS;
+  protected readonly stacks = WEB_STACKS;
+  protected readonly stackLabels = WEB_STACK_LABELS;
   protected readonly difficulties = DIFFICULTIES;
   protected readonly difficultyLabels = DIFFICULTY_LABELS;
   protected readonly categoryLabels = WEB_CATEGORY_LABELS;
@@ -305,11 +376,50 @@ export class WebChallengeCatalog {
     ),
   );
   protected readonly statusFilter = computed(() => option<Status>(this.status(), this.statuses));
+  protected readonly stackFilter = computed(() => option<WebStack>(this.stack(), WEB_STACKS));
+
+  private readonly all = computed(() => {
+    const s = this.catalog.state();
+    return s.status === 'ready' ? s.value : [];
+  });
+
+  /** Challenges of a stack (all with null). */
+  protected stackCount(stack: WebStack | null): number {
+    return this.all().filter((c) => stack === null || (c.stack ?? 'backend') === stack).length;
+  }
+
+  /** Challenges (of the selected stack) with this framework, available or coming soon. */
+  protected frameworkCount(f: WebFramework): number {
+    const st = this.stackFilter();
+    return this.all().filter(
+      (c) =>
+        (st === null || (c.stack ?? 'backend') === st) &&
+        (c.frameworks.includes(f) || c.comingSoon.includes(f)),
+    ).length;
+  }
+
+  /** Available here, but this server cannot run it (known only when signed in). */
+  protected browseOnly(f: WebFramework): boolean {
+    const runnable = this.service.executionFrameworks();
+    return runnable !== undefined && !runnable.includes(f);
+  }
+
+  /** Why a framework filter finds nothing, stated accurately. */
+  protected readonly emptyReason = computed(() => {
+    const f = this.frameworkFilter();
+    if (!f || this.rows().length > 0) return '';
+    const st = this.stackFilter();
+    const where = st ? `${WEB_STACK_LABELS[st].toLowerCase()} ` : '';
+    return this.frameworkCount(f) === 0
+      ? `There are no ${where}${WEB_FRAMEWORK_LABELS[f]} assignments yet.`
+      : `No ${where}${WEB_FRAMEWORK_LABELS[f]} assignments match the other filters.`;
+  });
   protected readonly hasFilters = computed(
     () =>
       this.query() !== '' ||
       this.frameworkFilter() !== null ||
       this.difficultyFilter() !== null ||
+      this.stackFilter() !== null ||
       this.categoryFilter() !== null ||
       this.statusFilter() !== null,
   );
@@ -331,6 +441,7 @@ export class WebChallengeCatalog {
       })
       .filter(
         ({ c, status }) =>
+          (this.stackFilter() === null || (c.stack ?? 'backend') === this.stackFilter()) &&
           (this.frameworkFilter() === null ||
             c.frameworks.includes(this.frameworkFilter() as WebFramework) ||
             c.comingSoon.includes(this.frameworkFilter() as WebFramework)) &&
@@ -349,6 +460,15 @@ export class WebChallengeCatalog {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { [key]: value === '' ? null : value },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected setStack(stack: WebStack | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { stack },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

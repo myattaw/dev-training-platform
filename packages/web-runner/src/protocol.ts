@@ -40,7 +40,7 @@ export const WEB_RUNNER_IMAGES: Readonly<Record<WebRunnerFramework | 'probe' | '
     django: 'pracstack-web-django:1',
     angular: 'pracstack-web-angular:1',
     probe: 'pracstack-web-probe:3',
-    browser: 'pracstack-web-browser:1',
+    browser: 'pracstack-web-browser:2',
   };
 
 /** The port every application listens on, on 127.0.0.1 inside its container. */

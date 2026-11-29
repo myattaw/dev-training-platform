@@ -26,6 +26,32 @@ export interface MockRequest {
   readonly url: string;
   /** Raw body text, if any. */
   readonly body?: string | null;
+  /** Request headers (any case); recorded without the browser's own defaults. */
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** Headers every browser request has (not set by application code): not recorded. */
+const BROWSER_HEADERS = new Set([
+  'accept',
+  'accept-encoding',
+  'accept-language',
+  'connection',
+  'content-length',
+  'cookie',
+  'host',
+  'origin',
+  'referer',
+  'user-agent',
+]);
+
+function appHeaders(headers: Readonly<Record<string, string>> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(headers ?? {}).slice(0, 50)) {
+    const n = name.toLowerCase();
+    if (BROWSER_HEADERS.has(n) || n.startsWith('sec-')) continue;
+    out[n.slice(0, 100)] = String(value).slice(0, 1000);
+  }
+  return out;
 }
 
 export interface MockResponse {
@@ -107,7 +133,14 @@ export class MockApi {
       }
     }
     if (this.log.length >= MOCK_LIMITS.maxRequestsLogged) this.log.shift();
-    this.log.push({ method, path, query, ...(bodyText !== '' ? { body } : {}) });
+    const headers = appHeaders(request.headers);
+    this.log.push({
+      method,
+      path,
+      query,
+      ...(bodyText !== '' ? { body } : {}),
+      ...(Object.keys(headers).length > 0 ? { headers } : {}),
+    });
     const record = this.log.length - 1;
 
     const behavior = this.behaviorFor(method, path, query);

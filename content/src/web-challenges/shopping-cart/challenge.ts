@@ -180,7 +180,7 @@ const guide: WebImplementationGuide = {
         'The provided declaration is already correct: the work is in the methods below.',
       ],
       references: ['ng-signal', 'ng-signal-update'],
-      verifiedBy: ['empty-cart', 'hidden:empty'],
+      verifiedBy: ['empty-cart', 'hidden:cart'],
     },
     {
       id: 'add-to-cart',
@@ -222,7 +222,6 @@ const guide: WebImplementationGuide = {
       ],
       references: ['ng-for', 'ng-event-binding', 'ng-attribute-binding'],
       verifiedBy: ['adds-to-cart'],
-      requires: ['add-to-cart'],
     },
     {
       id: 'change-quantities',
@@ -297,7 +296,7 @@ const guide: WebImplementationGuide = {
         '`} @empty { <li class="muted">Your cart is empty</li> }`.',
       ],
       references: ['ng-for'],
-      verifiedBy: ['empty-cart', 'hidden:empty'],
+      verifiedBy: ['empty-cart', 'hidden:remove'],
     },
   ],
   references: topics(
@@ -362,7 +361,7 @@ export const source: WebChallengeSource = {
       {
         kind: 'list',
         items: [
-          'List the products with an **Add** button each (accessible name “Add <name> to cart”).',
+          'List the products with an Add button each (accessible name “Add <name> to cart”).',
           'The cart shows one line per product: “<name> × <quantity>”, the line total, and buttons named “Increase <name>”, “Decrease <name>” and “Remove <name>”.',
           'Adding a product already in the cart adds one to its quantity. Decreasing a quantity of 1 removes the line.',
           'The totals under the cart (already in the template) show the number of items and the subtotal.',

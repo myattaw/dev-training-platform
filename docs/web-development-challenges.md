@@ -48,9 +48,15 @@ Saving or building never means solved: only an accepted submission does.
 | ASP.NET Core          | `pracstack-web-aspnetcore:1`  | .NET SDK 10.0.404                         | `dotnet build` (no NuGet)                                      | in-memory                   |
 | Spring Boot           | `pracstack-web-spring-boot:1` | Temurin 21, Spring Boot 4.1.3             | `javac` on a fixed class path (`core`, `jpa`, `security` sets) | in-memory or H2 (`jpa` set) |
 | Django REST Framework | `pracstack-web-django:1`      | Python 3.14.10, Django 5.2.19, DRF 3.16.1 | syntax check, `migrate`, fixtures                              | SQLite, fresh file per run  |
-| Angular               | —                             | —                                         | not available (no safe preview yet)                            | —                           |
+| Angular (frontend)    | `pracstack-web-angular:1`    | Node.js 22.23, Angular 22.3, TS 6.0.3     | Angular CLI production build (AOT, strict templates), no install | mock REST API (in the probe) |
 
 The database is always named plainly in the UI. SQLite and H2 are not PostgreSQL or SQL Server.
+
+Frontend challenges (`stack: 'frontend'`) are tested by a trusted browser (`pracstack-web-browser:2`) and
+shown in a sandboxed preview: see [frontend-challenges.md](frontend-challenges.md). The catalog has
+All / Frontend / Backend / Full-stack tabs; full-stack is designed but not runnable
+([full-stack-challenges.md](full-stack-challenges.md)). On AWS, Angular is browse-only until its runner
+is deployed, and the UI says so.
 
 ## Content model
 
@@ -141,7 +147,7 @@ Boot implementation of the web challenges.
 
 ## Not built yet
 
-Angular frontend challenges and previews, full-stack (frontend + backend) projects, database
+Running Angular challenges on AWS (local only for now), full-stack (frontend + backend) projects, database
 engines other than SQLite/H2 for web challenges, adding/renaming files in the workspace ("open
 project" mode), language servers (evaluated in [web-ide.md](web-ide.md); the editor help is static
 analysis in the browser), generated C# and Python catalogs, compiling on the server while typing.

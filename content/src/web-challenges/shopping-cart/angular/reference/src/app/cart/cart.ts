@@ -1,7 +1,9 @@
+// BEGIN EDITABLE: imports
 import { Component, computed, signal } from '@angular/core';
 import { formatPrice } from '../catalog/format-price';
 import type { CartLine, Product } from '../catalog/product';
 import { PRODUCTS } from '../catalog/products';
+// END EDITABLE: imports
 
 @Component({
   selector: 'app-cart',

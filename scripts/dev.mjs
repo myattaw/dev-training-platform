@@ -13,7 +13,8 @@ const processes = [
   const prefix = `\x1b[${color}m[${name}]\x1b[0m `;
   const forward = (stream, target) =>
     stream.on('data', (chunk) => {
-      for (const line of chunk.toString().split(/\r?\n/)) if (line) target.write(prefix + line + '\n');
+      for (const line of chunk.toString().split(/\r?\n/))
+        if (line) target.write(prefix + line + '\n');
     });
   forward(child.stdout, process.stdout);
   forward(child.stderr, process.stderr);

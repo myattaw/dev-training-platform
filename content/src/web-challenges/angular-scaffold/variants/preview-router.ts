@@ -33,7 +33,12 @@ import { Observable } from 'rxjs';
 
 interface PreviewApi {
   handles(url: string): boolean;
-  handle(request: { method: string; url: string; body?: string | null }): {
+  handle(request: {
+    method: string;
+    url: string;
+    body?: string | null;
+    headers?: Record<string, string>;
+  }): {
     status: number;
     body?: unknown;
     latencyMs: number;
@@ -91,6 +96,7 @@ class PreviewBackend implements HttpBackend {
         method: req.method,
         url,
         body: typeof body === 'string' ? body : null,
+        headers: Object.fromEntries(req.headers.keys().map((k) => [k, req.headers.get(k) ?? ''])),
       });
       observer.next({ type: HttpEventType.Sent });
       let done = false;

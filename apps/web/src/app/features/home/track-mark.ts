@@ -4,6 +4,8 @@ import { TECH_LOGOS } from './tech-logos';
 /** Short labels for known tracks; anything else uses its first two letters. */
 const MONOGRAMS: Readonly<Record<string, string>> = {
   typescript: 'TS',
+  html: 'HTML',
+  css: 'CSS',
   angular: 'NG',
   postgresql: 'PG',
   'oracle-sql': 'ORA',
