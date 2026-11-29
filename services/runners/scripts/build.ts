@@ -12,7 +12,7 @@
  * no secrets.
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
@@ -28,7 +28,22 @@ export const localImage = (name: RunnerName | WebRunnerName): string =>
   `pracstack-lambda-${name}:local`;
 /** Web-challenge runner functions (one per framework; see src/web-handler.ts). */
 export const WEB_RUNNERS = ['web-aspnetcore', 'web-spring-boot', 'web-django'] as const;
-export type WebRunnerName = (typeof WEB_RUNNERS)[number];
+/**
+ * Prepared web runners: their contexts are built, but the CDK creates their
+ * functions only when an operator enables them (web-angular: `-c angularGrading=true`).
+ */
+export const OPTIONAL_WEB_RUNNERS = ['web-angular'] as const;
+export type WebRunnerName = (typeof WEB_RUNNERS)[number] | (typeof OPTIONAL_WEB_RUNNERS)[number];
+
+/** The browser probe imports the mock API as the file its image build writes: bundle the package. */
+const mockApiFile = {
+  name: 'mock-api-file',
+  setup(b: { onResolve: (o: { filter: RegExp }, f: () => { path: string }) => void }) {
+    b.onResolve({ filter: /^\.\/mock-api\.mjs$/ }, () => ({
+      path: join(packages, 'mock-api', 'src', 'index.ts'),
+    }));
+  },
+};
 
 const bundle = (entry: string, outfile: string, external: string[] = []) =>
   build({
@@ -40,8 +55,10 @@ const bundle = (entry: string, outfile: string, external: string[] = []) =>
     format: 'esm',
     external,
     logLevel: 'warning',
+    plugins: [mockApiFile],
     banner: {
-      js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
+      // CommonJS dependencies (TypeScript in the Angular compile worker) use require and __filename.
+      js: "import { createRequire as __createRequire } from 'node:module'; import { fileURLToPath as __fileURLToPath } from 'node:url'; const require = __createRequire(import.meta.url); const __filename = __fileURLToPath(import.meta.url); const __dirname = __filename.replace(/[\\/][^\\/]*$/, '');",
     },
   });
 
@@ -127,8 +144,72 @@ async function buildWebContexts(): Promise<void> {
       cpSync(join(webDocker, framework, 'libs'), join(out, 'libs'), { recursive: true });
     if (framework === 'django')
       cpSync(join(webDocker, framework, 'requirements.txt'), join(out, 'requirements.txt'));
-    await bundle(join(root, 'src', 'web-handler.ts'), join(out, 'handler.mjs'));
+    // playwright-core is loaded only by the Angular runner (and installed only in its image).
+    await bundle(join(root, 'src', 'web-handler.ts'), join(out, 'handler.mjs'), [
+      'playwright-core',
+    ]);
   }
+  await buildAngularContext();
+}
+
+/**
+ * The Angular runner (prepared): the handler, the compile worker, and the
+ * browser runtime's pinned files (compiler environment, framework bundle),
+ * exactly those the web app serves at /runtime/ (built by
+ * packages/frontend-runtime/scripts/build.mjs).
+ */
+async function buildAngularContext(): Promise<void> {
+  const out = join(DIST, 'web-angular');
+  const runtime = resolve(root, '../../apps/web/public/runtime');
+  const manifestPath = join(runtime, 'manifest.json');
+  if (!existsSync(manifestPath)) {
+    throw new Error('No browser runtime: run "npm run browser-runtime:build" first.');
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+    angular: { version: string; environment: string; vendor: string };
+  };
+  const fromRuntime = (served: string) => join(runtime, served.replace(/^\/runtime\//, ''));
+  mkdirSync(join(out, 'angular'), { recursive: true });
+  cpSync(join(root, 'docker', 'web-angular.Dockerfile'), join(out, 'Dockerfile'));
+  cpSync(join(root, 'docker', 'web-entrypoint.sh'), join(out, 'web-entrypoint.sh'));
+  cpSync(fromRuntime(manifest.angular.environment), join(out, 'angular', 'environment.json'));
+  cpSync(fromRuntime(manifest.angular.vendor), join(out, 'angular', 'vendor.js'));
+  writeFileSync(join(out, 'angular', 'version.txt'), `${manifest.angular.version}\n`);
+  await build({
+    stdin: {
+      contents:
+        "import { installModuleRunner } from './src/preview/modules'; installModuleRunner((e) => console.error(e));",
+      resolveDir: join(packages, 'frontend-runtime'),
+      loader: 'ts',
+    },
+    outfile: join(out, 'angular', 'runner.js'),
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2022',
+    minify: true,
+    logLevel: 'warning',
+  });
+  await bundle(join(root, 'src', 'web-handler.ts'), join(out, 'handler.mjs'), ['playwright-core']);
+  await bundle(
+    join(root, 'src', 'angular-compile-worker.ts'),
+    join(out, 'angular-compile-worker.mjs'),
+  );
+  const probe = JSON.parse(
+    readFileSync(join(packages, 'web-runner', 'docker', 'browser', 'package.json'), 'utf8'),
+  ) as { dependencies: Record<string, string> };
+  writeFileSync(
+    join(out, 'package.json'),
+    JSON.stringify(
+      {
+        private: true,
+        type: 'module',
+        dependencies: { 'playwright-core': probe.dependencies['playwright-core'] },
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 export function buildLocalImages(names: readonly (RunnerName | WebRunnerName)[] = RUNNERS): void {

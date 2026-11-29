@@ -72,19 +72,40 @@
         <button type="button" class="btn btn--sm" (click)="askReset()" [disabled]="timedOver()">
           <app-icon name="reset" /> Reset
         </button>
-        <button
-          type="button"
-          class="btn btn--sm"
-          (click)="bottomTab.set('http')"
-          [attr.aria-pressed]="bottomTab() === 'http'"
-        >
-          <app-icon name="terminal" /> HTTP client
-        </button>
+        @if (l.frontend) {
+          <button
+            type="button"
+            class="btn btn--sm"
+            (click)="buildPreview()"
+            [disabled]="!execution()?.canBuild || running() || timedOver()"
+            [title]="
+              execution()?.inBrowser
+                ? 'Build your current code in your browser and show it in the preview'
+                : 'Build your current code and show it in the preview'
+            "
+          >
+            <app-icon name="play" /> Build preview
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn--sm"
+            (click)="bottomTab.set('http')"
+            [attr.aria-pressed]="bottomTab() === 'http'"
+          >
+            <app-icon name="terminal" /> HTTP client
+          </button>
+        }
         <button
           type="button"
           class="btn btn--sm"
           (click)="runTests('visible')"
-          [disabled]="!l.executionAvailable || running() || timedOver()"
+          [disabled]="!execution()?.canTest || running() || timedOver()"
+          [title]="
+            execution()?.inBrowser
+              ? 'Run the visible tests in your browser (Ctrl+Enter)'
+              : 'Run the visible tests (Ctrl+Enter)'
+          "
         >
           <app-icon name="play" /> Run tests
         </button>
@@ -92,18 +113,43 @@
           type="button"
           class="btn btn--sm btn--primary"
           (click)="runTests('submit')"
-          [disabled]="!l.executionAvailable || running() || timedOver()"
+          [disabled]="
+            running() || timedOver() || (!execution()?.canSubmit && !execution()?.inBrowser)
+          "
+          [title]="
+            execution()?.canSubmit
+              ? 'Grade your code on the server and record the result (Ctrl+Shift+Enter)'
+              : submitUnavailable()
+          "
         >
           Submit
         </button>
       </div>
     </header>
 
-    @if (!l.executionAvailable) {
-      <app-alert type="info" class="banner">
-        Running applications is not available on this server yet. You can read, edit and save your
-        project.
-      </app-alert>
+    @if (execution(); as x) {
+      @if (x.unsupported) {
+        <app-alert type="warning" class="banner" heading="This browser cannot build the preview">
+          {{ x.unsupported }} Use a current version of Chrome, Edge, Firefox or Safari to build and
+          test in your browser.
+        </app-alert>
+      } @else if (x.inBrowser) {
+        <app-alert type="info" class="banner">
+          Your application builds and runs in your browser: Build preview and Run tests use no
+          server time, as often as you like.
+          @if (x.canSubmit) {
+            Final submissions are verified on the server.
+          } @else {
+            Graded submissions are not available on this server yet, so results are practice
+            feedback and are not recorded.
+          }
+        </app-alert>
+      } @else if (!l.executionAvailable) {
+        <app-alert type="info" class="banner">
+          Running applications is not available on this server yet. You can read, edit and save your
+          project.
+        </app-alert>
+      }
     }
     @if (recovery(); as r) {
       <app-alert
@@ -197,7 +243,7 @@
                 [tasks]="g.tasks"
                 [views]="taskViews()"
                 [timed]="!!timedSession()"
-                [canRun]="l.executionAvailable && !timedOver()"
+                [canRun]="!!execution()?.canTest && !timedOver()"
                 [busy]="running()"
                 [referenceTitle]="referenceTitle()"
                 (openTask)="openTask($event)"
@@ -370,7 +416,10 @@
                     [api]="f.mockApi"
                     [path]="f.previewPath ?? '/'"
                     [status]="previewStatus()"
-                    [disabled]="running() || !l.executionAvailable || timedOver()"
+                    [stale]="previewStale()"
+                    [inBrowser]="!!execution()?.inBrowser"
+                    [progress]="browser.progress()"
+                    [disabled]="running() || !execution()?.canBuild || timedOver()"
                     (refresh)="buildPreview()"
                     (consoleLine)="addConsoleLine($event)"
                     (restarted)="previewConsole.set([])"
@@ -407,6 +456,8 @@
                   <app-run-results
                     [run]="runShown()"
                     [tests]="visibleTests()"
+                    [practice]="!!runShown()?.id?.startsWith('browser-')"
+                    [canSubmit]="!!execution()?.canSubmit"
                     (openDiagnostic)="openDiagnostic($event)"
                   />
                 </div>

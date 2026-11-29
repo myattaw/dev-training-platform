@@ -9,11 +9,12 @@ import {
 } from '../data-access/task-status';
 
 const STATE_LABELS: Readonly<Record<TaskState, string>> = {
+  'not-started': 'Not started',
   'not-tested': 'Not tested',
   failed: 'Failed',
   blocked: 'Cannot be verified yet',
-  passing: 'Visible tests passing',
-  verified: 'Verified',
+  passing: 'Visible tests passed',
+  verified: 'Verified on submission',
   stale: 'Needs retesting',
 };
 

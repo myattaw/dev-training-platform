@@ -9,9 +9,14 @@ import type { MonacoApi } from '../../../shared/editor/monaco-loader';
  * hover documentation and type errors for `.ts` files then come from the
  * TypeScript language service itself, across the project's files.
  *
+ * Every model of the project is synced to the worker eagerly (not only the
+ * files opened so far), so imports of files the learner has not opened
+ * resolve: without it the worker sees only the models it was asked about and
+ * reports "Cannot find module '../catalog/product'" (TS2307) for correct code.
+ *
  * What it does not do: check templates against components (that needs the
- * Angular compiler: the build reports template errors, with file and line).
- * Template help is separate (angular-templates.ts).
+ * Angular compiler: the in-browser build reports template errors, with file
+ * and line). Template help is separate (angular-templates.ts).
  *
  * The TypeScript settings are global to Monaco (one worker), and the coding
  * challenges use different ones (no DOM, CommonJS): enable returns a function
@@ -29,6 +34,7 @@ let saved:
   | {
       readonly options: Monaco.typescript.CompilerOptions;
       readonly libs: { content: string; filePath?: string }[];
+      readonly eager: boolean;
     }
   | undefined;
 
@@ -53,6 +59,7 @@ export async function enableAngularTypeScript(monaco: MonacoApi): Promise<() => 
     if (users === 0 && saved) {
       ts.typescriptDefaults.setCompilerOptions(saved.options);
       ts.typescriptDefaults.setExtraLibs(saved.libs);
+      ts.typescriptDefaults.setEagerModelSync(saved.eager);
       saved = undefined;
     }
   };
@@ -63,7 +70,10 @@ export async function enableAngularTypeScript(monaco: MonacoApi): Promise<() => 
       content: lib.content,
       filePath,
     })),
+    eager: ts.typescriptDefaults.getEagerModelSync(),
   };
+  // Every file of the project, opened or not, is part of the program.
+  ts.typescriptDefaults.setEagerModelSync(true);
   // As in the project's tsconfig.json (strict, decorators, ES2022 with the DOM).
   ts.typescriptDefaults.setCompilerOptions({
     target: ts.ScriptTarget.ESNext,

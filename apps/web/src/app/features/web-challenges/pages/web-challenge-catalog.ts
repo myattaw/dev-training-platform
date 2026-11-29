@@ -398,9 +398,10 @@ export class WebChallengeCatalog {
     ).length;
   }
 
-  /** Available here, but this server cannot run it (known only when signed in). */
+  /** Available here, but nothing can run it: not this server, not the browser (known only when signed in). */
   protected browseOnly(f: WebFramework): boolean {
     const runnable = this.service.executionFrameworks();
+    if (this.service.browserFrameworks().includes(f)) return false;
     return runnable !== undefined && !runnable.includes(f);
   }
 

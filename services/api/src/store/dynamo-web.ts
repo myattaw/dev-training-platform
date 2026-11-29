@@ -277,7 +277,7 @@ export class DynamoWebStore implements WebStore {
     );
   }
 
-  async consumeWebExecution(userId: string, day: string, limit: number) {
+  async consumeWebExecution(userId: string, day: string, limit: number, retainDays = 3) {
     try {
       const res = await this.db.send(
         new UpdateCommand({
@@ -289,7 +289,9 @@ export class DynamoWebStore implements WebStore {
           ExpressionAttributeValues: {
             ':one': 1,
             ':limit': limit,
-            ':ttl': Math.floor(Date.parse(`${day}T00:00:00Z`) / 1000) + 3 * DAY_S,
+            // Keys start with a UTC date (a day, or the first of a month).
+            ':ttl':
+              Math.floor(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) / 1000) + retainDays * DAY_S,
           },
           ReturnValues: 'UPDATED_NEW',
         }),

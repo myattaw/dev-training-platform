@@ -50,8 +50,10 @@ const CHECK_DELAY_MS = 400;
 
 /**
  * A Monaco editor over a whole project: one model per file, with a stable URI
- * (`file:///<namespace>/<path>`), its own undo history, and its own cursor and
- * scroll position (view state) when switching files.
+ * (`file:///projects/<challenge>/<framework>/<path>`), its own undo history,
+ * and its own cursor and scroll position (view state) when switching files.
+ * Every file has a model from the start, opened in a tab or not, so the
+ * language services see the whole project.
  *
  * Read-only and configuration files cannot be changed at all. In an editable
  * file with editable-region markers, only the regions can change: every edit
@@ -404,7 +406,7 @@ export class ProjectEditor {
   }
 
   private uri(ns: string, path: string): Monaco.Uri {
-    return (this.monaco as MonacoApi).Uri.parse(`file:///${encodeURIComponent(ns)}/${path}`);
+    return (this.monaco as MonacoApi).Uri.parse(projectUri(ns, path));
   }
 
   private syncModels(ns: string, files: readonly EditorFile[]): void {
@@ -607,4 +609,20 @@ export class ProjectEditor {
     this.models = new Map();
     this.viewStates = new Map();
   }
+}
+
+/**
+ * The model URI of a project file: `file:///projects/<namespace>/<path>`, the
+ * namespace (`<challenge>/<framework>`) and path reduced to safe characters.
+ * Stable across visits, and distinct per project, so models and symbols of
+ * two projects never mix.
+ */
+export function projectUri(namespace: string, path: string): string {
+  const safe = (p: string) =>
+    p
+      .split('/')
+      .filter((seg) => seg !== '' && seg !== '.' && seg !== '..')
+      .map((seg) => seg.replace(/[^A-Za-z0-9._-]/g, '-'))
+      .join('/');
+  return `file:///projects/${safe(namespace)}/${safe(path)}`;
 }

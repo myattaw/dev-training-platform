@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { WEB_TIMED_DURATIONS, type WebTimedDuration } from '@pracstack/api-contracts';
+import {
+  WEB_TIMED_DURATIONS,
+  type WebChallengeResponse,
+  type WebExecutionCapabilities,
+  type WebTimedDuration,
+} from '@pracstack/api-contracts';
 import {
   WEB_CATEGORY_LABELS,
   WEB_DATABASE_LABELS,
@@ -108,7 +113,19 @@ import { VERDICT_LABELS } from '../ui/labels';
         <div class="aside">
           <app-panel heading="Start">
             @let runnable = state.value.detail.executionFrameworks;
-            @if (!state.value.detail.executionAvailable) {
+            @let caps = capabilitiesOf(state.value.detail, selected());
+            @if (caps?.browserBuild) {
+              <app-alert type="info">
+                {{ labels[selected()] }} projects build, preview and run their visible tests in your
+                browser.
+                @if (caps.submissions) {
+                  Final submissions are verified on the server.
+                } @else {
+                  Graded submissions are not available on this server yet, so results are practice
+                  feedback and are not recorded.
+                }
+              </app-alert>
+            } @else if (!state.value.detail.executionAvailable) {
               <app-alert type="info">
                 Running applications is not available on this server yet. You can open the project,
                 edit it and keep drafts.
@@ -361,6 +378,14 @@ export class WebChallengeDetail {
   protected readonly starting = signal(false);
   protected readonly timedError = signal<string | null>(null);
   protected readonly selectedFramework = signal<WebFramework | null>(null);
+
+  /** What can run where for a framework (server-decided). */
+  protected capabilitiesOf(
+    detail: WebChallengeResponse,
+    framework: WebFramework,
+  ): WebExecutionCapabilities | undefined {
+    return detail.execution?.find((c) => c.framework === framework);
+  }
 
   protected readonly loaded = asyncResource(
     () => this.id(),

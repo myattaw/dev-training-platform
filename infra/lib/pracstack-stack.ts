@@ -39,6 +39,8 @@ import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import type { Construct } from 'constructs';
 import {
   appContentSecurityPolicy,
+  PREVIEW_PATH_PATTERN,
+  previewContentSecurityPolicy,
   WORKER_PATH_PATTERN,
   workerContentSecurityPolicy,
 } from '@pracstack/web-security';
@@ -55,18 +57,32 @@ export interface PracStackAssets {
   readonly githubOidc?: string;
   /** Docker build contexts of the runner functions (services/runners/dist/*). */
   readonly runners: Readonly<Record<RunnerName, string>>;
-  /** Docker build contexts of the web runner functions (services/runners/dist/web-*). */
-  readonly webRunners?: Readonly<Record<WebRunnerFramework, string>>;
+  /**
+   * Docker build contexts of the web runner functions (services/runners/dist/web-*).
+   * `angular` is used only with `angularGrading`.
+   */
+  readonly webRunners?: Readonly<Record<HttpWebRunnerFramework, string>> & {
+    readonly angular?: string;
+  };
 }
 
 /** Web-challenge frameworks with a runner function (see services/runners/src/web-handler.ts). */
 export const WEB_RUNNER_FRAMEWORKS = ['aspnetcore', 'spring-boot', 'django'] as const;
-export type WebRunnerFramework = (typeof WEB_RUNNER_FRAMEWORKS)[number];
+type HttpWebRunnerFramework = (typeof WEB_RUNNER_FRAMEWORKS)[number];
+/**
+ * Prepared runner functions, created only when an operator enables them:
+ * Angular (graded submissions of frontend challenges; `angularGrading`).
+ * Learners build and test Angular projects in their browsers without it.
+ */
+export const OPTIONAL_WEB_RUNNER_FRAMEWORKS = ['angular'] as const;
+export type WebRunnerFramework =
+  HttpWebRunnerFramework | (typeof OPTIONAL_WEB_RUNNER_FRAMEWORKS)[number];
 
 const WEB_RUNNER_IDS: Readonly<Record<WebRunnerFramework, string>> = {
   aspnetcore: 'WebAspnetcore',
   'spring-boot': 'WebSpringBoot',
   django: 'WebDjango',
+  angular: 'WebAngular',
 };
 
 /** The worker's environment variable naming each framework's runner (services/api/src/lambda/web-worker.ts). */
@@ -74,6 +90,7 @@ const WEB_RUNNER_ENV: Readonly<Record<WebRunnerFramework, string>> = {
   aspnetcore: 'WEB_RUNNER_ASPNETCORE_FUNCTION',
   'spring-boot': 'WEB_RUNNER_SPRING_BOOT_FUNCTION',
   django: 'WEB_RUNNER_DJANGO_FUNCTION',
+  angular: 'WEB_RUNNER_ANGULAR_FUNCTION',
 };
 
 /**
@@ -93,6 +110,9 @@ export const WEB_RUNNER_SIZES: Readonly<
   aspnetcore: { memoryMb: 3008, timeoutS: 300, tmpMb: 1024 },
   'spring-boot': { memoryMb: 3008, timeoutS: 300, tmpMb: 1024 },
   django: { memoryMb: 2048, timeoutS: 300, tmpMb: 1024 },
+  // In-process compile (worker thread) and Chromium: measured locally at ~4 s compile
+  // + ~10 s for a challenge's tests; memory buys CPU for the compiler.
+  angular: { memoryMb: 3008, timeoutS: 300, tmpMb: 1024 },
 };
 
 /**
@@ -168,6 +188,13 @@ export interface PracStackProps extends StackProps {
    * challenges are browse-only. Needs `assets.webRunners`.
    */
   readonly webExecution?: boolean;
+  /**
+   * Graded server submissions of Angular projects: one more web runner function
+   * (pay per use; see docs/browser-execution.md). Default off: learners still
+   * build, preview and run the visible tests in their browsers. Needs
+   * `webExecution` and `assets.webRunners.angular`.
+   */
+  readonly angularGrading?: boolean;
   /**
    * "Continue with Google". The client ID is public; the client secret is read at
    * deploy time from AWS Secrets Manager (plain-text secret named `clientSecretName`)
@@ -340,6 +367,13 @@ export class PracStackStack extends Stack {
       }),
     );
     const workerHeaders = this.securityHeaders('WorkerHeaders', workerContentSecurityPolicy());
+    // The workspace preview frame (frontend challenges): a sandboxed document with no
+    // network access, framed by PracStack's own pages only (never DENY, or no preview).
+    const previewHeaders = this.securityHeaders(
+      'PreviewHeaders',
+      previewContentSecurityPolicy(),
+      cloudfront.HeadersFrameOption.SAMEORIGIN,
+    );
 
     const s3Origin = origins.S3BucketOrigin.withOriginAccessControl(webBucket);
     const apiOrigin = new origins.HttpOrigin(
@@ -402,6 +436,12 @@ export class PracStackStack extends Stack {
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
           responseHeadersPolicy: workerHeaders,
+        },
+        [PREVIEW_PATH_PATTERN]: {
+          origin: s3Origin,
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+          responseHeadersPolicy: previewHeaders,
         },
         '/api/*': {
           origin: apiOrigin,
@@ -579,6 +619,10 @@ export class PracStackStack extends Stack {
         RUNNER_SQL_FUNCTION: runners.sql.functionName,
         // Set only with web execution; unset, web challenges are browse-only.
         ...(web ? { WEB_WORKER_FUNCTION: web.worker.functionName } : {}),
+        // The frameworks with a runner function here (Angular only with angularGrading).
+        ...(web && props.angularGrading
+          ? { WEB_EXECUTION_FRAMEWORKS: Object.keys(web.runners).join(',') }
+          : {}),
       },
     });
     // The API may invoke the code runners and start the web worker, and nothing else.
@@ -884,13 +928,20 @@ export class PracStackStack extends Stack {
   ): {
     worker: lambda.Function;
     workerRole: iam.Role;
-    runners: Record<WebRunnerFramework, lambda.DockerImageFunction>;
+    runners: Partial<Record<WebRunnerFramework, lambda.DockerImageFunction>>;
     alarmLines: cloudwatch.IMetric;
   } {
     const contexts = props.assets.webRunners;
     if (!contexts) throw new Error('webExecution needs assets.webRunners (the web runner images).');
-    const runners = {} as Record<WebRunnerFramework, lambda.DockerImageFunction>;
-    for (const framework of WEB_RUNNER_FRAMEWORKS) {
+    if (props.angularGrading && !contexts.angular) {
+      throw new Error('angularGrading needs assets.webRunners.angular (the Angular runner image).');
+    }
+    const frameworks: readonly WebRunnerFramework[] = [
+      ...WEB_RUNNER_FRAMEWORKS,
+      ...(props.angularGrading ? OPTIONAL_WEB_RUNNER_FRAMEWORKS : []),
+    ];
+    const runners = {} as Partial<Record<WebRunnerFramework, lambda.DockerImageFunction>>;
+    for (const framework of frameworks) {
       const id = `${WEB_RUNNER_IDS[framework]}Runner`;
       const size = WEB_RUNNER_SIZES[framework];
       const runnerLogs = new logs.LogGroup(this, `${id}Logs`, {
@@ -909,7 +960,7 @@ export class PracStackStack extends Stack {
       runnerLogs.grantWrite(role);
       runners[framework] = new lambda.DockerImageFunction(this, id, {
         description: `PracStack ${framework} web runner: builds and runs a learner's web application for one batch of requests. No network, no permissions.`,
-        code: lambda.DockerImageCode.fromImageAsset(contexts[framework], {
+        code: lambda.DockerImageCode.fromImageAsset(contexts[framework] ?? '', {
           platform: Platform.LINUX_AMD64,
         }),
         architecture: lambda.Architecture.X86_64,
@@ -944,6 +995,9 @@ export class PracStackStack extends Stack {
         resources: Object.values(runners).map((runner) => runner.functionArn),
       }),
     );
+    const runnerEnv = Object.fromEntries(
+      frameworks.map((f) => [WEB_RUNNER_ENV[f], runners[f]?.functionName ?? '']),
+    );
     const worker = new lambda.Function(this, 'WebWorkerFunction', {
       description:
         'PracStack web worker: runs stored web-challenge runs through the web runners and grades them. Never runs learner code.',
@@ -964,9 +1018,7 @@ export class PracStackStack extends Stack {
         NODE_OPTIONS: '--enable-source-maps',
         WEB_CONCURRENT_GLOBAL: String(WEB_WORKER.concurrentGlobal),
         WEB_QUEUE_WAIT_MS: String(WEB_WORKER.queueWaitS * 1000),
-        ...Object.fromEntries(
-          WEB_RUNNER_FRAMEWORKS.map((f) => [WEB_RUNNER_ENV[f], runners[f].functionName]),
-        ),
+        ...runnerEnv,
       },
     });
 
@@ -1121,13 +1173,17 @@ export class PracStackStack extends Stack {
     });
   }
 
-  private securityHeaders(id: string, csp: string): cloudfront.ResponseHeadersPolicy {
+  private securityHeaders(
+    id: string,
+    csp: string,
+    frameOption = cloudfront.HeadersFrameOption.DENY,
+  ): cloudfront.ResponseHeadersPolicy {
     return new cloudfront.ResponseHeadersPolicy(this, id, {
       comment: `PracStack ${id} (see packages/web-security)`,
       securityHeadersBehavior: {
         contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
         contentTypeOptions: { override: true },
-        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        frameOptions: { frameOption, override: true },
         referrerPolicy: {
           referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
           override: true,

@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { App, Validations } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { AwsSolutionsChecks } from 'cdk-nag';
-import { appContentSecurityPolicy, workerContentSecurityPolicy } from '@pracstack/web-security';
+import {
+  appContentSecurityPolicy,
+  previewContentSecurityPolicy,
+  workerContentSecurityPolicy,
+} from '@pracstack/web-security';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   API_THROTTLE,
@@ -14,6 +18,7 @@ import {
   SIGN_UP_GATE_SOURCE,
   SPA_REWRITE_SOURCE,
   spaRewriteSource,
+  WEB_RUNNER_FRAMEWORKS,
   WEB_RUNNER_SIZES,
   WEB_WORKER,
   webConfig,
@@ -337,6 +342,30 @@ describe('security', () => {
     )?.[0];
     expect(app).toBe(appContentSecurityPolicy({ connectOrigins: [origin ?? ''], https: true }));
     expect(policies).toContain(workerContentSecurityPolicy());
+    expect(policies).toContain(previewContentSecurityPolicy());
+  });
+
+  it('serves the preview frame with its own headers: sandboxed, no network, framed by PracStack only', () => {
+    const dist = resourcesOf('AWS::CloudFront::Distribution')[0]?.Properties.DistributionConfig as {
+      CacheBehaviors: { PathPattern: string; ResponseHeadersPolicyId: { Ref: string } }[];
+    };
+    const preview = dist.CacheBehaviors.find((b) => b.PathPattern === '/preview/*');
+    expect(preview).toBeDefined();
+    const policy = resources()[preview?.ResponseHeadersPolicyId.Ref ?? ''] as {
+      Properties: {
+        ResponseHeadersPolicyConfig: {
+          SecurityHeadersConfig: Record<
+            string,
+            { ContentSecurityPolicy?: string; FrameOption?: string }
+          >;
+        };
+      };
+    };
+    const headers = policy.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig;
+    expect(headers['ContentSecurityPolicy']?.ContentSecurityPolicy).toBe(
+      previewContentSecurityPolicy(),
+    );
+    expect(headers['FrameOptions']?.FrameOption).toBe('SAMEORIGIN');
   });
 
   it('routes /api/* to the API uncached, forwarding Authorization', () => {
@@ -558,6 +587,48 @@ describe('web execution (web challenges on Lambda)', () => {
     expect(api?.Properties.Environment.Variables.WEB_WORKER_FUNCTION).toBeUndefined();
   });
 
+  it('prepares Angular grading behind angularGrading (default off)', () => {
+    const angular = (t: Template) =>
+      of(t, 'AWS::Lambda::Function').filter((f) =>
+        String(f.Properties.Description ?? '').startsWith('PracStack angular web runner'),
+      );
+    const api = (t: Template) =>
+      of(t, 'AWS::Lambda::Function').find(
+        (f) => f.Properties.Handler === 'index.handler' && f.Properties.Timeout === 29,
+      );
+    // Off: three web runners, and the API keeps its default framework list.
+    expect(angular(web)).toEqual([]);
+    expect(webRunners(web)).toHaveLength(3);
+    expect(api(web)?.Properties.Environment.Variables.WEB_EXECUTION_FRAMEWORKS).toBeUndefined();
+    // On: one more runner (no permissions beyond its logs and the VPC), invoked only by the worker.
+    const assets = fakeAssets();
+    mkdirSync(join(assets.webRunners.django, '..', 'runner-web-angular'), { recursive: true });
+    writeFileSync(join(assets.webRunners.django, '..', 'runner-web-angular', 'Dockerfile'), 'x');
+    const on = synth(false, {
+      webExecution: true,
+      angularGrading: true,
+      assets: {
+        ...assets,
+        webRunners: {
+          ...assets.webRunners,
+          angular: join(assets.webRunners.django, '..', 'runner-web-angular'),
+        },
+      },
+    }).template;
+    expect(angular(on)).toHaveLength(1);
+    expect(angular(on)[0]?.Properties.MemorySize).toBe(3008);
+    expect(api(on)?.Properties.Environment.Variables.WEB_EXECUTION_FRAMEWORKS).toBe(
+      'aspnetcore,spring-boot,django,angular',
+    );
+    const onWorker = of(on, 'AWS::Lambda::Function').find(
+      (f) => f.Properties.Handler === 'web-worker.handler',
+    );
+    expect(Object.keys(onWorker?.Properties.Environment.Variables ?? {})).toContain(
+      'WEB_RUNNER_ANGULAR_FUNCTION',
+    );
+    expect(() => synth(false, { webExecution: true, angularGrading: true })).toThrow(/angular/);
+  });
+
   it('refuses to build without the web runner images', () => {
     const assets = { ...fakeAssets(), webRunners: undefined };
     expect(() => synth(false, { webExecution: true, assets })).toThrow(/webRunners/);
@@ -590,7 +661,8 @@ describe('web execution (web challenges on Lambda)', () => {
       expect(fn.Properties.EphemeralStorage).toEqual({ Size: 1024 });
     }
     expect(fns.map((f) => [f.Properties.MemorySize, f.Properties.Timeout]).sort()).toEqual(
-      Object.values(WEB_RUNNER_SIZES)
+      // The three HTTP runners (Angular's is created only with angularGrading).
+      WEB_RUNNER_FRAMEWORKS.map((f) => WEB_RUNNER_SIZES[f])
         .map((s) => [s.memoryMb, s.timeoutS])
         .sort(),
     );
@@ -753,6 +825,10 @@ describe('web hosting', () => {
       'chunk--3IhnF3m.js',
       'chunk-5r1-tvj6.js',
       'worker-B0vU_33C.js',
+      // The browser runtime for frontend challenges (packages/frontend-runtime)
+      'runtime/angular-22.3.0/compiler-ha17RIbl.js',
+      'runtime/angular-22.3.0/environment-7O36Pff_.json',
+      'runtime/angular-22.3.0/vendor-aehh_Rc0.js',
     ])
       expect(isImmutableAsset(f), f).toBe(true);
     for (const f of [
@@ -761,6 +837,8 @@ describe('web hosting', () => {
       'monaco.css',
       'favicon.ico',
       'content/manifest.json',
+      'runtime/manifest.json',
+      'preview/frame.js',
     ])
       expect(isImmutableAsset(f), f).toBe(false);
   });

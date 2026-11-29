@@ -1,6 +1,7 @@
 import type { WebTest } from '@pracstack/content-model';
 import { describe, expect, it } from 'vitest';
 import {
+  batchBodyToRun,
   batchToTestRun,
   newBatchKey,
   parseWebBatchEvent,
@@ -73,7 +74,9 @@ describe('parseWebBatchEvent', () => {
     ['no key', { key: undefined }],
     ['short key', { key: 'abc' }],
     ['bad run id', { runId: '../x' }],
-    ['unknown framework', { framework: 'angular' }],
+    ['unknown framework', { framework: 'svelte' }],
+    ['a frontend project without UI scenarios', { framework: 'angular' }],
+    ['UI scenarios for an HTTP project', { ui: { scenarios: [] } }],
     ['bad method', { sequences: [[{ method: 'TRACE', path: '/' }]] }],
     ['header not a string', { sequences: [[{ method: 'GET', path: '/', headers: { a: 1 } }]] }],
     ['bad spring class', { spring: { mainClass: 'a b', librarySet: 'core' } }],
@@ -82,6 +85,75 @@ describe('parseWebBatchEvent', () => {
     ['too many sequences', { sequences: Array.from({ length: 101 }, () => []) }],
   ])('rejects %s', (_name, change) => {
     expect(parseWebBatchEvent({ ...valid, ...change })).toBeUndefined();
+  });
+});
+
+describe('frontend batches (UI scenarios)', () => {
+  const scenario = {
+    path: '/',
+    viewport: 'desktop' as const,
+    api: { basePath: '/api', collections: [] },
+    steps: [{ observe: [{ text: { testId: 'total' } }] }],
+  };
+  const event = {
+    runId: 'abc-123',
+    key: 'a'.repeat(64),
+    framework: 'angular',
+    tar: 'AAAA',
+    sequences: [[]],
+    ui: { scenarios: [scenario] },
+  };
+
+  it('accepts an Angular batch with scenarios (actions and observations only)', () => {
+    expect(parseWebBatchEvent(event)).toEqual(event);
+  });
+
+  it.each([
+    ['a scenario without a path', { ui: { scenarios: [{ ...scenario, path: 'x' }] } }],
+    ['an unknown viewport', { ui: { scenarios: [{ ...scenario, viewport: 'tv' }] } }],
+    [
+      'too many steps',
+      {
+        ui: {
+          scenarios: [{ ...scenario, steps: Array.from({ length: 31 }, () => ({ observe: [] })) }],
+        },
+      },
+    ],
+    [
+      'an oversized scenario',
+      {
+        ui: {
+          scenarios: [
+            {
+              ...scenario,
+              api: {
+                basePath: '/api',
+                collections: [{ name: 'x', items: [{ v: 'x'.repeat(120_000) }] }],
+              },
+            },
+          ],
+        },
+      },
+    ],
+  ])('rejects %s', (_name, change) => {
+    expect(parseWebBatchEvent({ ...event, ...change })).toBeUndefined();
+  });
+
+  it('bounds what the probe observed before grading (it reflects the learner page)', () => {
+    const run = batchBodyToRun(
+      'angular',
+      body({
+        results: [],
+        ui: [{ observations: [['$9.00', 'extra'], ['ignored']], pageErrors: ['e'.repeat(900), 7] }],
+        // Untrusted: whatever the runner sent.
+        console: ['line', 3] as unknown as string[],
+      }),
+      [scenario],
+    );
+    expect(run.kind).toBe('completed');
+    if (run.kind !== 'completed') return;
+    expect(run.ui).toEqual([{ observations: [['$9.00']], pageErrors: ['e'.repeat(500)] }]);
+    expect(run.console).toEqual(['line']);
   });
 });
 

@@ -1,8 +1,10 @@
 # Frontend Web Development Challenges (Angular)
 
-Status (2026-11-28): **implemented and verified locally** (Docker). **Not deployed**: on AWS,
-Angular challenges are browse-only until an Angular runner is deployed (see "Production"). Nothing
-here created AWS resources.
+Status (2026-11-29): learners **build, preview and run the visible tests in their browsers**
+(the real Angular compiler in a Web Worker; see [browser-execution.md](browser-execution.md)), on
+every server, with no server compute. Graded submissions run on the server: locally on the Docker
+runner described here, on AWS on the prepared Angular runner function (deployed only with
+`-c angularGrading=true`). Nothing here created AWS resources.
 
 ## What a learner gets
 
@@ -34,19 +36,19 @@ browser ──files──▶ API (validates, rebuilds the project from the trust
                     API grades the observations (expected values never leave the API)
 ```
 
-| Piece                                         | Where                                                                  |
-| --------------------------------------------- | ---------------------------------------------------------------------- |
-| UI tests: actions, observations, grading      | `packages/content-model/src/web-ui.ts`                                 |
-| Deterministic mock REST API                   | `packages/mock-api/src/index.ts`                                       |
-| Angular runner image (build + static server)  | `packages/web-runner/docker/angular/` (pinned workspace and lockfile)  |
-| Browser probe image (Playwright core)         | `packages/web-runner/docker/browser/`                                  |
-| Runner integration (`sendUi`, batches)        | `packages/web-runner/src/docker-web-runner.ts`, `run-tests.ts`         |
-| Build error parsing (esbuild format)          | `packages/web-runner/src/diagnostics.ts`                               |
-| API: preview mode, per-framework availability | `services/api/src/web/*`                                               |
-| Preview frame (sandboxed page + script)       | `apps/web/public/preview/frame.html`, `apps/web/src/preview-frame/`    |
-| Preview panel                                 | `apps/web/src/app/features/web-challenges/ui/app-preview.ts`           |
-| Editor intelligence                           | `apps/web/src/app/features/web-challenges/editor/angular-*.ts`         |
-| Starter scaffold and preview support file     | `content/src/web-challenges/angular-scaffold/`, `angular.ts`, `ui.ts`  |
+| Piece                                         | Where                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| UI tests: actions, observations, grading      | `packages/content-model/src/web-ui.ts`                                |
+| Deterministic mock REST API                   | `packages/mock-api/src/index.ts`                                      |
+| Angular runner image (build + static server)  | `packages/web-runner/docker/angular/` (pinned workspace and lockfile) |
+| Browser probe image (Playwright core)         | `packages/web-runner/docker/browser/`                                 |
+| Runner integration (`sendUi`, batches)        | `packages/web-runner/src/docker-web-runner.ts`, `run-tests.ts`        |
+| Build error parsing (esbuild format)          | `packages/web-runner/src/diagnostics.ts`                              |
+| API: preview mode, per-framework availability | `services/api/src/web/*`                                              |
+| Preview frame (sandboxed page + script)       | `apps/web/public/preview/frame.html`, `apps/web/src/preview-frame/`   |
+| Preview panel                                 | `apps/web/src/app/features/web-challenges/ui/app-preview.ts`          |
+| Editor intelligence                           | `apps/web/src/app/features/web-challenges/editor/angular-*.ts`        |
+| Starter scaffold and preview support file     | `content/src/web-challenges/angular-scaffold/`, `angular.ts`, `ui.ts` |
 
 Why this design (alternatives evaluated):
 
@@ -109,9 +111,12 @@ GET/POST/PUT/PATCH/DELETE; 400 with `errors`, 404, 409. Tests can replace collec
 behaviors (errors, slow responses for stale-request tests). A fresh instance per test and per
 preview load; no external URLs are ever reachable.
 
-## Production (prepared, not deployed)
+## Production
 
-What is needed, none of it created:
+> Superseded on 2026-11-29 by [browser-execution.md](browser-execution.md): the preview and the
+> visible tests run in the browser; the Angular runner below was built as a Lambda function that
+> compiles with the browser compiler (not `ng build`, ~18 s per submission), behind
+> `-c angularGrading=true`. The original plan, for reference:
 
 1. An Angular runner on Lambda: a container image with Node 22.23, the pinned Angular workspace
    and the Chromium headless shell, running build, static server and the browser probe in one

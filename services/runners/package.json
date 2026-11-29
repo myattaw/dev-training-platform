@@ -12,7 +12,8 @@
     "@pracstack/challenge-runtime": "*",
     "@pracstack/code-runner": "*",
     "@pracstack/sql-engine": "*",
-    "@pracstack/web-runner": "*"
+    "@pracstack/web-runner": "*",
+    "@pracstack/frontend-runtime": "*"
   },
   "devDependencies": {
     "@pracstack/content": "*",

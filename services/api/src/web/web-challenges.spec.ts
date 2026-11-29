@@ -18,6 +18,7 @@ import { WEB_CHALLENGES } from '@pracstack/content/web-challenges';
 import { describe, expect, it } from 'vitest';
 import { createContentSource, type WebChallengeWithGrading } from '../content/content-source';
 import { testApi, type TestApi } from '../testing/fixtures';
+import { DEFAULT_WEB_POLICY } from './web-challenge-service';
 import { parseCreateWebRun, parseWebHttpRequest } from './web-validation';
 
 /*
@@ -142,7 +143,7 @@ describe('web challenges API (no execution)', () => {
     const refused = await run('shopping-cart', 'angular', 'visible');
     expect(refused.status).toBe(503);
     expect(JSON.stringify(refused.body)).toMatch(
-      /Angular projects is not available on this server/,
+      /Graded submissions of Angular projects are not available on this server yet. You can build the preview and run the visible tests in your browser/,
     );
     // Preview runs are for frontend projects; the HTTP client is for backends.
     expect((await run('employee-rest-api', 'django', 'preview')).status).toBe(400);
@@ -167,6 +168,123 @@ describe('web challenges API (no execution)', () => {
         })
       ).status,
     ).toBe(200);
+  });
+
+  it('reports execution capabilities per framework, decided by the server', async () => {
+    interface Caps {
+      execution?: { framework: string; [k: string]: unknown }[];
+    }
+    // Production today: backend runners deployed, Angular built and tested in the browser.
+    const prod = testApi({
+      content,
+      webDispatch: () => Promise.resolve(),
+      webExecutionFrameworks: ['aspnetcore', 'spring-boot', 'django'],
+    });
+    const angular = body<Caps>(await prod.call('GET', '/api/web-challenges/shopping-cart'));
+    expect(angular.execution).toEqual([
+      {
+        framework: 'angular',
+        browserBuild: true,
+        browserTests: true,
+        serverRuns: false,
+        submissions: false,
+        httpClient: false,
+        serverUnavailableReason: 'not-deployed',
+      },
+    ]);
+    const backend = body<Caps>(await prod.call('GET', '/api/web-challenges/employee-rest-api'));
+    expect(backend.execution?.find((c) => c.framework === 'django')).toEqual({
+      framework: 'django',
+      browserBuild: false,
+      browserTests: false,
+      serverRuns: true,
+      submissions: true,
+      httpClient: true,
+    });
+    // No runner at all: browser practice still works; nothing runs on the server.
+    const none = body<Caps>(await api().call('GET', '/api/web-challenges/shopping-cart'));
+    expect(none.execution?.[0]).toMatchObject({ browserBuild: true, submissions: false });
+    // The operator switch turns browser execution off.
+    const off = testApi({ content, webBrowserFrameworks: [] });
+    const offCaps = body<Caps>(await off.call('GET', '/api/web-challenges/shopping-cart'));
+    expect(offCaps.execution?.[0]).toMatchObject({ browserBuild: false, browserTests: false });
+  });
+
+  it('can make server execution of a framework a premium capability (server-enforced)', async () => {
+    interface Caps {
+      execution?: { framework: string; [k: string]: unknown }[];
+    }
+    const policy = { ...DEFAULT_WEB_POLICY, serverExecutionAccess: { django: 'pro' as const } };
+    const t = testApi({ content, webDispatch: () => Promise.resolve(), webPolicy: policy });
+    const caps = body<Caps>(await t.call('GET', '/api/web-challenges/employee-rest-api'));
+    expect(caps.execution?.find((c) => c.framework === 'django')).toMatchObject({
+      serverRuns: false,
+      submissions: false,
+      httpClient: false,
+      serverUnavailableReason: 'plan',
+    });
+    expect(caps.execution?.find((c) => c.framework === 'spring-boot')).toMatchObject({
+      serverRuns: true,
+    });
+    const refused = await t.call('POST', '/api/web-challenges/employee-rest-api/runs', {
+      framework: 'django',
+      files: {},
+      mode: 'visible',
+    });
+    expect(refused.status).toBe(403);
+    // A client cannot claim a plan: nothing in the request changes the decision.
+    const forged = await t.callWithHeaders(
+      'POST',
+      '/api/web-challenges/employee-rest-api/runs',
+      { framework: 'django', files: {}, mode: 'submit', plan: 'pro' },
+      { 'x-test-user': 'alice', 'x-pracstack-plan': 'pro' },
+    );
+    expect(forged.status).toBe(403);
+  });
+
+  it('limits graded submissions per day and month, separately from other runs', async () => {
+    const policy = {
+      ...DEFAULT_WEB_POLICY,
+      executionsPerDay: { free: 50, pro: 50 },
+      submissionsPerDay: { free: 2, pro: 2 },
+      submissionsPerMonth: { free: 3, pro: 3 },
+      // Runs never complete here (no worker): room for several at once.
+      concurrentPerUser: 10,
+    };
+    const t = testApi({ content, webDispatch: () => Promise.resolve(), webPolicy: policy });
+    const submit = () =>
+      t.call('POST', '/api/web-challenges/employee-rest-api/runs', {
+        framework: 'django',
+        files: {},
+        mode: 'submit',
+      });
+    expect((await submit()).status).toBe(200);
+    expect((await submit()).status).toBe(200);
+    const third = await submit();
+    expect(third.status).toBe(429);
+    expect(JSON.stringify(third.body)).toMatch(/today's 2 graded submissions/);
+    const usage = body<WebUsageResponse>(await t.call('GET', '/api/me/web-usage'));
+    expect(usage).toMatchObject({
+      submissionsUsedToday: 2,
+      submissionsPerDay: 2,
+      submissionsUsedThisMonth: 2,
+      submissionsPerMonth: 3,
+    });
+    // Other runs are not submissions.
+    expect(
+      (
+        await t.call('POST', '/api/web-challenges/employee-rest-api/runs', {
+          framework: 'django',
+          files: {},
+          mode: 'visible',
+        })
+      ).status,
+    ).toBe(200);
+    t.advance(24 * 60 * 60_000);
+    expect((await submit()).status).toBe(200);
+    const monthly = await submit();
+    expect(monthly.status).toBe(429);
+    expect(JSON.stringify(monthly.body)).toMatch(/this month's 3 graded submissions/);
   });
 
   it('accepts only editable files, with safe paths and bounded sizes', async () => {

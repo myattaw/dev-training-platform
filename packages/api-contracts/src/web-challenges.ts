@@ -28,6 +28,40 @@ export interface WebChallengeResponse {
    * available frameworks; e.g. Angular runs locally but may not be deployed).
    */
   readonly executionFrameworks?: readonly WebFramework[];
+  /** What can run where, per framework of the challenge (server-decided). */
+  readonly execution?: readonly WebExecutionCapabilities[];
+}
+
+/**
+ * Why the server cannot run a framework's projects for this caller:
+ * `not-deployed` (no runner on this server), `disabled` (switched off by an
+ * operator), `plan` (needs a plan the caller does not have).
+ */
+export type WebServerUnavailableReason = 'not-deployed' | 'disabled' | 'plan';
+
+/**
+ * What can run where for one framework, decided by the server (plan,
+ * deployment, operator switches). The browser additionally checks that it
+ * supports in-browser builds before offering them.
+ *
+ * Browser capabilities use no server compute and are never recorded: the
+ * learner controls the browser, so its results are practice feedback only.
+ * Completion, XP and best scores come only from server submissions.
+ */
+export interface WebExecutionCapabilities {
+  readonly framework: WebFramework;
+  /** Compile and preview in the learner's browser (frontend frameworks). */
+  readonly browserBuild: boolean;
+  /** Run the visible tests in the learner's browser (frontend frameworks). */
+  readonly browserTests: boolean;
+  /** Builds and visible-test runs on the server (count in the daily run quota). */
+  readonly serverRuns: boolean;
+  /** Graded, recorded submissions on the server (count in the submission quotas). */
+  readonly submissions: boolean;
+  /** The HTTP client against the learner's running application (backend frameworks). */
+  readonly httpClient: boolean;
+  /** Set when serverRuns and submissions are off. */
+  readonly serverUnavailableReason?: WebServerUnavailableReason;
 }
 
 /** GET /api/web-challenges/:id/frameworks/:framework/project — the starter project. */
@@ -107,9 +141,16 @@ export interface WebRunResult {
 
 /** A built frontend application for the preview frame (see docs/frontend-challenges.md). */
 export interface WebPreviewBundle {
-  /** One ES module with the whole application. */
+  /**
+   * `module` (default): one ES module with the whole application (a server
+   * build). `classic`: a browser build: the application script, run after the
+   * pinned framework bundle at `vendor` (never sent by the server).
+   */
+  readonly format?: 'module' | 'classic';
   readonly script: string;
   readonly styles: string;
+  /** Browser builds: PracStack's own /runtime/ framework bundle. */
+  readonly vendor?: string;
 }
 
 /**
@@ -210,6 +251,8 @@ export interface WebProgressResponse {
   readonly challenges: readonly WebChallengeProgress[];
   /** Frameworks this server can run (the catalog marks the others as browse-only here). */
   readonly executionFrameworks?: readonly WebFramework[];
+  /** Frontend frameworks that build and test in the learner's browser (never browse-only). */
+  readonly browserFrameworks?: readonly WebFramework[];
 }
 
 export interface WebSubmissionSummary {
@@ -253,9 +296,15 @@ export interface SaveWebDraftRequest {
 /** GET /api/me/web-usage — server-enforced execution limits for the caller. */
 export interface WebUsageResponse {
   readonly day: string;
+  /** Server runs today (visible tests, previews, HTTP-client runs and submissions). */
   readonly executionsUsed: number;
   readonly executionsPerDay: number;
   readonly concurrentLimit: number;
+  /** Graded submissions today and this month (UTC), and their limits. */
+  readonly submissionsUsedToday?: number;
+  readonly submissionsPerDay?: number;
+  readonly submissionsUsedThisMonth?: number;
+  readonly submissionsPerMonth?: number;
 }
 
 /* ---------- Timed sessions ---------- */

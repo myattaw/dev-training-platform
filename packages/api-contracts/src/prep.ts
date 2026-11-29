@@ -26,7 +26,13 @@ export type Feature =
   | 'advanced-mock-interviews'
   | 'progress-analytics'
   /** Pro-only Web Development Challenges and larger execution quotas. */
-  | 'premium-web-challenges';
+  | 'premium-web-challenges'
+  /**
+   * Server execution of frameworks an operator marks as premium (policy
+   * `serverExecutionAccess`): today none are; prepared for backend and
+   * full-stack execution as Pro capabilities.
+   */
+  | 'premium-server-execution';
 
 /** How the current plan was granted. `default`: nothing was granted (FREE). */
 export type EntitlementSource =

@@ -43,6 +43,10 @@ const executor = new LambdaWebExecutor(
     ...(process.env['WEB_RUNNER_DJANGO_FUNCTION']
       ? { django: process.env['WEB_RUNNER_DJANGO_FUNCTION'] }
       : {}),
+    // Prepared: set only when the stack is deployed with -c angularGrading=true.
+    ...(process.env['WEB_RUNNER_ANGULAR_FUNCTION']
+      ? { angular: process.env['WEB_RUNNER_ANGULAR_FUNCTION'] }
+      : {}),
   },
   {
     // A metric filter on this line raises the alarm (docs/lambda-web-runner.md).

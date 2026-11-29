@@ -16,6 +16,9 @@
  *   webExecution       run Web Development Challenges (three web runner functions and the web
  *                      worker; docs/lambda-web-runner.md). Default ON: a deploy that forgot the
  *                      flag deleted production's runners (2026-11-27). "false": browse-only
+ *   angularGrading     "true": graded server submissions of Angular projects (one more web
+ *                      runner function, pay per use; docs/browser-execution.md). Default "false":
+ *                      learners build, preview and test Angular in their browsers only
  *   googleClientId     enables "Continue with Google" (OAuth client ID from Google Cloud)
  *   githubClientId     enables "Continue with GitHub" (GitHub OAuth App client ID; its secret is in
  *                      Secrets Manager, the bridge's signing key in SSM; see docs/accounts-and-auth.md)
@@ -114,6 +117,11 @@ if (certificateFor) {
   const webExecution = context('webExecution') ?? 'true';
   if (webExecution !== 'true' && webExecution !== 'false')
     throw new Error('webExecution must be "true" (the default) or "false" (browse-only).');
+  const angularGrading = context('angularGrading') ?? 'false';
+  if (angularGrading !== 'true' && angularGrading !== 'false')
+    throw new Error('angularGrading must be "true" or "false" (the default).');
+  if (angularGrading === 'true' && webExecution !== 'true')
+    throw new Error('angularGrading needs webExecution (the web worker runs the submissions).');
   const googleClientId = context('googleClientId');
   if (googleClientId && !/^[0-9]+-[a-z0-9]+.apps.googleusercontent.com$/.test(googleClientId))
     throw new Error('googleClientId must look like 1234-abc.apps.googleusercontent.com.');
@@ -125,6 +133,7 @@ if (certificateFor) {
     monthlyBudgetUsd,
     retainData: context('retainData') === 'true',
     webExecution: webExecution === 'true',
+    angularGrading: angularGrading === 'true',
     signUpAllowlist: (context('signUpAllowlist') ?? '').split(','),
     ...(runnerConcurrency !== undefined ? { runnerConcurrency } : {}),
     ...(googleClientId
@@ -172,6 +181,7 @@ if (certificateFor) {
         aspnetcore: join(BUILD_DIR, 'runners', 'web-aspnetcore'),
         'spring-boot': join(BUILD_DIR, 'runners', 'web-spring-boot'),
         django: join(BUILD_DIR, 'runners', 'web-django'),
+        angular: join(BUILD_DIR, 'runners', 'web-angular'),
       },
     },
     description: `PracStack (${stage}): web app, sign-in, API and progress storage.`,

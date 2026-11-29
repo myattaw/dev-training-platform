@@ -27,6 +27,7 @@ import {
   SqlServerSqlEngine,
 } from '@pracstack/sql-engine';
 import { DockerCodeRunner } from '@pracstack/code-runner';
+import { WEB_FRAMEWORKS, type WebFramework } from '@pracstack/content-model';
 import { DockerWebRunner } from '@pracstack/web-runner';
 import { securityHeadersFor } from '@pracstack/web-security';
 
@@ -106,6 +107,14 @@ if (webRunner) {
   });
 }
 
+// Which frameworks the server builds and runs (default: all). To see the workspace as
+// production shows it today: PRACSTACK_WEB_FRAMEWORKS=aspnetcore,spring-boot,django
+// (Angular then builds and tests in the browser only, and Submit says grading is unavailable).
+const webFrameworks = process.env['PRACSTACK_WEB_FRAMEWORKS']
+  ?.split(',')
+  .map((f) => f.trim())
+  .filter((f): f is WebFramework => (WEB_FRAMEWORKS as readonly string[]).includes(f));
+
 const store = new FileProgressStore(resolve(args.data));
 /** Try Pro features locally: PRACSTACK_LOCAL_PLAN=pro (or admin). Never used on AWS. */
 const localPlan = process.env['PRACSTACK_LOCAL_PLAN'];
@@ -132,6 +141,7 @@ const api = createApi({
   accounts: store.accounts,
   webStore: store.web,
   ...(webRunner ? { webRunner } : {}),
+  ...(webFrameworks ? { webExecutionFrameworks: webFrameworks } : {}),
   webPolicy: {
     executionsPerDay: {
       free: Number(args['web-per-day']),

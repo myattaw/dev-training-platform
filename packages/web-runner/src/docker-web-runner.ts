@@ -793,7 +793,11 @@ function boundValue(value: unknown, depth = 0): unknown {
   return null;
 }
 
-function sanitizeUiResult(value: unknown, scenario: UiScenario | undefined): UiScenarioResult {
+/** Bounds what a probe reported for one scenario (untrusted: it reflects page content). */
+export function sanitizeUiResult(
+  value: unknown,
+  scenario: UiScenario | undefined,
+): UiScenarioResult {
   const v = (value ?? {}) as { observations?: unknown; failedStep?: unknown; pageErrors?: unknown };
   const steps = scenario?.steps ?? [];
   const observed = Array.isArray(v.observations) ? v.observations : [];

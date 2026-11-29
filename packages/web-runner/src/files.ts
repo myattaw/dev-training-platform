@@ -200,3 +200,46 @@ function header(path: string, size: number, type: '0' | '5', mode: number): Buff
   block.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 'ascii');
   return block;
 }
+
+/**
+ * Reads a ustar archive written by tarProject (regular files and directories;
+ * anything else, an unsafe path or more than `limits` refuses the whole
+ * archive). For runners that take a project as data rather than unpacking it
+ * for a build tool (the Angular runner compiles it in memory).
+ */
+export function untarProject(
+  tar: Buffer,
+  limits: { readonly maxFiles: number; readonly maxBytes: number } = {
+    maxFiles: 500,
+    maxBytes: 4_000_000,
+  },
+): Record<string, string> | undefined {
+  const files: Record<string, string> = {};
+  let count = 0;
+  let total = 0;
+  let offset = 0;
+  const field = (block: Buffer, start: number, length: number) =>
+    block
+      .subarray(start, start + length)
+      .toString('utf8')
+      .replace(/\0.*$/s, '');
+  while (offset + 512 <= tar.length) {
+    const block = tar.subarray(offset, offset + 512);
+    if (block.every((b) => b === 0)) return files;
+    const name = field(block, 0, 100);
+    const prefix = field(block, 345, 155);
+    const path = prefix ? `${prefix}/${name}` : name;
+    const size = Number.parseInt(field(block, 124, 12).trim() || '0', 8);
+    const type = field(block, 156, 1) || '0';
+    if (!Number.isFinite(size) || size < 0) return undefined;
+    offset += 512;
+    if (type === '5') continue;
+    if (type !== '0') return undefined;
+    if (!isSafeProjectPath(path) || ++count > limits.maxFiles) return undefined;
+    total += size;
+    if (total > limits.maxBytes || offset + size > tar.length) return undefined;
+    files[path] = tar.subarray(offset, offset + size).toString('utf8');
+    offset += size + ((512 - (size % 512)) % 512);
+  }
+  return undefined;
+}

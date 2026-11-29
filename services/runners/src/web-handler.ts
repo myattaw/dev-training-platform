@@ -14,6 +14,10 @@
  * each run.
  */
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { applicationScript } from '@pracstack/frontend-runtime';
 import {
   APP_PORT,
   parseWebBatchEvent,
@@ -26,6 +30,7 @@ import {
 } from '@pracstack/web-runner';
 import { runSequences, waitForApp } from '@pracstack/web-runner/probe-lib';
 import { cleanUp, newRunDir, startIsolated } from './isolate';
+import { runAngularBatch, workerCompile } from './web-angular';
 
 const RUN_SCRIPT = '/opt/pracstack/run.sh';
 const MAX_LOG_LINES = 400;
@@ -106,6 +111,7 @@ interface LambdaContext {
 const REJECTED: WebBatchResponse = { body: '', signature: '' };
 
 export async function handler(raw: unknown, context?: LambdaContext): Promise<WebBatchResponse> {
+  if (process.env['WEB_FRAMEWORK'] === 'angular') return angularHandler(raw);
   const framework = process.env['WEB_FRAMEWORK'] as HttpRunnerFramework | undefined;
   const event = parseWebBatchEvent(raw);
   if (!framework || !(framework in WEB_FRAMEWORKS) || !event || event.framework !== framework) {
@@ -294,6 +300,49 @@ export async function handler(raw: unknown, context?: LambdaContext): Promise<We
     app.stop();
     // Reap the application before sweeping, so nothing is left even as a zombie.
     await Promise.race([app.exited, new Promise((r) => setTimeout(r, 5_000))]);
+    cleanUp();
+  }
+}
+
+/** Files of the Angular runner image (docker/web-angular.Dockerfile). */
+const ANGULAR_DIR = process.env['PRACSTACK_ANGULAR_DIR'] ?? '/opt/pracstack/angular';
+
+/**
+ * Angular projects (frontend challenges): compiled with the pinned browser
+ * compiler and tested with the browser probe in Chromium (web-angular.ts).
+ */
+async function angularHandler(raw: unknown): Promise<WebBatchResponse> {
+  const event = parseWebBatchEvent(raw);
+  if (!event || event.framework !== 'angular') return REJECTED;
+  cleanUp();
+  const dir = newRunDir();
+  try {
+    const { chromium } = await import('playwright-core');
+    return await runAngularBatch(
+      event,
+      {
+        compile: workerCompile(
+          join(dirname(fileURLToPath(import.meta.url)), 'angular-compile-worker.mjs'),
+        ),
+        vendorScript: readFileSync(join(ANGULAR_DIR, 'vendor.js'), 'utf8'),
+        runnerScript: readFileSync(join(ANGULAR_DIR, 'runner.js'), 'utf8'),
+        version: readFileSync(join(ANGULAR_DIR, 'version.txt'), 'utf8').trim(),
+        chromium,
+        // The learner's page runs in Chromium's renderer: a clean environment, no credentials
+        // (removed by the entrypoint), no network route out of the function.
+        launchOptions: {
+          // The image's headless shell (found through PLAYWRIGHT_BROWSERS_PATH) unless overridden.
+          ...(process.env['PRACSTACK_CHROMIUM']
+            ? { executablePath: process.env['PRACSTACK_CHROMIUM'] }
+            : {}),
+          env: { HOME: dir, PATH: SYSTEM_PATH, TMPDIR: dir },
+          args: ['--no-zygote'],
+        },
+        port: APP_PORT,
+      },
+      applicationScript,
+    );
+  } finally {
     cleanUp();
   }
 }

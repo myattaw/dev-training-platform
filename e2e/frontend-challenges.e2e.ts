@@ -3,10 +3,11 @@ import { expect, type Page, test } from '@playwright/test';
 
 /*
  * Frontend (Angular) Web Development Challenges and the Angular curriculum,
- * end to end. The workspace test runs the real pipeline: the learner's edits
- * are built by the Angular runner image, shown in the sandboxed preview
- * frame (real Angular code, mock API in the frame), and graded by the browser
- * probe (needs Docker and `npm run web-runners:build`).
+ * end to end. The workspace tests run the real pipeline in the browser: the
+ * learner's edits are compiled by the Angular compiler in a Web Worker, shown
+ * in the sandboxed preview frame (real Angular code, mock API in the frame),
+ * and the visible tests run in sandboxed test frames. The submission test
+ * grades on the server (needs Docker and `npm run web-runners:build`).
  */
 const skip = process.env['PRACSTACK_SKIP_DOCKER_TESTS'] === '1';
 const root = 'content/src/web-challenges/shopping-cart/angular/reference/src/app/cart';
@@ -94,31 +95,139 @@ test.describe('frontend challenge catalog', () => {
   });
 });
 
-test.describe('Angular workspace (real build, preview and browser tests)', () => {
-  test.skip(skip, 'needs Docker and the web runner images');
-  test.setTimeout(420_000);
+/** Replaces the selection (or the region Ctrl+A selected) with text, by pasting. */
+async function paste(page: Page, text: string): Promise<void> {
+  await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+  await page.keyboard.press('ControlOrMeta+V');
+}
+
+/** The suggestions Monaco offers at the cursor (Ctrl+Space). */
+async function suggestionsAt(page: Page, wanted: readonly string[]): Promise<string[]> {
+  const rows = page.locator('.monaco-editor .suggest-widget .monaco-list-row .label-name');
+  let names: string[] = [];
+  // The TypeScript worker answers once it has the edit; until then Monaco shows words.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await page.waitForTimeout(1000);
+    await page.keyboard.press('Control+Space');
+    await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+    names = (await rows.allInnerTexts()).map((n) => n.trim());
+    await page.keyboard.press('Escape');
+    if (wanted.every((w) => names.includes(w))) break;
+  }
+  return names;
+}
+
+async function openFresh(page: Page): Promise<void> {
+  await page.goto('/web-challenges/shopping-cart/angular/workspace');
+  await expect(page.getByRole('region', { name: 'Application preview' })).toBeVisible();
+  // Start from the starter (a previous run may have left a draft).
+  const reset = page.getByRole('button', { name: 'Reset' });
+  if (await reset.isEnabled()) {
+    await reset.click();
+    await page.getByRole('dialog').getByRole('button', { name: /Reset/ }).click();
+  }
+}
+
+const allTasks = async (page: Page) => {
+  const html = regionsOf('cart.html');
+  const ts = regionsOf('cart.ts');
+  await replaceRegion(page, /Show the products/, html.get('product-list')!);
+  await replaceRegion(page, /Show the cart lines/, html.get('cart-lines')!);
+  await replaceRegion(page, /Add products to the cart/, ts.get('add')!);
+  await replaceRegion(page, /Change quantities/, ts.get('quantities')!);
+  await replaceRegion(page, /Remove products/, ts.get('remove')!);
+  await replaceRegion(page, /Calculate the totals/, ts.get('totals')!);
+};
+
+test.describe('Angular workspace in the browser (no server compute)', () => {
+  test.setTimeout(240_000);
   test.describe.configure({ mode: 'serial' });
 
-  test('edit regions, build the real preview, use it, and pass a task’s visible test', async ({
+  test('the editor sees the whole project: imports of unopened files resolve, IntelliSense is real', async ({
     page,
   }) => {
-    await page.goto('/web-challenges/shopping-cart/angular/workspace');
-    await expect(page.getByRole('region', { name: 'Application preview' })).toBeVisible();
-    // Start from the starter (a previous run may have left a draft).
-    const reset = page.getByRole('button', { name: 'Reset' });
-    if (await reset.isEnabled()) {
-      await reset.click();
-      await page.getByRole('dialog').getByRole('button', { name: /Reset/ }).click();
-    }
-    const html = regionsOf('cart.html');
-    const ts = regionsOf('cart.ts');
-    // Template (HTML regions) and component code (TypeScript regions).
-    await replaceRegion(page, /Show the products/, html.get('product-list')!);
-    await replaceRegion(page, /Show the cart lines/, html.get('cart-lines')!);
-    await replaceRegion(page, /Add products to the cart/, ts.get('add')!);
-    await replaceRegion(page, /Calculate the totals/, ts.get('totals')!);
+    await openFresh(page);
+    const squiggles = page.locator('app-project-editor .monaco-editor .squiggly-error');
+    // cart.ts imports ../catalog/product, ../catalog/products and ../catalog/format-price,
+    // none of them opened: no "Cannot find module" (the reported TS2307), no other error.
+    await expect(page.locator('.tab.active')).toContainText('cart.ts');
+    await page.waitForTimeout(4000);
+    await expect(squiggles).toHaveCount(0);
 
-    // Protected code (here the component's provided fields) cannot be edited.
+    // Signal methods, array methods and the Product interface's fields, from the real types.
+    await replaceRegion(
+      page,
+      /Add products to the cart/,
+      '  add(product: Product): void {\n    this.lines.',
+    );
+    const signalMethods = ['set', 'update', 'asReadonly'];
+    expect(await suggestionsAt(page, signalMethods)).toEqual(expect.arrayContaining(signalMethods));
+    await page.keyboard.press('ControlOrMeta+A');
+    await paste(page, '  add(product: Product): void {\n    this.lines().');
+    // Monaco renders the first rows of the (alphabetical) list.
+    const arrayMethods = ['at', 'concat', 'every', 'filter', 'find'];
+    expect(await suggestionsAt(page, arrayMethods)).toEqual(expect.arrayContaining(arrayMethods));
+    await page.keyboard.press('ControlOrMeta+A');
+    await paste(page, '  add(product: Product): void {\n    product.');
+    const productFields = ['id', 'name', 'priceCents'];
+    expect(await suggestionsAt(page, productFields)).toEqual(expect.arrayContaining(productFields));
+
+    // A wrong import is still an error (TS2307), naming the module.
+    await page.keyboard.press('ControlOrMeta+A');
+    await paste(page, '  add(product: Product): void {}');
+    await page.keyboard.press('ControlOrMeta+Home');
+    const importLine = page
+      .locator('app-project-editor .view-line', { hasText: "from '../catalog/product'" })
+      .first();
+    await importLine.click();
+    await page.keyboard.press('End');
+    // Before the closing quote and semicolon: …/product|';  →  …/prodct
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Backspace');
+    await expect(squiggles.first()).toBeVisible({ timeout: 15_000 });
+    // F8: Monaco's "go to next problem" shows the message.
+    await page.keyboard.press('F8');
+    await expect(
+      page
+        .locator('.monaco-editor .marker-widget')
+        .getByText(/Cannot find module '\.\.\/catalog\/prodct'/),
+    ).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('build in the browser, use the preview, run the visible tests, fix a compiler error', async ({
+    page,
+  }) => {
+    await openFresh(page);
+    await expect(page.getByText(/builds and runs in your browser/)).toBeVisible();
+    const toolbar = page.locator('header.toolbar');
+    const frame = page.frameLocator('iframe[title="Application preview"]');
+
+    // The starter builds (its tasks are incomplete, not broken) and fails the visible tests.
+    await toolbar.getByRole('button', { name: 'Build preview' }).click();
+    // (Its empty-cart message is a task of its own.)
+    await expect(frame.getByRole('heading', { name: 'Your cart' })).toBeVisible({
+      timeout: 120_000,
+    });
+    await toolbar.getByRole('button', { name: 'Run tests' }).click();
+    await expect(page.locator('app-run-results .summary')).toContainText(
+      /Visible tests in your browser:\s*Tests failed/,
+      { timeout: 120_000 },
+    );
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(page.locator('app-task-panel li.task').first().locator('.state-line')).toHaveText(
+      'Failed',
+    );
+
+    // Complete every task with the reference's code.
+    await allTasks(page);
+    await expect(
+      page.getByText('Preview is out of date. Build to see your latest changes.'),
+    ).toBeVisible();
+
+    // Protected code cannot be edited.
     await page.keyboard.press('ControlOrMeta+Home');
     await page
       .locator('app-project-editor .view-line', { hasText: 'protected readonly products' })
@@ -127,44 +236,95 @@ test.describe('Angular workspace (real build, preview and browser tests)', () =>
     await page.keyboard.type('x');
     await expect(page.getByText(/provided by PracStack and is read-only/).first()).toBeVisible();
 
-    // The preview runs the learner's real built application in the sandboxed frame.
-    await page
-      .getByRole('toolbar', { name: 'Preview' })
-      .getByRole('button', { name: 'Build preview' })
-      .click();
-    const frame = page.frameLocator('iframe[title="Application preview"]');
-    await expect(frame.getByRole('button', { name: 'Add Desk lamp to cart' })).toBeVisible({
-      timeout: 180_000,
-    });
-    await frame.getByRole('button', { name: 'Add Desk lamp to cart' }).click();
-    await frame.getByRole('button', { name: 'Add Desk lamp to cart' }).click();
+    // The preview runs the real application, built in this browser.
+    await toolbar.getByRole('button', { name: 'Build preview' }).click();
+    const addLamp = frame.getByRole('button', { name: 'Add Desk lamp to cart' });
+    await expect(addLamp).toBeVisible({ timeout: 60_000 });
+    await addLamp.click();
+    await addLamp.click();
     await expect(frame.getByRole('list', { name: 'Cart' })).toContainText(/Desk lamp\s*×\s*2/);
     await expect(frame.getByTestId('subtotal')).toHaveText('$48.00');
-    // The frame is sandboxed: an opaque origin without access to PracStack's storage.
-    const origin = await page
+    await frame.getByRole('button', { name: 'Decrease Desk lamp' }).click();
+    await frame.getByRole('button', { name: 'Remove Desk lamp' }).click();
+    await expect(frame.getByText('Your cart is empty')).toBeVisible();
+    // The frame is sandboxed: an opaque origin, without PracStack's page, storage or
+    // cookies. Its application gets what a fresh browser profile has: empty storage
+    // and no cookies of its own, while the workspace's storage holds the draft.
+    const isolation = await page
       .frames()
       .find((f) => f.url().endsWith('/preview/frame.html'))
-      ?.evaluate(() => [
-        self.origin,
-        (() => {
+      ?.evaluate(() => {
+        const attempt = (f: () => unknown) => {
           try {
-            return String(localStorage.length);
+            return String(f());
           } catch {
             return 'blocked';
           }
-        })(),
-      ]);
-    expect(origin).toEqual(['null', 'blocked']);
+        };
+        return [
+          self.origin,
+          attempt(() => window.parent.document.title),
+          attempt(() => window.parent.localStorage.length),
+          attempt(() => localStorage.length),
+          attempt(() => document.cookie),
+        ];
+      });
+    expect(isolation).toEqual(['null', 'blocked', 'blocked', '0', '']);
+    expect(await page.evaluate(() => localStorage.length)).toBeGreaterThan(0);
 
-    // Visible tests in the real browser probe: the products task passes.
-    await page.getByRole('button', { name: 'Run tests' }).click();
-    await expect(page.getByText(/^Visible tests: /)).toBeVisible({ timeout: 240_000 });
+    // Visible tests in this browser: all pass; tasks show it, as practice (not verified).
+    await toolbar.getByRole('button', { name: 'Run tests' }).click();
+    await expect(page.locator('app-run-results .summary')).toContainText(
+      /Visible tests in your browser:\s*Accepted/,
+      { timeout: 120_000 },
+    );
+    await expect(page.getByText(/5\/5 visible/)).toBeVisible();
+    await expect(page.getByText(/Practice run in your browser: not recorded/)).toBeVisible();
     await page.getByRole('tab', { name: 'Tasks' }).click();
-    const task = page.locator('app-task-panel li.task').filter({ hasText: 'Show the products' });
-    // This task is verified by visible tests only (no hidden categories), so passing them verifies it.
-    await expect(task.locator('.state-line')).toHaveText('Verified');
-    // A task with hidden tests still waits for the submission.
-    const totals = page.locator('app-task-panel li.task').filter({ hasText: 'Calculate the totals' });
-    await expect(totals.locator('.state-line')).toHaveText('Visible tests passing');
+    const states = page.locator('app-task-panel li.task .state-line');
+    await expect(states.first()).toHaveText('Visible tests passed');
+    expect(new Set(await states.allInnerTexts())).toEqual(new Set(['Visible tests passed']));
+
+    // A template error: the build fails with the file and line, then recovers.
+    const html = regionsOf('cart.html');
+    await replaceRegion(
+      page,
+      /Show the products/,
+      `${html.get('product-list')!}\n<p>{{ notAMember() }}</p>`,
+    );
+    await toolbar.getByRole('button', { name: 'Build preview' }).click();
+    await expect(page.locator('pre.logs')).toContainText(
+      /ERROR src\/app\/cart\/cart\.html:\d+:\d+ TS2339: Property 'notAMember' does not exist/,
+      { timeout: 60_000 },
+    );
+    await replaceRegion(page, /Show the products/, html.get('product-list')!);
+    await toolbar.getByRole('button', { name: 'Build preview' }).click();
+    await expect(addLamp).toBeVisible({ timeout: 60_000 });
+
+    // The draft survives a reload.
+    await page.waitForTimeout(1000);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Application preview' })).toBeVisible();
+    await toolbar.getByRole('button', { name: 'Build preview' }).click();
+    await expect(addLamp).toBeVisible({ timeout: 120_000 });
+  });
+});
+
+test.describe('Angular submission (server grading, Docker)', () => {
+  test.skip(skip, 'needs Docker and the web runner images');
+  test.setTimeout(420_000);
+
+  test('submits for authoritative grading: accepted, solved, recorded', async ({ page }) => {
+    await openFresh(page);
+    await allTasks(page);
+    await page.locator('header.toolbar').getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByText('Submission: Accepted', { exact: true })).toBeVisible({
+      timeout: 360_000,
+    });
+    await expect(page.getByText('Solved. Your progress is saved.')).toBeVisible();
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(page.locator('app-task-panel li.task .state-line').first()).toHaveText(
+      'Verified on submission',
+    );
   });
 });

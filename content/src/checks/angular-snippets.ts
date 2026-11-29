@@ -90,7 +90,7 @@ export async function checkAngularSnippets(
     }
   }
   const keys = new Map(snippets.map((s) => [s, keyOf(s)]));
-  const missing = snippets.filter((s) => !(keys.get(s)! in cached));
+  const missing = snippets.filter((s) => !((keys.get(s) ?? '') in cached));
   const fresh: Record<string, ValidationIssue[]> = {};
   if (missing.length > 0) {
     // A directory per process: content builds can run at the same time (e.g. test files).

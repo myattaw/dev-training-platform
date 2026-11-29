@@ -101,6 +101,8 @@ export interface WebStore {
     userId: string,
     day: string,
     limit: number,
+    /** How long the counter is kept, from the date it starts with (default 3 days). */
+    retainDays?: number,
   ): Promise<{ readonly allowed: boolean; readonly used: number }>;
   getWebExecutions(userId: string, day: string): Promise<number>;
 

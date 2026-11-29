@@ -260,7 +260,7 @@ test.describe('web development challenges', () => {
     await expect(panel).toContainText('0 of 6 tasks passing');
     const task = (name: RegExp) => panel.locator('li.task').filter({ hasText: name });
     const readOne = task(/Read one employee/);
-    await expect(readOne.locator('.state-line')).toHaveText('Not tested');
+    await expect(readOne.locator('.state-line')).toHaveText('Not started');
 
     // Implement only GET /api/employees/{id}.
     const getById = [
@@ -301,7 +301,7 @@ test.describe('web development challenges', () => {
     };
     await runTests();
     // The GET task passes on its visible tests; hidden ones wait for submission.
-    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passed');
     await expect(panel).toContainText('1 of 6 tasks passing');
     await expect(readOne.locator('.status')).toHaveAttribute(
       'title',
@@ -329,18 +329,18 @@ test.describe('web development challenges', () => {
     // Fixed again: the check returns.
     await replaceRegion(page, /Read one employee/, getById);
     await runTests();
-    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passed');
 
     // "Run task tests" runs only this task's tests.
     await readOne.getByRole('button', { name: 'Run task tests' }).click();
     await expect(run).toBeDisabled();
     await expect(page.getByText(/^Task tests: /)).toBeVisible({ timeout: 120_000 });
     await page.getByRole('tab', { name: 'Tasks' }).click();
-    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passed');
 
     // Results survive a reload (same code), and Reset clears them.
     await page.reload();
-    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passing');
+    await expect(readOne.locator('.state-line')).toHaveText('Visible tests passed');
   });
 
   test('drafts survive a reload and stay separate per framework', async ({ page }) => {

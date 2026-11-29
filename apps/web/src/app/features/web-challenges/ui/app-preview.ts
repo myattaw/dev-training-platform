@@ -17,7 +17,7 @@ import type { MockApiSpec } from '@pracstack/content-model';
 import { parseFrameMessage, type PreviewLoadMessage } from '../../../../preview-frame/protocol';
 import { Icon } from '../../../shared/ui/icon/icon';
 
-export type PreviewStatus = 'idle' | 'building' | 'failed';
+export type PreviewStatus = 'idle' | 'preparing' | 'building' | 'failed';
 
 export interface PreviewConsoleLine {
   readonly level: 'log' | 'info' | 'warn' | 'error';
@@ -29,7 +29,8 @@ const HANG_MS = 5_000;
 
 /**
  * The application preview of frontend challenges: the learner's built
- * application (from a run) running in a sandboxed frame.
+ * application (built in the learner's browser, or by a server run) running in
+ * a sandboxed frame.
  *
  * Isolation: the frame is `/preview/frame.html` with
  * `sandbox="allow-scripts allow-forms"` (no allow-same-origin) and its own
@@ -79,6 +80,9 @@ const HANG_MS = 5_000;
       >
         <app-icon name="play" /> {{ bundle() ? 'Rebuild' : 'Build preview' }}
       </button>
+      @if (stale() && status() === 'idle') {
+        <span class="stale" role="status">Out of date</span>
+      }
       <div class="viewports" role="group" aria-label="Viewport">
         <button
           type="button"
@@ -107,6 +111,9 @@ const HANG_MS = 5_000;
         {{ expanded() ? 'Collapse' : 'Expand' }}
       </button>
     </div>
+    @if (stale() && status() === 'idle' && !hung()) {
+      <p class="notice">Preview is out of date. Build to see your latest changes.</p>
+    }
     <div class="stage" [class.mobile]="viewport() === 'mobile'">
       @if (bundle() && !hung()) {
         @for (key of [mountKey()]; track key) {
@@ -173,6 +180,19 @@ const HANG_MS = 5_000;
       display: inline-flex;
       gap: 2px;
     }
+    .stale {
+      font-size: var(--font-size-sm, 12px);
+      color: var(--color-warning-text, #8a5a00);
+      white-space: nowrap;
+    }
+    .notice {
+      margin: 0;
+      padding: var(--space-1) var(--space-2);
+      font-size: var(--font-size-sm, 12px);
+      color: var(--color-warning-text, #8a5a00);
+      background: var(--color-warning-subtle, #fff8e5);
+      border-bottom: 1px solid var(--color-border);
+    }
     .viewports [aria-pressed='true'] {
       background: var(--color-selected, #e6f0f9);
       border-color: var(--color-primary, #1769aa);
@@ -225,6 +245,14 @@ export class AppPreview {
   readonly status = input<PreviewStatus>('idle');
   /** Running is not possible (no runner here, or a run in progress). */
   readonly disabled = input(false);
+  /** The editor has changes the preview does not show. */
+  readonly stale = input(false);
+  /** Builds happen in the learner's browser (wording only). */
+  readonly inBrowser = input(false);
+  /** First start: the compiler download (bytes). */
+  readonly progress = input<{ readonly loaded: number; readonly total?: number } | undefined>(
+    undefined,
+  );
   readonly refresh = output<void>();
   readonly consoleLine = output<PreviewConsoleLine>();
   /** A new frame started: the console of the previous one is stale. */
@@ -245,7 +273,22 @@ export class AppPreview {
   protected readonly overlay = computed<
     { text: string; error?: boolean; action?: 'build' | 'reload' } | undefined
   >(() => {
-    if (this.status() === 'building') return { text: 'Building your application…' };
+    if (this.status() === 'preparing') {
+      const p = this.progress();
+      const mb = (n: number) => (n / 1_000_000).toFixed(1);
+      return {
+        text:
+          p && p.loaded > 0
+            ? `Preparing the Angular environment: loading the compiler and project dependencies (${mb(p.loaded)}${p.total ? ` of ${mb(p.total)}` : ''} MB, once; then cached)…`
+            : 'Preparing the Angular environment…',
+      };
+    }
+    if (this.status() === 'building')
+      return {
+        text: this.inBrowser()
+          ? 'Compiling your application in your browser…'
+          : 'Building your application…',
+      };
     if (this.status() === 'failed') {
       return {
         text: 'The application did not build. See the Output and Tests tabs, fix the errors, then build again.',
@@ -261,7 +304,9 @@ export class AppPreview {
     }
     if (!this.bundle()) {
       return {
-        text: 'Build the preview, or run the tests: the preview shows your application as last built.',
+        text: this.inBrowser()
+          ? 'Build the preview to see your application. It builds in your browser, as often as you like.'
+          : 'Build the preview, or run the tests: the preview shows your application as last built.',
         action: 'build',
       };
     }
@@ -322,8 +367,10 @@ export class AppPreview {
         const load: PreviewLoadMessage = {
           type: 'pracstack-preview-load',
           session: this.session,
+          format: bundle.format ?? 'module',
           script: bundle.script,
           styles: bundle.styles,
+          ...(bundle.vendor ? { vendor: bundle.vendor } : {}),
           api: this.api(),
           path: this.path(),
         };

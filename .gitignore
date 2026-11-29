@@ -73,3 +73,6 @@ content/.snippets/
 packages/web-runner/docker/browser/mock-api.mjs
 apps/web/public/preview/frame.js
 apps/web/public/editor/angular-types.json
+
+# Browser runtime for frontend challenges (packages/frontend-runtime/scripts/build.mjs)
+apps/web/public/runtime/
