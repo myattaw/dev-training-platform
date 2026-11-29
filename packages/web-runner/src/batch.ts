@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { UiScenario, WebTest } from '@pracstack/content-model';
 import { parseDiagnostics } from './diagnostics';
-import { sanitizeUiResult } from './docker-web-runner';
+import { sanitizeUiResult } from './ui-results';
 import {
   HTTP_METHODS,
   type BuildDiagnostic,
