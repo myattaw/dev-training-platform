@@ -42,8 +42,8 @@ function parseFiles(value: unknown): Readonly<Record<string, string>> {
 export function parseCreateWebRun(body: unknown): CreateWebRunRequest {
   const b = obj(body);
   const mode = b['mode'];
-  if (mode !== 'visible' && mode !== 'submit' && mode !== 'requests')
-    throw badRequest('"mode" must be visible, submit or requests.');
+  if (mode !== 'visible' && mode !== 'submit' && mode !== 'requests' && mode !== 'preview')
+    throw badRequest('"mode" must be visible, submit, requests or preview.');
   if (mode !== 'requests' && b['requests'] !== undefined) {
     throw badRequest('"requests" are only sent with mode "requests".');
   }

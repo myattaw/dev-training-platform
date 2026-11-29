@@ -1,4 +1,10 @@
-import type { ValidationIssue, WebFramework, WebTest } from '@pracstack/content-model';
+import {
+  isUiTest,
+  toUiScenario,
+  type ValidationIssue,
+  type WebFramework,
+  type WebTest,
+} from '@pracstack/content-model';
 import {
   assembleProject,
   type DockerWebRunner,
@@ -27,7 +33,7 @@ export interface WebCheckResult {
   readonly durationMs: number;
 }
 
-const RUNNABLE: readonly WebFramework[] = ['aspnetcore', 'spring-boot', 'django'];
+const RUNNABLE: readonly WebFramework[] = ['aspnetcore', 'spring-boot', 'django', 'angular'];
 
 export async function checkWebChallenge(
   runner: DockerWebRunner,
@@ -59,7 +65,17 @@ export async function checkWebChallenge(
       judge: (run: WebTestRun) => { ok: boolean; detail: string },
     ): Promise<WebCheckResult> => {
       const started = Date.now();
-      const result = await runWebTests(runner, project(files), tests);
+      const spec = challenge.frontend?.mockApi ?? { basePath: '/api', collections: [] };
+      const result = await runWebTests(runner, project(files), tests, {
+        // Frontend tests: the browser scenarios, with the mock API (expected values stay here).
+        scenarios: tests.filter(isUiTest).length
+          ? tests.map((t) =>
+              isUiTest(t)
+                ? toUiScenario(t, spec)
+                : { path: '/', viewport: 'desktop', api: spec, steps: [] },
+            )
+          : [],
+      });
       const verdict = judge(result);
       return {
         challengeId: challenge.id,

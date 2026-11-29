@@ -1,6 +1,6 @@
 import type { DockerWebRunner } from './docker-web-runner';
 import type { ProbeRequest, WebProject } from './protocol';
-import { type BatchPhase, type BatchRun, runBatch } from './run-tests';
+import { type BatchPhase, type BatchRun, runBatch, type UiBatch } from './run-tests';
 
 /**
  * Runs one batch (build, start, send request sequences) somewhere isolated and
@@ -13,6 +13,8 @@ export interface WebExecutor {
     project: WebProject,
     sequences: readonly (readonly ProbeRequest[])[],
     onPhase?: (phase: BatchPhase) => void,
+    /** Frontend projects: the UI scenarios (in test order) and whether to return the preview. */
+    ui?: UiBatch,
   ): Promise<BatchRun>;
 }
 
@@ -24,9 +26,11 @@ export class DockerWebExecutor implements WebExecutor {
     project: WebProject,
     sequences: readonly (readonly ProbeRequest[])[],
     onPhase?: (phase: BatchPhase) => void,
+    ui?: UiBatch,
   ): Promise<BatchRun> {
     try {
       return await runBatch(this.runner, project, sequences, {
+        ...(ui ? { ui } : {}),
         onApp: (app) =>
           app.onChange(() => {
             if (app.state === 'building') onPhase?.('building');

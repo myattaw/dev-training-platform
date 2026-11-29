@@ -1,0 +1,26 @@
+<section class="products" aria-labelledby="products-heading">
+  <h2 id="products-heading">Products</h2>
+  <ul aria-label="Products">
+    <!-- BEGIN EDITABLE: product-list -->
+    <!-- TODO (task "Show the products"): one <li> per product (@for over products, tracked by id)
+         with its name, its price ({{ formatPrice(product.priceCents) }}) and a button
+         with the aria-label "Add <product name> to cart" that calls add(product). -->
+    <!-- END EDITABLE: product-list -->
+  </ul>
+</section>
+
+<section class="cart" aria-labelledby="cart-heading">
+  <h2 id="cart-heading">Your cart</h2>
+  <ul aria-label="Cart">
+    <!-- BEGIN EDITABLE: cart-lines -->
+    <!-- TODO (tasks "Show the cart lines" and "Show an empty cart"): one <li> per cart line
+         showing "<product name> × <quantity>" and the line total, with three buttons whose
+         aria-labels are "Increase <name>", "Decrease <name>" and "Remove <name>".
+         When the cart is empty, a single <li> with the text "Your cart is empty". -->
+    <!-- END EDITABLE: cart-lines -->
+  </ul>
+  <p class="totals">
+    Items: <strong data-testid="item-count">{{ itemCount() }}</strong> · Subtotal:
+    <strong data-testid="subtotal">{{ formatPrice(subtotalCents()) }}</strong>
+  </p>
+</section>

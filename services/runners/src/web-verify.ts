@@ -9,7 +9,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { WEB_CHALLENGES } from '@pracstack/content/web-challenges';
-import type { WebTest } from '@pracstack/content-model';
+import { isHttpTest, type WebTest } from '@pracstack/content-model';
 import {
   assembleProject,
   batchToTestRun,
@@ -19,7 +19,7 @@ import {
   toProbeRequests,
   verifyBatch,
   type WebBatchBody,
-  type WebRunnerFramework,
+  type HttpRunnerFramework,
 } from '@pracstack/web-runner';
 import {
   credentialsHidden,
@@ -41,7 +41,7 @@ export interface WebCheck {
   readonly detail: string;
 }
 
-export const WEB_VERIFY_FRAMEWORKS: readonly WebRunnerFramework[] = [
+export const WEB_VERIFY_FRAMEWORKS: readonly HttpRunnerFramework[] = [
   'django',
   'spring-boot',
   'aspnetcore',
@@ -89,7 +89,7 @@ req.on('error', (e) => { console.log('no-event (' + e.code + ')'); process.exit(
 /** Runs every check on the given web runner functions; never throws for a failed check. */
 export async function verifyWebRunners(options: {
   readonly invoke: RawInvoke;
-  readonly functions: Readonly<Record<WebRunnerFramework, string>>;
+  readonly functions: Readonly<Record<HttpRunnerFramework, string>>;
   /** For the AWS endpoint the network probe tries to reach. */
   readonly region: string;
   readonly onCheck?: (check: WebCheck) => void;
@@ -103,7 +103,7 @@ export async function verifyWebRunners(options: {
 
   /** One batch; the verified body, or an error message. */
   const run = async (
-    framework: WebRunnerFramework,
+    framework: HttpRunnerFramework,
     files: Readonly<Record<string, string>>,
     sequences: readonly (readonly ProbeRequest[])[],
     spring?: unknown,
@@ -145,7 +145,7 @@ export async function verifyWebRunners(options: {
     const reference = await run(
       framework,
       assembleProject(impl.starter, impl.reference),
-      tests.map(toProbeRequests),
+      tests.filter(isHttpTest).map(toProbeRequests),
       impl.spring,
     );
     if (typeof reference === 'string') {

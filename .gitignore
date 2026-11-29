@@ -71,3 +71,4 @@ services/runners/dist/
 services/runners/spike/web/dist/
 content/.snippets/
 packages/web-runner/docker/browser/mock-api.mjs
+apps/web/public/preview/frame.js

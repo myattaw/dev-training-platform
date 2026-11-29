@@ -32,15 +32,34 @@ export type RegionParse =
   | { readonly ok: true; readonly regions: readonly EditableRegion[] }
   | { readonly ok: false; readonly message: string; readonly line: number };
 
-const BEGIN = /^[ \t]*(?:\/\/|#)[ \t]*BEGIN EDITABLE:[ \t]*([a-z0-9]+(?:-[a-z0-9]+)*)[ \t]*$/;
-const END = /^[ \t]*(?:\/\/|#)[ \t]*END EDITABLE:[ \t]*([a-z0-9]+(?:-[a-z0-9]+)*)[ \t]*$/;
+const ID_PART = '([a-z0-9]+(?:-[a-z0-9]+)*)';
+/**
+ * A marker line in any of the comment syntaxes: `// KIND EDITABLE: id` (or `#`),
+ * `<!-- KIND EDITABLE: id -->` (HTML) and `/* KIND EDITABLE: id *\/` (CSS).
+ */
+const marker = (kind: string): RegExp =>
+  new RegExp(
+    `^[ \\t]*(?:(?:\\/\\/|#)[ \\t]*${kind} EDITABLE:[ \\t]*${ID_PART}` +
+      `|<!--[ \\t]*${kind} EDITABLE:[ \\t]*${ID_PART}[ \\t]*-->` +
+      `|\\/\\*[ \\t]*${kind} EDITABLE:[ \\t]*${ID_PART}[ \\t]*\\*\\/)[ \\t]*$`,
+  );
+const BEGIN = marker('BEGIN');
+const END = marker('END');
+/** The id of a BEGIN / END match (whichever comment syntax matched). */
+const markerId = (m: RegExpExecArray): string => m[1] ?? m[2] ?? m[3] ?? '';
 /** Anything that looks like a marker (even a malformed one): never accepted inside a region. */
-const MARKERISH = /(?:\/\/|#)[ \t]*(?:BEGIN|END) EDITABLE\b/;
+const MARKERISH = /(?:\/\/|#|<!--|\/\*)[ \t]*(?:BEGIN|END) EDITABLE\b/;
 
 export const REGION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** `// BEGIN EDITABLE: id` in the file's comment syntax. */
 export function regionMarkers(path: string, id: string): { begin: string; end: string } {
+  if (path.endsWith('.html')) {
+    return { begin: `<!-- BEGIN EDITABLE: ${id} -->`, end: `<!-- END EDITABLE: ${id} -->` };
+  }
+  if (path.endsWith('.css')) {
+    return { begin: `/* BEGIN EDITABLE: ${id} */`, end: `/* END EDITABLE: ${id} */` };
+  }
   const c = path.endsWith('.py') ? '#' : '//';
   return { begin: `${c} BEGIN EDITABLE: ${id}`, end: `${c} END EDITABLE: ${id}` };
 }
@@ -64,7 +83,7 @@ export function parseRegions(input: string): RegionParse {
     const begin = BEGIN.exec(line);
     const end = END.exec(line);
     if (begin) {
-      const id = begin[1] ?? '';
+      const id = markerId(begin);
       if (open)
         return {
           ok: false,
@@ -75,7 +94,7 @@ export function parseRegions(input: string): RegionParse {
       seen.add(id);
       open = { id, line: lineNo, start: offset + line.length + 1 };
     } else if (end) {
-      const id = end[1] ?? '';
+      const id = markerId(end);
       if (!open || open.id !== id)
         return { ok: false, message: `END EDITABLE: ${id} has no matching BEGIN`, line: lineNo };
       if (lineNo === open.line + 1)

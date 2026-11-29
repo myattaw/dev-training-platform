@@ -1,3 +1,4 @@
+import type { WebFramework } from '@pracstack/content-model';
 import type { Plan } from '@pracstack/api-contracts';
 import { AccountService } from './account/account-service';
 import { EntitlementService } from './account/entitlements';
@@ -86,6 +87,8 @@ export interface ApiDeps extends PracticeDeps {
   readonly webExecutor?: WebExecutor;
   /** Hands runs to a separate web worker (AWS: the web worker function). */
   readonly webDispatch?: WebRunDispatch;
+  /** Frameworks this server can run (default: all; see WebChallengeServiceDeps). */
+  readonly webExecutionFrameworks?: readonly WebFramework[];
   readonly webPolicy?: WebExecutionPolicy;
   /** Limit for starting web-challenge builds (test runs, submissions, HTTP-client runs). */
   readonly webRateLimiter?: RateLimiter;
@@ -194,6 +197,7 @@ export function createApi(deps: ApiDeps): ApiHandler {
     store: deps.webStore,
     entitlements,
     ...(webDispatch ? { dispatch: webDispatch } : {}),
+    ...(deps.webExecutionFrameworks ? { executionFrameworks: deps.webExecutionFrameworks } : {}),
     ...(deps.webPolicy ? { policy: deps.webPolicy } : {}),
     now: deps.now,
     newId: deps.newId,

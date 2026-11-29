@@ -1,4 +1,5 @@
 export {
+  parseUiProbeOutput,
   CONTAINER_LABEL,
   DEFAULT_PROBE_LIMITS,
   DEFAULT_WEB_LIMITS,
@@ -23,7 +24,7 @@ export {
 export type { FileLimits, FileValidation } from './files';
 export * from './protocol';
 export { gradeBatch, runBatch, runWebTests, toProbeRequests } from './run-tests';
-export type { BatchPhase, BatchRun, WebTestRun } from './run-tests';
+export type { BatchPhase, BatchRun, UiBatch, WebTestRun } from './run-tests';
 export { DockerWebExecutor } from './executor';
 export type { WebExecutor } from './executor';
 export { LambdaWebExecutor } from './lambda-executor';

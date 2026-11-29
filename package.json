@@ -11,12 +11,12 @@
   ],
   "scripts": {
     "start": "node scripts/dev.mjs",
-    "prestart": "npm run content:build",
+    "prestart": "npm run content:build && npm run preview-frame:build",
     "start:web": "ng serve",
     "api": "tsx services/api/src/local/server.ts",
     "api:watch": "tsx watch services/api/src/local/server.ts",
     "build": "ng build",
-    "prebuild": "npm run content:build",
+    "prebuild": "npm run content:build && npm run preview-frame:build",
     "postbuild": "npm run content:check-leaks",
     "watch": "ng build --watch --configuration development",
     "content:build": "npm run build -w @pracstack/content",
@@ -41,7 +41,8 @@
     "sqlserver:remove": "tsx scripts/sqlserver.mts remove",
     "web-runners:build": "npm run build-images -w @pracstack/web-runner",
     "content:check-programs": "tsx content/scripts/check-programs.ts",
-    "content:check-web": "tsx content/scripts/check-web-challenges.ts"
+    "content:check-web": "tsx content/scripts/check-web-challenges.ts",
+    "preview-frame:build": "node scripts/build-preview-frame.mjs"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",

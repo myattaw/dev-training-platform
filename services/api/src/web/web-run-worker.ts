@@ -1,7 +1,8 @@
 import type { WebChallengeProgress } from '@pracstack/api-contracts';
-import type { WebTest } from '@pracstack/content-model';
+import { isUiTest, type MockApiSpec, toUiScenario, type WebTest } from '@pracstack/content-model';
 import {
   type BatchRun,
+  BROWSER_FRAMEWORKS,
   gradeBatch,
   type ProbeRequest,
   toProbeRequests,
@@ -91,7 +92,7 @@ export class WebRunWorker {
       // Visible runs: the challenge's tests and the task tests (or the ones asked for);
       // submissions: the challenge's visible tests and the hidden tests (the grading contract).
       const visible =
-        run.mode === 'requests'
+        run.mode === 'requests' || run.mode === 'preview'
           ? []
           : run.mode === 'submit'
             ? content.challenge.visibleTests
@@ -103,14 +104,31 @@ export class WebRunWorker {
       const sequences: ProbeRequest[][] =
         run.mode === 'requests'
           ? [(run.requests ?? []).map((r) => ({ ...r }))]
-          : tests.map(toProbeRequests);
+          : tests.map((t) => (isUiTest(t) ? [] : toProbeRequests(t)));
       const { project } = prepareProject(content, run.framework, run.files);
+      // Frontend projects: browser scenarios (actions and observations only, in test
+      // order; expected values stay here), and the preview bundle for visible runs.
+      const spec: MockApiSpec = content.challenge.frontend?.mockApi ?? {
+        basePath: '/api',
+        collections: [],
+      };
+      const ui = BROWSER_FRAMEWORKS.includes(project.framework)
+        ? {
+            scenarios: tests.map((t) =>
+              isUiTest(t)
+                ? toUiScenario(t, spec)
+                : { path: '/', viewport: 'desktop' as const, api: spec, steps: [] },
+            ),
+            preview: run.mode === 'visible' || run.mode === 'preview',
+          }
+        : undefined;
       let outcome: BatchRun;
       try {
         outcome = await this.deps.executor.runBatch(
           project,
           sequences,
           (phase) => void advance(phase === 'testing' ? 'testing' : phase).catch(() => undefined),
+          ui,
         );
       } catch (err) {
         this.deps.logError?.(err);

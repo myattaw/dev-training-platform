@@ -1,0 +1,39 @@
+<section class="products" aria-labelledby="products-heading">
+  <h2 id="products-heading">Products</h2>
+  <ul aria-label="Products">
+    <!-- BEGIN EDITABLE: product-list -->
+    @for (product of products; track product.id) {
+      <li>
+        <span class="name">{{ product.name }}</span>
+        <span>{{ formatPrice(product.priceCents) }}</span>
+        <button type="button" [attr.aria-label]="'Add ' + product.name + ' to cart'" (click)="add(product)">
+          Add
+        </button>
+      </li>
+    }
+    <!-- END EDITABLE: product-list -->
+  </ul>
+</section>
+
+<section class="cart" aria-labelledby="cart-heading">
+  <h2 id="cart-heading">Your cart</h2>
+  <ul aria-label="Cart">
+    <!-- BEGIN EDITABLE: cart-lines -->
+    @for (line of lines(); track line.product.id) {
+      <li>
+        <span class="name">{{ line.product.name }} × {{ line.quantity }}</span>
+        <span>{{ formatPrice(line.product.priceCents * line.quantity) }}</span>
+        <button type="button" [attr.aria-label]="'Increase ' + line.product.name" (click)="increase(line.product.id)">+</button>
+        <button type="button" [attr.aria-label]="'Decrease ' + line.product.name" (click)="decrease(line.product.id)">−</button>
+        <button type="button" [attr.aria-label]="'Remove ' + line.product.name" (click)="remove(line.product.id)">Remove</button>
+      </li>
+    } @empty {
+      <li class="muted">Your cart is empty</li>
+    }
+    <!-- END EDITABLE: cart-lines -->
+  </ul>
+  <p class="totals">
+    Items: <strong data-testid="item-count">{{ itemCount() }}</strong> · Subtotal:
+    <strong data-testid="subtotal">{{ formatPrice(subtotalCents()) }}</strong>
+  </p>
+</section>

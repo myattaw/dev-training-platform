@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { WEB_CHALLENGES } from '@pracstack/content/web-challenges';
-import type { WebTest } from '@pracstack/content-model';
+import { isHttpTest, type WebTest } from '@pracstack/content-model';
 import {
   assembleProject,
   batchToTestRun,
@@ -13,7 +13,7 @@ import {
   verifyBatch,
   type WebBatchBody,
   type WebBatchLimits,
-  type WebRunnerFramework,
+  type HttpRunnerFramework,
 } from '@pracstack/web-runner';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildContexts, buildLocalImages, localImage, WEB_RUNNERS } from '../scripts/build';
@@ -38,7 +38,7 @@ const FAKE_SECRETS = {
   AWS_SESSION_TOKEN: 'fake-session-pracstack-test',
 };
 /** Lambda memory per function (CPU is proportional: 1,769 MB = 1 vCPU). */
-const MEMORY_MB: Record<WebRunnerFramework, number> = {
+const MEMORY_MB: Record<HttpRunnerFramework, number> = {
   aspnetcore: 3008,
   'spring-boot': 3008,
   django: 2048,
@@ -53,7 +53,7 @@ interface WebFn {
   stop(): Promise<void>;
 }
 
-async function startWebFunction(framework: WebRunnerFramework): Promise<WebFn> {
+async function startWebFunction(framework: HttpRunnerFramework): Promise<WebFn> {
   const env = Object.entries(FAKE_SECRETS).flatMap(([k, v]) => ['-e', `${k}=${v}`]);
   const memory = MEMORY_MB[framework];
   const { stdout } = await exec('docker', [
@@ -116,7 +116,7 @@ beforeAll(async () => {
   buildLocalImages(WEB_RUNNERS);
 }, 1_800_000);
 
-const FRAMEWORKS: readonly WebRunnerFramework[] = ['django', 'spring-boot', 'aspnetcore'];
+const FRAMEWORKS: readonly HttpRunnerFramework[] = ['django', 'spring-boot', 'aspnetcore'];
 
 describe.skipIf(skip).each(FRAMEWORKS)('%s web runner function', { timeout: 180_000 }, (fw) => {
   const entry = WEB_CHALLENGES.find((e) =>
@@ -137,7 +137,7 @@ describe.skipIf(skip).each(FRAMEWORKS)('%s web runner function', { timeout: 180_
   it('runs the reference solution: every test passes; signed responses', async () => {
     const body = await fn.run(
       assembleProject(impl.starter, impl.reference),
-      tests.map(toProbeRequests),
+      tests.filter(isHttpTest).map(toProbeRequests),
       spring,
     );
     const run = batchToTestRun(fw, body, tests);
@@ -150,7 +150,7 @@ describe.skipIf(skip).each(FRAMEWORKS)('%s web runner function', { timeout: 180_
   it('runs the starter: some tests fail (the same environment, reused)', async () => {
     const body = await fn.run(
       assembleProject(impl.starter, {}),
-      tests.map(toProbeRequests),
+      tests.filter(isHttpTest).map(toProbeRequests),
       spring,
     );
     const run = batchToTestRun(fw, body, tests);
@@ -165,7 +165,7 @@ describe.skipIf(skip).each(FRAMEWORKS)('%s web runner function', { timeout: 180_
         ...impl.reference,
         [path]: `${source}\n}}} this is not code (`,
       }),
-      tests.map(toProbeRequests),
+      tests.filter(isHttpTest).map(toProbeRequests),
       spring,
     );
     const run = batchToTestRun(fw, body, tests);

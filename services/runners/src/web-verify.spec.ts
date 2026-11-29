@@ -1,6 +1,6 @@
 ﻿import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { WebRunnerFramework } from '@pracstack/web-runner';
+import type { HttpRunnerFramework } from '@pracstack/web-runner';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildContexts, buildLocalImages, localImage, WEB_RUNNERS } from '../scripts/build';
 import { verifyWebRunners, WEB_VERIFY_FRAMEWORKS, type WebCheck } from './web-verify';
@@ -18,7 +18,7 @@ import { verifyWebRunners, WEB_VERIFY_FRAMEWORKS, type WebCheck } from './web-ve
  */
 const skip = process.env['PRACSTACK_SKIP_DOCKER_TESTS'] === '1';
 const exec = promisify(execFile);
-const MEMORY_MB: Record<WebRunnerFramework, number> = {
+const MEMORY_MB: Record<HttpRunnerFramework, number> = {
   aspnetcore: 3008,
   'spring-boot': 3008,
   django: 2048,

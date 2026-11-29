@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   checkRegions,
   fillRegions,
+  isMarkerLike,
   migrateRegions,
   parseRegions,
+  regionMarkers,
   unbalancedRegion,
 } from './web-regions';
 
@@ -162,5 +164,24 @@ describe('unbalancedRegion', () => {
     ['String s = "abc;', 'not closed'],
   ])('rejects %j', (code, message) => {
     expect(unbalancedRegion(code, 'java')).toContain(message);
+  });
+});
+
+describe('HTML and CSS region markers', () => {
+  it('finds regions in templates and stylesheets', () => {
+    const html =
+      '<h1>Cart</h1>\n<!-- BEGIN EDITABLE: items -->\n<p>todo</p>\n<!-- END EDITABLE: items -->\n';
+    const parsed = parseRegions(html);
+    expect(parsed.ok && parsed.regions.map((r) => [r.id, html.slice(r.start, r.end)])).toEqual([
+      ['items', '<p>todo</p>'],
+    ]);
+    const css = '.a {}\n/* BEGIN EDITABLE: theme */\n.b {}\n/* END EDITABLE: theme */\n';
+    const parsedCss = parseRegions(css);
+    expect(parsedCss.ok && parsedCss.regions.map((r) => r.id)).toEqual(['theme']);
+    expect(regionMarkers('src/app/cart.html', 'x')).toEqual({
+      begin: '<!-- BEGIN EDITABLE: x -->',
+      end: '<!-- END EDITABLE: x -->',
+    });
+    expect(isMarkerLike('<!-- END EDITABLE: x')).toBe(true);
   });
 });

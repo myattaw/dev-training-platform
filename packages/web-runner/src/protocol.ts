@@ -14,22 +14,34 @@
  * docs/execution-security.md for the threat model.
  */
 
+import type { UiScenarioResult } from '@pracstack/content-model';
+
 /** Frameworks with an application runner image. */
-export type WebRunnerFramework = 'aspnetcore' | 'spring-boot' | 'django';
+export type WebRunnerFramework = 'aspnetcore' | 'spring-boot' | 'django' | 'angular';
 
 export const WEB_RUNNER_FRAMEWORKS: readonly WebRunnerFramework[] = [
   'aspnetcore',
   'spring-boot',
   'django',
+  'angular',
 ];
 
+/** Frameworks whose application runs in a browser: tested by the browser probe (UI scenarios). */
+export const BROWSER_FRAMEWORKS: readonly WebRunnerFramework[] = ['angular'];
+
+/** Frameworks whose application is an HTTP server, tested by the HTTP probe. */
+export type HttpRunnerFramework = Exclude<WebRunnerFramework, 'angular'>;
+
 /** Container images. Bump a tag when its Dockerfile or entry script changes. */
-export const WEB_RUNNER_IMAGES: Readonly<Record<WebRunnerFramework | 'probe', string>> = {
-  aspnetcore: 'pracstack-web-aspnetcore:1',
-  'spring-boot': 'pracstack-web-spring-boot:1',
-  django: 'pracstack-web-django:1',
-  probe: 'pracstack-web-probe:3',
-};
+export const WEB_RUNNER_IMAGES: Readonly<Record<WebRunnerFramework | 'probe' | 'browser', string>> =
+  {
+    aspnetcore: 'pracstack-web-aspnetcore:1',
+    'spring-boot': 'pracstack-web-spring-boot:1',
+    django: 'pracstack-web-django:1',
+    angular: 'pracstack-web-angular:1',
+    probe: 'pracstack-web-probe:3',
+    browser: 'pracstack-web-browser:1',
+  };
 
 /** The port every application listens on, on 127.0.0.1 inside its container. */
 export const APP_PORT = 8080;
@@ -112,3 +124,23 @@ export interface BuildDiagnostic {
   readonly column?: number;
   readonly message: string;
 }
+
+/* ---------- Frontend applications (browser probe) ---------- */
+
+/** The learner's built application as one file for the sandboxed preview frame (untrusted). */
+export interface PreviewBundle {
+  readonly script: string;
+  readonly styles: string;
+}
+
+/** What the browser probe returns (untrusted: the page is learner code; sanitized by the runner). */
+export type UiProbeResult =
+  | {
+      readonly kind: 'completed';
+      readonly results: readonly UiScenarioResult[];
+      /** The page's console output across scenarios (bounded). */
+      readonly console: readonly string[];
+      readonly preview?: PreviewBundle;
+    }
+  | { readonly kind: 'not-ready'; readonly message: string }
+  | { readonly kind: 'unavailable'; readonly message: string };

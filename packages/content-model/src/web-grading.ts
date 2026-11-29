@@ -1,4 +1,4 @@
-import type { HttpTestStep, JsonAssertion, WebTest } from './web-challenge';
+import type { HttpTestStep, HttpWebTest, JsonAssertion } from './web-challenge';
 
 /**
  * Grades the raw HTTP responses of a web-challenge run against its tests.
@@ -41,7 +41,7 @@ export interface WebTestResult {
 }
 
 export function gradeWebTest(
-  test: WebTest,
+  test: HttpWebTest,
   responses: readonly (HttpResponseLike | undefined)[],
 ): WebTestResult {
   const steps: WebStepResult[] = [];

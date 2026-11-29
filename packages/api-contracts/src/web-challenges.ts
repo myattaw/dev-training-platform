@@ -23,6 +23,11 @@ export interface WebChallengeResponse {
   readonly progress: WebChallengeProgress | null;
   /** Whether this server can run applications (false: browse only). */
   readonly executionAvailable: boolean;
+  /**
+   * Frameworks whose projects this server can run (a subset of the challenge's
+   * available frameworks; e.g. Angular runs locally but may not be deployed).
+   */
+  readonly executionFrameworks?: readonly WebFramework[];
 }
 
 /** GET /api/web-challenges/:id/frameworks/:framework/project — the starter project. */
@@ -48,7 +53,9 @@ export type WebVerdict =
   | 'resource-limit-exceeded'
   | 'infrastructure-error'
   /** HTTP-client runs only: the application ran and the requests were sent (not graded). */
-  | 'responded';
+  | 'responded'
+  /** Preview runs only: the application was built for the preview (not graded). */
+  | 'built';
 
 export const WEB_VERDICT_LABELS: Readonly<Record<WebVerdict, string>> = {
   accepted: 'Accepted',
@@ -59,6 +66,7 @@ export const WEB_VERDICT_LABELS: Readonly<Record<WebVerdict, string>> = {
   'resource-limit-exceeded': 'Resource limit exceeded',
   'infrastructure-error': 'Infrastructure error',
   responded: 'Responses received',
+  built: 'Application built',
 };
 
 export interface WebDiagnostic {
@@ -87,13 +95,30 @@ export interface WebRunResult {
   readonly durationMs?: number;
   /** HTTP-client runs: each request with what came back, in order. */
   readonly exchanges?: readonly WebHttpExchange[];
+  /**
+   * Frontend visible-test and preview runs: the learner's built application as
+   * one file, for the workspace's sandboxed preview frame (untrusted content:
+   * never run it in the PracStack page itself).
+   */
+  readonly preview?: WebPreviewBundle;
+  /** Frontend visible-test runs: what the application printed to the browser console. */
+  readonly console?: readonly string[];
+}
+
+/** A built frontend application for the preview frame (see docs/frontend-preview.md). */
+export interface WebPreviewBundle {
+  /** One ES module with the whole application. */
+  readonly script: string;
+  readonly styles: string;
 }
 
 /**
  * `visible`: run the visible tests (not recorded). `submit`: graded and recorded.
  * `requests`: send the learner's own requests (HTTP client; not graded, not recorded).
+ * `preview`: frontend challenges: build the application for the preview only
+ * (no tests; not graded, not recorded).
  */
-export type WebRunMode = 'visible' | 'submit' | 'requests';
+export type WebRunMode = 'visible' | 'submit' | 'requests' | 'preview';
 
 /** POST /api/web-challenges/:id/runs */
 export interface CreateWebRunRequest {

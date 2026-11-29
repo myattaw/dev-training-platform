@@ -2,14 +2,17 @@ import type { ValidationIssue } from './validate';
 import { validateInstructionBlocks } from './validate';
 import type { WebChallengeSource, WebImplementationSource, WebTest } from './web-challenge';
 import { checkRegions, parseRegions, unbalancedRegion } from './web-regions';
-import { WEB_CATEGORY_LABELS, WEB_FRAMEWORKS } from './web-challenge';
+import { isUiTest, WEB_CATEGORY_LABELS, WEB_FRAMEWORKS } from './web-challenge';
+import { validateMockApi, validateUiTest } from './web-ui';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SAFE_PATH = /^(?!\/)(?!.*\/\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9_\-./]{1,200}$/;
 const CAPTURE = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
-/** Frameworks that have an application runner (Angular does not yet). */
-const RUNNABLE = new Set(['aspnetcore', 'spring-boot', 'django']);
+/** Frameworks that have an application runner. */
+const RUNNABLE = new Set(['aspnetcore', 'spring-boot', 'django', 'angular']);
+/** Frameworks whose applications run in the browser (UI tests, a preview, a mock API). */
+const FRONTEND = new Set(['angular']);
 const MAX_PROJECT_BYTES = 400_000;
 
 /**
@@ -64,7 +67,24 @@ export function validateWebChallenges(sources: readonly WebChallengeSource[]): V
       }
     }
 
+    const frontendImpls = source.implementations.filter((i) => FRONTEND.has(i.framework));
+    const stack = c.stack ?? 'backend';
+    if (frontendImpls.length > 0 && stack === 'backend') {
+      error(path, 'a challenge with a frontend framework needs stack frontend or full-stack');
+    }
+    if (stack === 'frontend' && frontendImpls.length !== source.implementations.length) {
+      error(path, 'a frontend challenge has frontend framework implementations only');
+    }
+    if (stack === 'frontend' && !c.frontend)
+      error(path, 'frontend challenges need a mock API setup');
+    if (c.frontend) validateMockApi(`${path}/mock-api`, c.frontend.mockApi, error);
     const tests = [...c.visibleTests, ...source.hiddenTests];
+    for (const t of tests) {
+      if (stack === 'frontend' && !isUiTest(t))
+        error(`${path}/test:${t.id}`, 'frontend challenges use UI tests');
+      if (stack === 'backend' && isUiTest(t))
+        error(`${path}/test:${t.id}`, 'backend challenges use HTTP tests');
+    }
     if (c.visibleTests.length < 1) error(path, 'at least one visible test is required');
     if (source.hiddenTests.length < 2) error(path, 'at least two hidden tests are required');
     const testIds = new Set<string>();
@@ -288,6 +308,10 @@ function validateTest(
   if (!ID.test(test.id)) error(path, 'test id must be kebab-case');
   if (!test.description.trim()) error(path, 'description is required');
   if (!ID.test(test.category)) error(path, 'category must be kebab-case');
+  if (isUiTest(test)) {
+    validateUiTest(path, test, error);
+    return;
+  }
   if (test.steps.length === 0) error(path, 'at least one step is required');
   const captured = new Set<string>();
   for (const [i, step] of test.steps.entries()) {
