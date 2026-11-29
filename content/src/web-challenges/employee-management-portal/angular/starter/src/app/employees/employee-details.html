@@ -1,0 +1,27 @@
+@if (employee(); as e) {
+  <article aria-labelledby="employee-name">
+    <h2 id="employee-name">{{ e.name }}</h2>
+    <dl>
+      <dt>Job title</dt>
+      <dd data-testid="job-title">{{ e.jobTitle }}</dd>
+      <dt>Department</dt>
+      <dd data-testid="department">{{ e.department }}</dd>
+      <dt>Email</dt>
+      <dd data-testid="email">{{ e.email }}</dd>
+      @if (e.managerId !== null) {
+        <dt>Manager</dt>
+        <dd>
+          <a [routerLink]="['/employees', e.managerId]">{{ e.managerName }}</a>
+        </dd>
+      }
+    </dl>
+    <p>
+      <a [routerLink]="['/employees', e.id, 'edit']">Edit employee</a> ·
+      <a routerLink="/employees">Back to employees</a>
+    </p>
+  </article>
+} @else if (notFound()) {
+  <app-not-found />
+} @else {
+  <p class="muted">Loading…</p>
+}

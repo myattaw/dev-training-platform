@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { WebDiagnostic, WebRun } from '@pracstack/api-contracts';
 import type { WebTest } from '@pracstack/content-model';
-import { describeStep } from '@pracstack/content-model';
+import {
+  describeAction,
+  describeExpectation,
+  describeStep,
+  isUiTest,
+} from '@pracstack/content-model';
 import { StatusIndicator } from '../../../shared/ui/status-indicator/status-indicator';
 import { VERDICT_LABELS, VERDICT_STATUS } from './labels';
 
@@ -125,12 +130,11 @@ import { VERDICT_LABELS, VERDICT_STATUS } from './labels';
             <details>
               <summary>{{ t.description }}</summary>
               <ol class="steps">
-                @for (s of t.steps; track $index) {
-                  @let d = describe(s);
+                @for (d of describe(t); track $index) {
                   <li>
                     <code>{{ d.request }}</code>
-                    @if (s.request.body) {
-                      <div class="mono body">{{ s.request.body }}</div>
+                    @if (d.body) {
+                      <div class="mono body">{{ d.body }}</div>
                     }
                     <div class="text-secondary">Expected: {{ d.expected }}</div>
                   </li>
@@ -226,7 +230,19 @@ export class RunResults {
 
   protected readonly verdictLabels = VERDICT_LABELS;
   protected readonly verdictStatus = VERDICT_STATUS;
-  protected readonly describe = describeStep;
+  /** What each step of a test does and expects, for HTTP and browser tests alike. */
+  protected describe(t: WebTest): readonly { request: string; body?: string; expected: string }[] {
+    if (isUiTest(t)) {
+      return t.steps.map((s) => ({
+        request: s.do ? describeAction(s.do) : 'Look at the page',
+        expected: (s.expect ?? []).map(describeExpectation).join('; ') || 'the action succeeds',
+      }));
+    }
+    return t.steps.map((s) => ({
+      ...describeStep(s),
+      ...(s.request.body ? { body: s.request.body } : {}),
+    }));
+  }
 
   protected readonly progressLabel = computed(() => {
     switch (this.run()?.status) {

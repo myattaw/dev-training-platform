@@ -30,6 +30,7 @@ const KEYBOARD_STEP = 2;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.vertical]': 'orientation() === "vertical"',
+    '[class.collapsed]': 'collapsed()',
     '[style.--split-size]': 'size() + "%"',
   },
   template: `
@@ -56,6 +57,17 @@ const KEYBOARD_STEP = 2;
       grid-template-columns: minmax(0, var(--split-size)) 1px minmax(0, 1fr);
       min-width: 0;
       min-height: 0;
+    }
+    /* Only the start pane: the end pane and the divider are hidden (not destroyed). */
+    :host(.collapsed) {
+      grid-template-columns: minmax(0, 1fr) 0 0;
+    }
+    :host(.vertical.collapsed) {
+      grid-template-rows: minmax(0, 1fr) 0 0;
+    }
+    :host(.collapsed) > .divider,
+    :host(.collapsed) > .pane:last-child {
+      display: none;
     }
     :host(.vertical) {
       grid-template-columns: none;
@@ -108,6 +120,8 @@ const KEYBOARD_STEP = 2;
 })
 export class SplitPane {
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+  /** Show only the start pane (e.g. no preview for this project, or the user collapsed it). */
+  readonly collapsed = input(false);
   readonly initialSize = input(50);
   readonly min = input(20);
   readonly max = input(80);

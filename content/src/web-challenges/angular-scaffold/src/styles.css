@@ -1,0 +1,83 @@
+/* Base styles provided by PracStack, so the assignment can focus on Angular. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 16px;
+  font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #16191f;
+  background: #fff;
+}
+h1 {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+h2 {
+  font-size: 16px;
+  margin: 16px 0 8px;
+}
+button {
+  font: inherit;
+  padding: 4px 10px;
+  border: 1px solid #8d99a8;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+button:hover {
+  background: #f2f4f7;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button.primary {
+  background: #1769aa;
+  border-color: #1769aa;
+  color: #fff;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid #8d99a8;
+  border-radius: 4px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+ul {
+  padding-left: 0;
+  list-style: none;
+}
+li {
+  padding: 6px 0;
+  border-bottom: 1px solid #e7eaee;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e7eaee;
+}
+.error {
+  color: #b3261e;
+  font-size: 13px;
+}
+.muted {
+  color: #5f6b7a;
+}
+:focus-visible {
+  outline: 2px solid #1769aa;
+  outline-offset: 2px;
+}

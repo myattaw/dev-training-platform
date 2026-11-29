@@ -269,92 +269,123 @@
             storageKey="layout:web-workspace-main"
             label="Resize the editor"
           >
-            <section paneStart class="editor-pane" aria-label="Editor">
-              <div class="tabs" role="tablist" aria-label="Open files">
-                @for (path of openTabs(); track path) {
-                  <div class="tab" [class.active]="path === active()">
-                    <button
-                      type="button"
-                      role="tab"
-                      class="tab-button"
-                      [attr.aria-selected]="path === active()"
-                      [title]="path"
-                      (click)="openFile(path)"
-                    >
-                      {{ fileName(path) }}
-                      @if (modified().has(path)) {
-                        <span class="dot" aria-label="edited">●</span>
-                      }
-                      @if (!isEditable(path)) {
-                        <app-icon name="lock" />
-                      }
-                    </button>
-                    @if (openTabs().length > 1) {
+            <app-split-pane
+              paneStart
+              orientation="horizontal"
+              [initialSize]="55"
+              [min]="25"
+              [max]="80"
+              storageKey="layout:web-workspace-preview"
+              label="Resize the preview"
+              [collapsed]="!l.frontend || previewCollapsed()"
+            >
+              <section paneStart class="editor-pane" aria-label="Editor">
+                <div class="tabs" role="tablist" aria-label="Open files">
+                  @for (path of openTabs(); track path) {
+                    <div class="tab" [class.active]="path === active()">
                       <button
                         type="button"
-                        class="tab-close"
-                        [attr.aria-label]="'Close ' + fileName(path)"
-                        (click)="closeTab(path, $event)"
+                        role="tab"
+                        class="tab-button"
+                        [attr.aria-selected]="path === active()"
+                        [title]="path"
+                        (click)="openFile(path)"
                       >
-                        <app-icon name="close" />
+                        {{ fileName(path) }}
+                        @if (modified().has(path)) {
+                          <span class="dot" aria-label="edited">●</span>
+                        }
+                        @if (!isEditable(path)) {
+                          <app-icon name="lock" />
+                        }
                       </button>
-                    }
-                  </div>
+                      @if (openTabs().length > 1) {
+                        <button
+                          type="button"
+                          class="tab-close"
+                          [attr.aria-label]="'Close ' + fileName(path)"
+                          (click)="closeTab(path, $event)"
+                        >
+                          <app-icon name="close" />
+                        </button>
+                      }
+                    </div>
+                  }
+                  <span class="tab-path text-secondary">{{ active() }}</span>
+                  @if (todos().length > 0) {
+                    <span class="todo-nav">
+                      <button
+                        type="button"
+                        class="btn btn--icon btn--sm"
+                        (click)="nextTodo(-1)"
+                        aria-label="Previous TODO (Alt+[)"
+                        title="Previous TODO (Alt+[)"
+                      >
+                        <app-icon name="chevron-right" class="flip" />
+                      </button>
+                      <span class="text-secondary">TODO</span>
+                      <button
+                        type="button"
+                        class="btn btn--icon btn--sm"
+                        (click)="nextTodo(1)"
+                        aria-label="Next TODO (Alt+])"
+                        title="Next TODO (Alt+])"
+                      >
+                        <app-icon name="chevron-right" />
+                      </button>
+                    </span>
+                  }
+                </div>
+                @if (!isEditable(active())) {
+                  <p class="file-note text-secondary">
+                    <app-icon name="lock" />
+                    {{
+                      accessOf(active()) === 'configuration'
+                        ? 'Project configuration provided by PracStack: read-only in this assignment.'
+                        : 'This file is provided by PracStack and is read-only. You can inspect it to understand the project.'
+                    }}
+                  </p>
                 }
-                <span class="tab-path text-secondary">{{ active() }}</span>
-                @if (todos().length > 0) {
-                  <span class="todo-nav">
-                    <button
-                      type="button"
-                      class="btn btn--icon btn--sm"
-                      (click)="nextTodo(-1)"
-                      aria-label="Previous TODO (Alt+[)"
-                      title="Previous TODO (Alt+[)"
-                    >
-                      <app-icon name="chevron-right" class="flip" />
-                    </button>
-                    <span class="text-secondary">TODO</span>
-                    <button
-                      type="button"
-                      class="btn btn--icon btn--sm"
-                      (click)="nextTodo(1)"
-                      aria-label="Next TODO (Alt+])"
-                      title="Next TODO (Alt+])"
-                    >
-                      <app-icon name="chevron-right" />
-                    </button>
-                  </span>
-                }
-              </div>
-              @if (!isEditable(active())) {
-                <p class="file-note text-secondary">
-                  <app-icon name="lock" />
-                  {{
-                    accessOf(active()) === 'configuration'
-                      ? 'Project configuration provided by PracStack: read-only in this assignment.'
-                      : 'This file is provided by PracStack and is read-only. You can inspect it to understand the project.'
-                  }}
-                </p>
+                <app-project-editor
+                  class="editor"
+                  [namespace]="namespace()"
+                  [files]="l.project.files"
+                  [contents]="contents()"
+                  [activePath]="active()"
+                  [readOnly]="timedOver()"
+                  [diagnostics]="diagnostics()"
+                  [revealLine]="revealLine()"
+                  (changed)="onChange($event)"
+                  (runRequested)="runTests('visible')"
+                  (submitRequested)="runTests('submit')"
+                  (todoRequested)="nextTodo($event)"
+                  (navigate)="goTo($event)"
+                  (shortcutsRequested)="openShortcuts()"
+                />
+              </section>
+              @if (l.frontend && l.challenge.frontend; as f) {
+                <section paneEnd class="preview-pane" aria-label="Application preview">
+                  <app-app-preview
+                    [bundle]="previewBundle()"
+                    [api]="f.mockApi"
+                    [path]="f.previewPath ?? '/'"
+                    [status]="previewStatus()"
+                    [disabled]="running() || !l.executionAvailable || timedOver()"
+                    (refresh)="buildPreview()"
+                    (consoleLine)="addConsoleLine($event)"
+                    (restarted)="previewConsole.set([])"
+                  />
+                </section>
               }
-              <app-project-editor
-                class="editor"
-                [namespace]="namespace()"
-                [files]="l.project.files"
-                [contents]="contents()"
-                [activePath]="active()"
-                [readOnly]="timedOver()"
-                [diagnostics]="diagnostics()"
-                [revealLine]="revealLine()"
-                (changed)="onChange($event)"
-                (runRequested)="runTests('visible')"
-                (submitRequested)="runTests('submit')"
-                (todoRequested)="nextTodo($event)"
-                (navigate)="goTo($event)"
-                (shortcutsRequested)="openShortcuts()"
-              />
-            </section>
+            </app-split-pane>
 
-            <section paneEnd class="bottom" aria-label="Tests, HTTP client and output">
+            <section
+              paneEnd
+              class="bottom"
+              [attr.aria-label]="
+                l.frontend ? 'Tests, console and output' : 'Tests, HTTP client and output'
+              "
+            >
               <app-tabs
                 idPrefix="bottom"
                 label="Results"
@@ -406,6 +437,35 @@
                     (openDiagnostic)="openDiagnostic($event)"
                   />
                 </div>
+              } @else if (bottomTab() === 'console') {
+                <div
+                  role="tabpanel"
+                  id="bottom-panel-console"
+                  aria-labelledby="bottom-tab-console"
+                  class="bottom-panel output"
+                >
+                  <h3 class="console-heading">Preview</h3>
+                  @if (previewConsole().length > 0) {
+                    <ol class="console" aria-live="polite">
+                      @for (line of previewConsole(); track $index) {
+                        <li [class]="'console-' + line.level">{{ line.text }}</li>
+                      }
+                    </ol>
+                  } @else {
+                    <p class="text-secondary">
+                      What your application logs in the preview (console.log, errors) appears here.
+                    </p>
+                  }
+                  @if (runShown()?.result?.console?.length) {
+                    <h3 class="console-heading">Last test run</h3>
+                    <pre class="logs">{{
+                      runShown()?.result?.console?.join(
+                        '
+'
+                      )
+                    }}</pre>
+                  }
+                </div>
               } @else if (bottomTab() === 'reference' && l.project.guide; as g) {
                 <div
                   role="tabpanel"
@@ -431,8 +491,13 @@
                     <pre class="logs">{{ outputRun()?.result?.logs?.join('\n') }}</pre>
                   } @else {
                     <p class="text-secondary">
-                      Application output appears here after Send requests or Run tests (graded
-                      submissions show none).
+                      @if (l.frontend) {
+                        The build output appears here after you build the preview or run the tests
+                        (graded submissions show none).
+                      } @else {
+                        Application output appears here after Send requests or Run tests (graded
+                        submissions show none).
+                      }
                     </p>
                   }
                 </div>

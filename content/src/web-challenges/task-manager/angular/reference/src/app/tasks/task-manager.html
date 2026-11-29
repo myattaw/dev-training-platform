@@ -1,0 +1,41 @@
+<!-- BEGIN EDITABLE: form -->
+<form (ngSubmit)="add()">
+  <label for="new-task">New task</label>
+  <input id="new-task" name="title" autocomplete="off" [(ngModel)]="newTitle" />
+  <button type="submit">Add task</button>
+</form>
+<!-- END EDITABLE: form -->
+
+<div class="filters" role="group" aria-label="Filter tasks">
+  <!-- BEGIN EDITABLE: filters -->
+  @for (option of filters; track option.value) {
+    <button
+      type="button"
+      [attr.aria-pressed]="filter() === option.value"
+      (click)="filter.set(option.value)"
+    >
+      {{ option.label }}
+    </button>
+  }
+  <!-- END EDITABLE: filters -->
+</div>
+
+<ul aria-label="Tasks">
+  <!-- BEGIN EDITABLE: list -->
+  @for (task of visibleTasks(); track task.id) {
+    <li [class.done]="task.done">
+      <label>
+        <input type="checkbox" [checked]="task.done" (change)="toggle(task.id)" />
+        {{ task.title }}
+      </label>
+      <button type="button" [attr.aria-label]="'Delete ' + task.title" (click)="remove(task.id)">
+        Delete
+      </button>
+    </li>
+  } @empty {
+    <li class="muted">No tasks to show.</li>
+  }
+  <!-- END EDITABLE: list -->
+</ul>
+
+<p data-testid="remaining">{{ remainingLabel() }}</p>

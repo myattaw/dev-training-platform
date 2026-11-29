@@ -30,6 +30,27 @@ export function parseDiagnostics(
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
+    if (framework === 'angular') {
+      // Angular CLI (esbuild): `✘ [ERROR] TS2339: Property … [plugin angular-compiler]`,
+      // then (after a blank line) `    /tmp/app/src/app/x.html:7:38:` (0-based column).
+      const m = /^(?:✘|X|×)?\s*\[ERROR\]\s+(.*?)(?:\s+\[plugin [^\]]+\])?$/.exec(line.trim());
+      if (!m) continue;
+      let at: RegExpExecArray | null = null;
+      for (let j = i + 1; j < lines.length && j <= i + 3 && !at; j++) {
+        at = /^\s+(\S+?\.[a-z]+):(\d+):(\d+):$/.exec(lines[j] ?? '');
+      }
+      add({
+        ...(at
+          ? {
+              file: relative(at[1] ?? ''),
+              line: Number(at[2]),
+              column: Number(at[3]) + 1,
+            }
+          : {}),
+        message: (m[1] ?? '').slice(0, 500),
+      });
+      continue;
+    }
     if (framework === 'aspnetcore') {
       const m = /^(.+?)\((\d+),(\d+)\): error ([A-Z]+\d+): (.*?)(?: \[[^\]]*\])?$/.exec(
         line.trim(),

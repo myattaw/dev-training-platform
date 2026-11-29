@@ -22,7 +22,7 @@ import {
   type WebBatchBody,
   type WebBatchKind,
   type WebBatchResponse,
-  type WebRunnerFramework,
+  type HttpRunnerFramework,
 } from '@pracstack/web-runner';
 import { runSequences, waitForApp } from '@pracstack/web-runner/probe-lib';
 import { cleanUp, newRunDir, startIsolated } from './isolate';
@@ -44,7 +44,7 @@ interface FrameworkConfig {
 }
 
 /** Per framework; the limits match the local Docker runner (DEFAULT_WEB_LIMITS). */
-export const WEB_FRAMEWORKS: Readonly<Record<WebRunnerFramework, FrameworkConfig>> = {
+export const WEB_FRAMEWORKS: Readonly<Record<HttpRunnerFramework, FrameworkConfig>> = {
   // dotnet build: MSBuild and Roslyn need many threads; no build servers, no telemetry.
   aspnetcore: {
     path: `/usr/share/dotnet:${SYSTEM_PATH}`,
@@ -106,7 +106,7 @@ interface LambdaContext {
 const REJECTED: WebBatchResponse = { body: '', signature: '' };
 
 export async function handler(raw: unknown, context?: LambdaContext): Promise<WebBatchResponse> {
-  const framework = process.env['WEB_FRAMEWORK'] as WebRunnerFramework | undefined;
+  const framework = process.env['WEB_FRAMEWORK'] as HttpRunnerFramework | undefined;
   const event = parseWebBatchEvent(raw);
   if (!framework || !(framework in WEB_FRAMEWORKS) || !event || event.framework !== framework) {
     return REJECTED;

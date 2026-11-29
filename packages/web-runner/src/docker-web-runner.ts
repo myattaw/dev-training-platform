@@ -1,14 +1,18 @@
 import { spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
+import type { UiScenario, UiScenarioResult } from '@pracstack/content-model';
 import { parseDiagnostics } from './diagnostics';
 import { tarProject } from './files';
 import {
   APP_PORT,
   type AppState,
   type BuildDiagnostic,
+  BROWSER_FRAMEWORKS,
   FINAL_STATES,
+  type PreviewBundle,
   type ProbeRequest,
   type ProbeResponse,
+  type UiProbeResult,
   type WebProject,
   WEB_RUNNER_IMAGES,
   type WebRunnerFramework,
@@ -53,6 +57,18 @@ export const DEFAULT_WEB_LIMITS: Readonly<Record<WebRunnerFramework, WebRunnerLi
     cpus: 2,
     pidsLimit: 256,
     tmpfsMb: 256,
+    maxOutputBytes: 4_000_000,
+    maxLogLines: 400,
+  },
+  // Angular CLI production build (AOT, strict templates, ~10–30 s), then a static file server.
+  angular: {
+    buildTimeoutMs: 180_000,
+    startupTimeoutMs: 20_000,
+    maxLifetimeMs: 15 * 60_000,
+    memoryMb: 2048,
+    cpus: 2,
+    pidsLimit: 256,
+    tmpfsMb: 512,
     maxOutputBytes: 4_000_000,
     maxLogLines: 400,
   },
@@ -135,6 +151,7 @@ export class DockerWebRunner {
       aspnetcore: { ...DEFAULT_WEB_LIMITS.aspnetcore, ...options.limits?.aspnetcore },
       'spring-boot': { ...DEFAULT_WEB_LIMITS['spring-boot'], ...options.limits?.['spring-boot'] },
       django: { ...DEFAULT_WEB_LIMITS.django, ...options.limits?.django },
+      angular: { ...DEFAULT_WEB_LIMITS.angular, ...options.limits?.angular },
     };
     this.probeLimits = { ...DEFAULT_PROBE_LIMITS, ...options.probe };
     this.maxConcurrent = options.maxConcurrent ?? 2;
@@ -146,7 +163,13 @@ export class DockerWebRunner {
   async check(
     frameworks: readonly WebRunnerFramework[] = ['aspnetcore', 'spring-boot', 'django'],
   ): Promise<{ readonly ok: true } | { readonly ok: false; readonly message: string }> {
-    const images = [...frameworks.map((f) => WEB_RUNNER_IMAGES[f]), WEB_RUNNER_IMAGES.probe];
+    const images = [
+      ...frameworks.map((f) => WEB_RUNNER_IMAGES[f]),
+      WEB_RUNNER_IMAGES.probe,
+      ...(frameworks.some((f) => BROWSER_FRAMEWORKS.includes(f))
+        ? [WEB_RUNNER_IMAGES.browser]
+        : []),
+    ];
     const result = await exec(this.docker, ['image', 'inspect', '--format', '{{.Id}}', ...images]);
     if (result.code === 0) return { ok: true };
     if (/cannot connect|error during connect|daemon/i.test(result.stderr)) {
@@ -444,6 +467,92 @@ export class WebApp {
     return result;
   }
 
+  /**
+   * Runs UI scenarios against the ready (frontend) application in the trusted
+   * browser probe, which joins this container's network namespace, and fetches
+   * the preview bundle when asked.
+   */
+  async sendUi(scenarios: readonly UiScenario[], preview: boolean): Promise<UiProbeResult> {
+    if (this.currentState !== 'ready') {
+      return { kind: 'not-ready', message: 'The application is not running.' };
+    }
+    const nonce = `@@BROWSER-${randomBytes(12).toString('hex')}@@`;
+    const name = `pracstack-browser-${randomUUID()}`;
+    const args = [
+      'run',
+      '--rm',
+      '-i',
+      '--pull',
+      'never',
+      '--name',
+      name,
+      '--label',
+      CONTAINER_LABEL,
+      '--network',
+      `container:${this.containerName}`,
+      '--read-only',
+      '--tmpfs',
+      '/tmp:rw,nosuid,nodev,size=256m',
+      '--cap-drop',
+      'ALL',
+      '--security-opt',
+      'no-new-privileges',
+      '--user',
+      '10001:10001',
+      '--memory',
+      '1536m',
+      '--memory-swap',
+      '1536m',
+      '--pids-limit',
+      '512',
+      '--cpus',
+      '2',
+      WEB_RUNNER_IMAGES.browser,
+    ];
+    const input = JSON.stringify({ nonce, port: APP_PORT, scenarios, preview });
+    const timeoutMs = 60_000 + scenarios.length * 35_000;
+    return new Promise((resolve) => {
+      const child = spawn(this.runner.docker, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+      const out: Buffer[] = [];
+      let bytes = 0;
+      let settled = false;
+      const finish = (result: UiProbeResult): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(result);
+      };
+      const timer = setTimeout(() => {
+        void exec(this.runner.docker, ['rm', '-f', name]);
+        child.kill();
+        finish({ kind: 'unavailable', message: 'The browser tests timed out.' });
+      }, timeoutMs);
+      child.stdout.on('data', (chunk: Buffer) => {
+        bytes += chunk.length;
+        if (bytes <= 16_000_000) out.push(chunk);
+      });
+      child.stderr.on('data', () => undefined);
+      child.on('error', () => finish({ kind: 'unavailable', message: 'Docker is not available.' }));
+      child.on('close', () => {
+        const line = Buffer.concat(out)
+          .toString('utf8')
+          .split('\n')
+          .find((l) => l.startsWith(nonce));
+        if (!line) {
+          finish(
+            this.exited
+              ? { kind: 'not-ready', message: 'The application is not running.' }
+              : { kind: 'unavailable', message: 'The browser probe failed.' },
+          );
+          return;
+        }
+        finish(parseUiProbeOutput(line.slice(nonce.length), scenarios));
+      });
+      child.stdin.on('error', () => undefined);
+      child.stdin.end(input);
+    });
+  }
+
   private runProbe(
     sequences: readonly (readonly ProbeRequest[])[],
     waitMs: number,
@@ -634,4 +743,75 @@ function execOut(
     child.on('error', () => resolve({ code: -1, stdout: '' }));
     child.on('close', (code) => resolve({ code, stdout }));
   });
+}
+
+/** Validates the browser probe's output (it reflects untrusted page content). */
+export function parseUiProbeOutput(text: string, scenarios: readonly UiScenario[]): UiProbeResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { kind: 'unavailable', message: 'The browser probe produced an unreadable result.' };
+  }
+  const v = parsed as { kind?: unknown; results?: unknown; console?: unknown; preview?: unknown };
+  if (
+    v.kind !== 'completed' ||
+    !Array.isArray(v.results) ||
+    v.results.length !== scenarios.length
+  ) {
+    return { kind: 'unavailable', message: 'The browser probe failed.' };
+  }
+  const results = v.results.map((r, i) => sanitizeUiResult(r, scenarios[i]));
+  const consoleLines = Array.isArray(v.console)
+    ? v.console
+        .filter((l): l is string => typeof l === 'string')
+        .slice(0, 200)
+        .map((l) => l.slice(0, 500))
+    : [];
+  const p = v.preview as { script?: unknown; styles?: unknown } | undefined;
+  const preview: PreviewBundle | undefined =
+    p && typeof p.script === 'string' && typeof p.styles === 'string' && p.script.length < 4_000_000
+      ? { script: p.script, styles: p.styles.slice(0, 1_000_000) }
+      : undefined;
+  return { kind: 'completed', results, console: consoleLines, ...(preview ? { preview } : {}) };
+}
+
+/** Bounds an observed value: strings, numbers, booleans, null, and small arrays/objects of them. */
+function boundValue(value: unknown, depth = 0): unknown {
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') return value.slice(0, 2000);
+  if (depth > 4) return null;
+  if (Array.isArray(value)) return value.slice(0, 500).map((x) => boundValue(x, depth + 1));
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(value as Record<string, unknown>).slice(0, 50)) {
+      out[k.slice(0, 100)] = boundValue(x, depth + 1);
+    }
+    return out;
+  }
+  return null;
+}
+
+function sanitizeUiResult(value: unknown, scenario: UiScenario | undefined): UiScenarioResult {
+  const v = (value ?? {}) as { observations?: unknown; failedStep?: unknown; pageErrors?: unknown };
+  const steps = scenario?.steps ?? [];
+  const observed = Array.isArray(v.observations) ? v.observations : [];
+  const observations = observed.slice(0, steps.length).map((list, i) => {
+    const want = steps[i]?.observe.length ?? 0;
+    const items = Array.isArray(list) ? list : [];
+    return Array.from({ length: want }, (_, j) => boundValue(items[j]));
+  });
+  const f = v.failedStep as { index?: unknown; message?: unknown } | undefined;
+  const failedStep =
+    f && typeof f.index === 'number' && Number.isInteger(f.index) && typeof f.message === 'string'
+      ? { index: Math.max(0, Math.min(steps.length, f.index)), message: f.message.slice(0, 300) }
+      : undefined;
+  const pageErrors = Array.isArray(v.pageErrors)
+    ? v.pageErrors
+        .filter((e): e is string => typeof e === 'string')
+        .slice(0, 50)
+        .map((e) => e.slice(0, 500))
+    : [];
+  return { observations, ...(failedStep ? { failedStep } : {}), pageErrors };
 }

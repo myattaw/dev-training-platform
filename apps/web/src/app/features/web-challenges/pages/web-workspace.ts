@@ -14,6 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import type {
   WebDiagnostic,
   WebHttpRequest,
+  WebPreviewBundle,
   WebRun,
   WebTimedSession,
   WebVerdict,
@@ -60,6 +61,7 @@ import {
 import { explainDiagnostic } from '../editor/hints';
 import { projectSymbols } from '../editor/project-symbols';
 import { FileTree, type TreeFilter } from '../ui/file-tree';
+import { AppPreview, type PreviewConsoleLine, type PreviewStatus } from '../ui/app-preview';
 import { HttpClient } from '../ui/http-client';
 import { type EditorTarget, ProjectEditor } from '../ui/project-editor';
 import { ReferencePanel } from '../ui/reference-panel';
@@ -67,7 +69,7 @@ import { RunResults } from '../ui/run-results';
 import { TaskPanel } from '../ui/task-panel';
 
 type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'saved-locally';
-type BottomTab = 'tests' | 'http' | 'output' | 'reference';
+type BottomTab = 'tests' | 'http' | 'console' | 'output' | 'reference';
 type SideTab = 'files' | 'tasks' | 'instructions';
 
 /** One editable region to complete (Next/Previous TODO goes through these in order). */
@@ -81,9 +83,15 @@ interface TodoTarget {
 interface Loaded {
   readonly challenge: WebChallenge;
   readonly project: WebImplementation;
+  /** Whether this server can run this framework's projects. */
   readonly executionAvailable: boolean;
   readonly starter: Readonly<Record<string, string>>;
+  /** A frontend challenge: the application preview replaces the HTTP client. */
+  readonly frontend: boolean;
 }
+
+/** Lines of the preview's console kept (the newest). */
+const MAX_CONSOLE_LINES = 500;
 
 /**
  * The multi-file workspace for a Web Development Challenge: edit the project,
@@ -111,6 +119,7 @@ interface Loaded {
     ConfirmDialog,
     TaskPanel,
     ReferencePanel,
+    AppPreview,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './web-workspace.html',
@@ -182,6 +191,22 @@ export class WebWorkspace {
   > = {};
   private destroyed = false;
 
+  /* ---------- Frontend preview ---------- */
+
+  /** The application as last built by a run (visible tests or a preview build). */
+  protected readonly previewBundle = signal<WebPreviewBundle | undefined>(undefined);
+  protected readonly previewCollapsed = signal(false);
+  protected readonly previewConsole = signal<readonly PreviewConsoleLine[]>([]);
+  /** The latest build failed (cleared by the next successful build). */
+  private readonly previewFailed = signal(false);
+  protected readonly previewStatus = computed<PreviewStatus>(() => {
+    const building = [this.run(), this.requestRun()].some(
+      (r) => r !== undefined && r.status !== 'completed' && r.mode !== 'submit',
+    );
+    if (building) return 'building';
+    return this.previewFailed() ? 'failed' : 'idle';
+  });
+
   protected readonly guide = computed(() => this.loaded()?.project.guide);
 
   protected readonly sideTabs = computed<readonly TabItem[]>(() => [
@@ -192,7 +217,9 @@ export class WebWorkspace {
 
   protected readonly bottomTabs = computed<readonly TabItem[]>(() => [
     { id: 'tests', label: 'Tests' },
-    { id: 'http', label: 'HTTP client' },
+    this.loaded()?.frontend
+      ? { id: 'console', label: 'Console' }
+      : { id: 'http', label: 'HTTP client' },
     { id: 'output', label: 'Output' },
     ...(this.guide() ? [{ id: 'reference', label: 'Reference' }] : []),
   ]);
@@ -421,8 +448,11 @@ export class WebWorkspace {
       this.loaded.set({
         challenge: detail.challenge,
         project,
-        executionAvailable: detail.executionAvailable,
+        executionAvailable:
+          detail.executionAvailable &&
+          (detail.executionFrameworks ?? [fw]).includes(fw as WebFramework),
         starter,
+        frontend: detail.challenge.stack === 'frontend',
       });
       this.contents.set(contents);
       this.savedRequests.set(readLocalRequests(id, fw));
@@ -696,6 +726,43 @@ export class WebWorkspace {
     }
   }
 
+  /* ---------- Frontend preview ---------- */
+
+  /** Builds the current code for the preview only (no tests; not graded). */
+  protected async buildPreview(): Promise<void> {
+    if (this.running()) return;
+    this.requestError.set(null);
+    this.flushLocal();
+    try {
+      const res = await this.service.createRun(this.id(), {
+        framework: this.framework() as WebFramework,
+        files: this.submittedFiles(),
+        mode: 'preview',
+      });
+      this.requestRun.set(res.run);
+      this.announce('Building the application for the preview.');
+      this.poll(res.run.id, 'requests');
+    } catch (err) {
+      this.runError.set(errorMessage(err));
+      this.bottomTab.set('tests');
+    }
+  }
+
+  private notePreview(run: WebRun): void {
+    const result = run.result;
+    if (!result || !this.loaded()?.frontend) return;
+    if (result.preview) {
+      this.previewFailed.set(false);
+      this.previewBundle.set(result.preview);
+    } else if (result.verdict === 'compilation-error') {
+      this.previewFailed.set(true);
+    }
+  }
+
+  protected addConsoleLine(line: PreviewConsoleLine): void {
+    this.previewConsole.update((lines) => [...lines, line].slice(-MAX_CONSOLE_LINES));
+  }
+
   /* ---------- HTTP client ---------- */
 
   protected async sendRequests(requests: WebHttpRequest[]): Promise<void> {
@@ -737,15 +804,18 @@ export class WebWorkspace {
         }
         this.latest.set(kind);
         this.recordOutcomes(res.run);
+        if (res.run.mode !== 'submit') this.notePreview(res.run);
         const verdict = res.run.result?.verdict ?? 'infrastructure-error';
         const what =
           res.run.mode === 'submit'
             ? 'Submission'
             : res.run.mode === 'requests'
               ? 'HTTP requests'
-              : res.run.tests
-                ? 'Task tests'
-                : 'Visible tests';
+              : res.run.mode === 'preview'
+                ? 'Preview'
+                : res.run.tests
+                  ? 'Task tests'
+                  : 'Visible tests';
         this.announce(`${what}: ${verdict.replace(/-/g, ' ')}.`);
         if (res.run.progress) this.service.recordProgress(res.run.progress);
         if (res.run.timedSessionId) {

@@ -13,8 +13,8 @@ import type {
   WebTimedSessionResponse,
   WebUsageResponse,
 } from '@pracstack/api-contracts';
-import type { WebFramework } from '@pracstack/content-model';
-import { enforceRegions, validateSubmittedFiles } from '@pracstack/web-runner';
+import { WEB_FRAMEWORK_LABELS, WEB_FRAMEWORKS, type WebFramework } from '@pracstack/content-model';
+import { BROWSER_FRAMEWORKS, enforceRegions, validateSubmittedFiles } from '@pracstack/web-runner';
 import type { EntitlementService } from '../account/entitlements';
 import type { Caller } from '../auth';
 import { ApiError, badRequest, notFound } from '../http';
@@ -64,6 +64,11 @@ export interface WebChallengeServiceDeps {
   readonly entitlements: EntitlementService;
   /** Where runs go (see WebRunWorker). Without it, web challenges are browse-only. */
   readonly dispatch?: WebRunDispatch;
+  /**
+   * Frameworks this server can build and run (default: all). On AWS, those with
+   * a deployed runner function; the others are browse-only, and say so.
+   */
+  readonly executionFrameworks?: readonly WebFramework[];
   readonly policy?: WebExecutionPolicy;
   readonly now: () => Date;
   readonly newId: () => string;
@@ -87,6 +92,12 @@ export class WebChallengeService {
     return this.deps.dispatch !== undefined;
   }
 
+  /** Frameworks whose projects can be run here. */
+  get executionFrameworks(): readonly WebFramework[] {
+    if (!this.executionAvailable) return [];
+    return this.deps.executionFrameworks ?? WEB_FRAMEWORKS;
+  }
+
   /* ---------- Catalog, details, projects ---------- */
 
   async detail(user: Caller, challengeId: string): Promise<WebChallengeResponse> {
@@ -98,6 +109,7 @@ export class WebChallengeService {
       challenge: content.challenge,
       progress: progress ? publicProgress(progress) : null,
       executionAvailable: this.executionAvailable,
+      executionFrameworks: [...this.executionFrameworks],
     };
   }
 
@@ -117,7 +129,10 @@ export class WebChallengeService {
 
   async progress(user: Caller): Promise<WebProgressResponse> {
     const records = await this.deps.store.listWebProgress(user.id);
-    return { challenges: records.map(publicProgress) };
+    return {
+      challenges: records.map(publicProgress),
+      executionFrameworks: [...this.executionFrameworks],
+    };
   }
 
   async history(user: Caller, challengeId: string): Promise<WebSubmissionsResponse> {
@@ -145,6 +160,21 @@ export class WebChallengeService {
   ): Promise<WebRunResponse> {
     const content = await this.accessible(user, challengeId);
     const { files } = prepareProject(content, request.framework, request.files);
+    if (this.executionAvailable && !this.executionFrameworks.includes(request.framework)) {
+      throw new ApiError(
+        'unavailable',
+        `Running ${WEB_FRAMEWORK_LABELS[request.framework]} projects is not available on this server yet. You can still open the project and read the assignment.`,
+      );
+    }
+    const browser = (BROWSER_FRAMEWORKS as readonly string[]).includes(request.framework);
+    if (request.mode === 'requests' && browser) {
+      throw badRequest(
+        'Frontend challenges have no HTTP client: run the tests or refresh the preview.',
+      );
+    }
+    if (request.mode === 'preview' && !browser) {
+      throw badRequest('Only frontend challenges have a preview.');
+    }
     if (request.tests) {
       const known = new Set(visibleTestsOf(content, request.framework).map((t) => t.id));
       if (request.tests.some((t) => !known.has(t))) {

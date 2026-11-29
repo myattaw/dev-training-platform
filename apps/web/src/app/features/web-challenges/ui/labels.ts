@@ -13,6 +13,7 @@ export const VERDICT_STATUS: Readonly<Record<WebVerdict, StatusType>> = {
   'resource-limit-exceeded': 'warning',
   'infrastructure-error': 'neutral',
   responded: 'success',
+  built: 'success',
 };
 
 /** Monaco language for a project file (syntax highlighting only; no language server). */

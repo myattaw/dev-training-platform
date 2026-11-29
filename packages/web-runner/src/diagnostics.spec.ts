@@ -101,3 +101,36 @@ describe('parseDiagnostics', () => {
     ]);
   });
 });
+
+describe('Angular build errors', () => {
+  it('reads the esbuild error blocks of the Angular CLI', () => {
+    const lines = [
+      'Application bundle generation failed. [4.933 seconds]',
+      '',
+      "✘ [ERROR] TS2339: Property 'qty' does not exist on type 'CartLine'. [plugin angular-compiler]",
+      '',
+      '    /tmp/app/src/app/cart/cart.ts:60:44:',
+      '      60 │     this.lines().reduce((sum, l) => sum + l.qty, 0),',
+      '',
+      "✘ [ERROR] NG8002: Can't bind to 'foo' since it isn't a known property of 'div'. [plugin angular-compiler]",
+      '',
+      '    /tmp/app/src/app/cart/cart.html:7:38:',
+      '✘ [ERROR] Could not resolve "./missing"',
+    ];
+    expect(parseDiagnostics('angular', lines)).toEqual([
+      {
+        file: 'src/app/cart/cart.ts',
+        line: 60,
+        column: 45,
+        message: "TS2339: Property 'qty' does not exist on type 'CartLine'.",
+      },
+      {
+        file: 'src/app/cart/cart.html',
+        line: 7,
+        column: 39,
+        message: "NG8002: Can't bind to 'foo' since it isn't a known property of 'div'.",
+      },
+      { message: 'Could not resolve "./missing"' },
+    ]);
+  });
+});

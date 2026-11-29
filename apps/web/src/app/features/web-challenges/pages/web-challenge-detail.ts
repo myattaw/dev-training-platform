@@ -107,10 +107,16 @@ import { VERDICT_LABELS } from '../ui/labels';
 
         <div class="aside">
           <app-panel heading="Start">
+            @let runnable = state.value.detail.executionFrameworks;
             @if (!state.value.detail.executionAvailable) {
               <app-alert type="info">
                 Running applications is not available on this server yet. You can open the project,
                 edit it and keep drafts.
+              </app-alert>
+            } @else if (runnable && selected() && !runnable.includes(selected())) {
+              <app-alert type="info">
+                Running {{ labels[selected()] }} projects is available locally but not on this
+                server yet. You can open the project, read the tasks, edit it and keep drafts.
               </app-alert>
             }
             <fieldset class="frameworks">

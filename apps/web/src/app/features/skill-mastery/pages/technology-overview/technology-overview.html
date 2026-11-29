@@ -85,6 +85,34 @@
     }
   }
 
+  @if (topicIndex().length >= 6) {
+    <section class="find" aria-label="Find a skill">
+      <label class="find-search">
+        <span class="sr-only">Find a skill</span>
+        <input
+          class="input"
+          type="search"
+          placeholder="Find a skill: forms, routing, RxJS, testing…"
+          [value]="query()"
+          (input)="onQuery($event)"
+        />
+      </label>
+      <p class="find-summary text-secondary">
+        {{ state.value.skills.length }} skills in {{ topicIndex().length }} topics ·
+        {{ questionTotal() }} questions
+      </p>
+      <nav class="topic-index" aria-label="Topics">
+        @for (t of topicIndex(); track t.id) {
+          <a [href]="'#topic-' + t.id" (click)="query.set('')"
+            >{{ t.name }} <span class="text-secondary">{{ t.mastered }}/{{ t.total }}</span></a
+          >
+        }
+      </nav>
+    </section>
+  }
+  @if (query() && topics().length === 0) {
+    <p class="no-match text-secondary">No skills match “{{ query() }}”.</p>
+  }
   <div class="topics">
     @for (group of topics(); track group.topic.id) {
       <app-panel

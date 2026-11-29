@@ -27,6 +27,8 @@ import { parseCreateWebRun, parseWebHttpRequest } from './web-validation';
  * `npm run web-runners:build`; PRACSTACK_SKIP_DOCKER_TESTS=1 skips it).
  */
 const employee = WEB_CHALLENGES[0]?.source as WebChallengeSource;
+const cart = WEB_CHALLENGES.find((e) => e.source.challenge.id === 'shopping-cart')
+  ?.source as WebChallengeSource;
 const proOnly: WebChallengeSource = {
   ...employee,
   challenge: { ...employee.challenge, id: 'pro-employee-api', access: 'pro' },
@@ -44,7 +46,7 @@ const content = createContentSource(
   [],
   undefined,
   [],
-  [toContent(employee), toContent(proOnly)],
+  [toContent(employee), toContent(proOnly), toContent(cart)],
 );
 
 const reference = (framework: string): Record<string, string> =>
@@ -121,6 +123,50 @@ describe('web challenges API (no execution)', () => {
     });
     expect(res.status).toBe(503);
     expect(body<WebUsageResponse>(await t.call('GET', '/api/me/web-usage')).executionsUsed).toBe(0);
+  });
+
+  it('keeps run modes to their kind of project, and says when a framework cannot run here', async () => {
+    // A runner that accepts work, but this server runs only the backend frameworks.
+    const t = testApi({
+      content,
+      webDispatch: () => Promise.resolve(),
+      webExecutionFrameworks: ['aspnetcore', 'spring-boot', 'django'],
+    });
+    const run = (id: string, framework: string, mode: string) =>
+      t.call('POST', `/api/web-challenges/${id}/runs`, { framework, files: {}, mode });
+    // Angular is listed as browse-only, and its runs are refused with a clear message.
+    const detail = body<{ executionFrameworks?: string[] }>(
+      await t.call('GET', '/api/web-challenges/shopping-cart'),
+    );
+    expect(detail.executionFrameworks).toEqual(['aspnetcore', 'spring-boot', 'django']);
+    const refused = await run('shopping-cart', 'angular', 'visible');
+    expect(refused.status).toBe(503);
+    expect(JSON.stringify(refused.body)).toMatch(
+      /Angular projects is not available on this server/,
+    );
+    // Preview runs are for frontend projects; the HTTP client is for backends.
+    expect((await run('employee-rest-api', 'django', 'preview')).status).toBe(400);
+    const everywhere = testApi({ content, webDispatch: () => Promise.resolve() });
+    expect(
+      (
+        await everywhere.call('POST', '/api/web-challenges/shopping-cart/runs', {
+          framework: 'angular',
+          files: {},
+          mode: 'requests',
+          requests: [{ method: 'GET', path: '/api/x' }],
+        })
+      ).status,
+    ).toBe(400);
+    // A frontend preview run is accepted where Angular can run.
+    expect(
+      (
+        await everywhere.call('POST', '/api/web-challenges/shopping-cart/runs', {
+          framework: 'angular',
+          files: {},
+          mode: 'preview',
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it('accepts only editable files, with safe paths and bounded sizes', async () => {
@@ -547,9 +593,9 @@ describe.skipIf(skip)('web challenges API (real framework runners)', { timeout: 
     // Not graded and never an attempt.
     expect(run.result?.visible).toEqual([]);
     expect(run.progress).toBeUndefined();
-    expect(body<WebProgressResponse>(await t.call('GET', '/api/web-challenges/progress'))).toEqual({
-      challenges: [],
-    });
+    expect(
+      body<WebProgressResponse>(await t.call('GET', '/api/web-challenges/progress')).challenges,
+    ).toEqual([]);
   });
 
   it('enforces one running application per user and the daily quota', async () => {

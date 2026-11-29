@@ -1,0 +1,24 @@
+<!-- BEGIN EDITABLE: form -->
+<!-- TODO (task "Build the New task form"): a <form> that calls add() on (ngSubmit), with
+     <label for="new-task">New task</label>, an <input id="new-task" name="title"> two-way
+     bound to newTitle with [(ngModel)], and <button type="submit">Add task</button>. -->
+<!-- END EDITABLE: form -->
+
+<div class="filters" role="group" aria-label="Filter tasks">
+  <!-- BEGIN EDITABLE: filters -->
+  <!-- TODO (task "Add the filter buttons"): one <button type="button"> per entry of `filters`
+       (@for), showing its label (All, Active, Completed), with
+       [attr.aria-pressed]="filter() === option.value" and a click that selects it. -->
+  <!-- END EDITABLE: filters -->
+</div>
+
+<ul aria-label="Tasks">
+  <!-- BEGIN EDITABLE: list -->
+  <!-- TODO (task "List the tasks"): one <li> per task of visibleTasks() (@for, tracked by id):
+       a <label> wrapping a checkbox ([checked]="task.done", (change) calls toggle(task.id))
+       and the title, then a button with the aria-label "Delete <title>" that calls
+       remove(task.id). With no tasks to show, one <li> with "No tasks to show." -->
+  <!-- END EDITABLE: list -->
+</ul>
+
+<p data-testid="remaining">{{ remainingLabel() }}</p>

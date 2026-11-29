@@ -1,0 +1,37 @@
+<section aria-labelledby="catalog-heading">
+  <h2 id="catalog-heading">Products</h2>
+
+  <!-- BEGIN EDITABLE: loading -->
+  @if (loading()) {
+    <p role="status">Loading products…</p>
+  }
+  <!-- END EDITABLE: loading -->
+
+  <!-- BEGIN EDITABLE: error -->
+  @if (failed() && !loading()) {
+    <div class="error" role="alert">
+      <span>Products could not be loaded. Please try again.</span>
+      <button type="button" (click)="load()">Try again</button>
+    </div>
+  }
+  <!-- END EDITABLE: error -->
+
+  <!-- BEGIN EDITABLE: product-list -->
+  <ul aria-label="Products">
+    @for (product of products(); track product.id) {
+      <li>
+        <span class="name">{{ product.name }}</span>
+        <span class="category">{{ product.category }}</span>
+        <span class="price">{{ formatPrice(product.priceCents) }}</span>
+        @if (product.inStock) {
+          <span class="badge">In stock</span>
+        } @else {
+          <span class="out">Out of stock</span>
+        }
+      </li>
+    } @empty {
+      <li>No products available.</li>
+    }
+  </ul>
+  <!-- END EDITABLE: product-list -->
+</section>

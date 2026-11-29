@@ -73,7 +73,9 @@ describe('the real content', { timeout: 120_000 }, () => {
     ]);
     expect(manifest.technologies).toEqual([
       expect.objectContaining({ id: 'typescript', skillCount: 8 }),
-      expect.objectContaining({ id: 'angular', skillCount: 2 }),
+      expect.objectContaining({ id: 'html', skillCount: 6 }),
+      expect.objectContaining({ id: 'css', skillCount: 9 }),
+      expect.objectContaining({ id: 'angular', skillCount: 51 }),
       expect.objectContaining({ id: 'postgresql', skillCount: 6 }),
       expect.objectContaining({ id: 'oracle-sql', skillCount: 5 }),
       expect.objectContaining({ id: 'oracle-plsql', skillCount: 8 }),
@@ -173,6 +175,10 @@ describe('the real content', { timeout: 120_000 }, () => {
     expect(roles.map((r) => [r.id, r.status])).toEqual([
       ['dotnet-backend-developer', 'available'],
       ['fullstack-angular-dotnet-developer', 'available'],
+      ['junior-angular-developer', 'available'],
+      ['frontend-developer', 'available'],
+      ['enterprise-angular-developer', 'available'],
+      ['fullstack-angular-java-developer', 'available'],
       ['csharp-dotnet-developer', 'available'],
       ['aspnet-core-backend-developer', 'available'],
       ['sql-server-database-developer', 'available'],

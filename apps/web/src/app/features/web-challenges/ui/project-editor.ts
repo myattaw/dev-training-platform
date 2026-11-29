@@ -16,6 +16,9 @@ import { parseRegions, type WebFileAccess } from '@pracstack/content-model';
 import type * as Monaco from 'monaco-editor';
 import { loadMonaco, MONACO_THEME, type MonacoApi } from '../../../shared/editor/monaco-loader';
 import { hasSyntaxCheck, SyntaxChecker } from '../../../shared/editor/syntax-checker';
+import { registerAngularImports } from '../editor/angular-imports';
+import { inAngularProject, registerAngularTemplateAssist } from '../editor/angular-templates';
+import { enableAngularTypeScript } from '../editor/angular-typescript';
 import { attachModel, registerProjectAssist, setFix } from '../editor/assist';
 import { definitionAt } from '../editor/definitions';
 import type { ExplainedDiagnostic } from '../editor/hints';
@@ -130,6 +133,8 @@ export class ProjectEditor {
   private viewStates = new Map<string, Monaco.editor.ICodeEditorViewState | null>();
   private current: string | undefined;
   private destroyed = false;
+  /** Undoes the Angular TypeScript settings (shared by every Monaco editor). */
+  private restoreTypeScript: (() => void) | undefined;
   private applying = false;
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private unguards: (() => void)[] = [];
@@ -205,6 +210,7 @@ export class ProjectEditor {
 
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.restoreTypeScript?.();
       clearTimeout(this.checkTimer);
       this.disposeModels();
       this.editor?.dispose();
@@ -275,6 +281,15 @@ export class ProjectEditor {
     if (this.destroyed) return;
     this.monaco = monaco;
     registerProjectAssist(monaco);
+    // Angular projects: the real framework types in the TypeScript worker, and template help.
+    if (this.files().some((f) => f.path === 'angular.json')) {
+      registerAngularTemplateAssist(monaco);
+      registerAngularImports(monaco, (model) => inAngularProject(monaco, model));
+      const restore = await enableAngularTypeScript(monaco);
+      if (this.destroyed) restore();
+      else this.restoreTypeScript = restore;
+    }
+    if (this.destroyed) return;
     this.editor = monaco.editor.create(this.host().nativeElement, {
       theme: MONACO_THEME,
       automaticLayout: true,

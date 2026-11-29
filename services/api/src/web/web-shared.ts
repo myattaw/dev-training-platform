@@ -59,7 +59,7 @@ export function prepareProject(
 ): { project: WebProject; files: Readonly<Record<string, string>> } {
   const starter = content.projects.find((p) => p.framework === framework);
   const grading = content.grading.implementations.find((i) => i.framework === framework);
-  if (!starter || !grading || starter.status !== 'available' || framework === 'angular') {
+  if (!starter || !grading || starter.status !== 'available') {
     throw badRequest('That framework is not available for this challenge.');
   }
   const editable = starter.files.filter((f) => f.editable).map((f) => f.path);
@@ -85,11 +85,12 @@ export function toRunResult(
   outcome: WebTestRun,
   visibleCount: number,
   hidden: readonly WebTest[],
-  mode: 'visible' | 'submit',
+  mode: 'visible' | 'submit' | 'preview',
 ): WebRunResult {
   const base = { diagnostics: [], visible: [], hidden: [], logs: [] };
   // Application output can echo hidden-test requests: it is only returned for visible runs.
-  const logs = (l: readonly string[]) => (mode === 'visible' ? l.slice(-200) : []);
+  const ownRun = mode !== 'submit';
+  const logs = (l: readonly string[]) => (ownRun ? l.slice(-200) : []);
   switch (outcome.kind) {
     case 'completed': {
       const visible = outcome.results.slice(0, visibleCount);
@@ -98,14 +99,18 @@ export function toRunResult(
         passed: r.passed,
       }));
       const passed = outcome.results.every((r) => r.passed);
-      const verdict: WebVerdict = passed ? 'accepted' : 'tests-failed';
+      const verdict: WebVerdict =
+        mode === 'preview' ? 'built' : passed ? 'accepted' : 'tests-failed';
       return {
         ...base,
-        verdict: mode === 'visible' && passed ? 'accepted' : verdict,
+        verdict,
         visible,
         hidden: hiddenResults,
         logs: logs(outcome.logs),
         durationMs: outcome.durationMs,
+        // Frontend: the learner's own built app for the preview, and its console output.
+        ...(ownRun && outcome.preview ? { preview: outcome.preview } : {}),
+        ...(ownRun && outcome.console ? { console: outcome.console.slice(0, 200) } : {}),
       };
     }
     case 'build-failed':

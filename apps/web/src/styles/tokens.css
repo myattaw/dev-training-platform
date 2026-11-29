@@ -45,6 +45,8 @@
   /* Track accents (dashboard and landing cards); each passes 4.5:1 on white */
   --color-track-typescript: #2f6db5;
   --color-track-angular: #b3132d;
+  --color-track-html: #b8461b;
+  --color-track-css: #2a5db0;
   --color-track-postgresql: #2f5d86;
   --color-track-oracle-sql: #b13d22;
   --color-track-oracle-plsql: #8a3a1c;

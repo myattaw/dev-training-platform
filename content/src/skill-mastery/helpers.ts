@@ -16,3 +16,7 @@ export const json = (source: string): CodeSnippet => ({ language: 'json', source
 
 /** Plain text: logs, Power Fx, DAX, HTTP exchanges and other artifacts that are not compiled. */
 export const plain = (source: string): CodeSnippet => ({ language: 'text', source });
+
+export const html = (source: string): CodeSnippet => ({ language: 'html', source });
+
+export const css = (source: string): CodeSnippet => ({ language: 'css', source });

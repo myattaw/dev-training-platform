@@ -11,8 +11,8 @@
  * paid plans: Java, Spring Boot, Swift, C#, Azure, AWS, Power Platform (the
  * Power BI logo), Oracle (its ring symbol, drawn here: the wordmark is
  * unreadable in a tile). Remove an entry to go back to its text monogram.
- * SQL Server and Engineering practices use generic symbols (a database, a
- * gear), not brand logos. See docs/third-party-assets.md.
+ * SQL Server, Engineering practices, HTML and CSS use generic symbols (a
+ * database, a gear, angle brackets, braces), not brand logos. See docs/third-party-assets.md.
  */
 
 export interface TechLogo {
@@ -31,6 +31,15 @@ export interface TechLogo {
 }
 
 export const TECH_LOGOS: Readonly<Record<string, TechLogo>> = {
+  // HTML and CSS: generic symbols drawn here (angle brackets, braces), not the W3C logos.
+  html: {
+    style: 'tile',
+    path: 'M8 6.5L2 12l6 5.5 1.3-1.4L4.8 12l4.5-4.1ZM13.2 4.5l1.8.5-4.2 14.5-1.8-.5ZM16 6.5l6 5.5-6 5.5-1.3-1.4 4.5-4.1-4.5-4.1Z',
+  },
+  css: {
+    style: 'tile',
+    path: 'M9 4C6.5 4 6 5.2 6 7v3c0 1-.5 1.5-2 2 1.5.5 2 1 2 2v3c0 1.8.5 3 3 3v-1.7c-1 0-1.2-.4-1.2-1.5v-3c0-1-.5-1.5-1.5-1.8 1-.3 1.5-.8 1.5-1.8v-3c0-1.1.2-1.5 1.2-1.5ZM15 4c2.5 0 3 1.2 3 3v3c0 1 .5 1.5 2 2-1.5.5-2 1-2 2v3c0 1.8-.5 3-3 3v-1.7c1 0 1.2-.4 1.2-1.5v-3c0-1 .5-1.5 1.5-1.8-1-.3-1.5-.8-1.5-1.8v-3c0-1.1-.2-1.5-1.2-1.5Z',
+  },
   // SQL Server: a generic database (three stacked disks), not Microsoft's logo.
   'sql-server': {
     style: 'tile',

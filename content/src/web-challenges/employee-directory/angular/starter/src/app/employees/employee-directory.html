@@ -1,0 +1,45 @@
+<div class="filters">
+  <div class="field">
+    <label for="employee-search">Search employees</label>
+    <input
+      #search
+      id="employee-search"
+      type="search"
+      placeholder="Name or job title"
+      [value]="query()"
+      (input)="query.set(search.value)"
+    />
+  </div>
+  <div class="field">
+    <label for="department-filter">Department</label>
+    <select
+      #departmentSelect
+      id="department-filter"
+      [value]="department()"
+      (change)="department.set(departmentSelect.value)"
+    >
+      <option value="">All departments</option>
+      <!-- BEGIN EDITABLE: department-options -->
+      <!-- TODO (task "Offer the departments"): one <option> per department in departments(),
+           its value and its text both the department's name. -->
+      <!-- END EDITABLE: department-options -->
+    </select>
+  </div>
+  <button type="button" (click)="clearFilters()">Clear filters</button>
+</div>
+
+@if (loaded()) {
+  <!-- BEGIN EDITABLE: count -->
+  <!-- TODO (task "Show the count"): a <p data-testid="result-count"> that reads
+       "Showing <shown> of <total> employees", e.g. "Showing 3 of 10 employees". -->
+  <!-- END EDITABLE: count -->
+
+  <!-- BEGIN EDITABLE: list -->
+  <!-- TODO (task "List the employees"): when visibleEmployees() has employees, a
+       <ul class="cards" aria-label="Employees"> with one <li> per employee holding
+       <app-employee-card [employee]="employee" /> (@for, tracked by id);
+       otherwise (@if / @else) a <p class="empty">No employees match your filters.</p> -->
+  <!-- END EDITABLE: list -->
+} @else {
+  <p class="muted">Loading employees…</p>
+}

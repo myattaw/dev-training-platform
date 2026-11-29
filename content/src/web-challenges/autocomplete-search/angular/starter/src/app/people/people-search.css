@@ -1,0 +1,27 @@
+/* Styles for the search (provided). */
+.search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+input {
+  width: 280px;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-width: 420px;
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+}
+li {
+  padding: 6px 10px;
+}
+li + li {
+  border-top: 1px solid #eef1f4;
+}
+.title {
+  color: #5b6573;
+}

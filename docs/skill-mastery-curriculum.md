@@ -14,7 +14,8 @@ learner can reach mastery (docs/scoring.md) without being served a repeat.
 | Executed SQL | `sql-query` questions | The reference query runs on the sample data and two hidden datasets, in PGlite (PostgreSQL) or Oracle Database Free; it must succeed everywhere, and the hidden data must give a different result than the sample (so hard-coded answers fail). |
 | Compiled and run | TypeScript predict-output | Compiled with `strict`, run in a sandbox; the output must match the key. |
 | Compiled | TypeScript fill-in-blank | Compiled once per accepted answer. |
-| Answer key vs compiler | Multiple choice with `typeCheck` | "Does this compile?", "Which compile?" and "What type is inferred?" (exact type identity). Angular snippets compile against the real `@angular/core` types. |
+| Answer key vs compiler | Multiple choice with `typeCheck` | "Does this compile?", "Which compile?" and "What type is inferred?" (exact type identity). |
+| Angular compiler and runtime | Angular and RxJS snippets | Compiled by the Angular compiler (AOT, `strictTemplates`): templates are type-checked. `renders`, `logs` and `throws` keys are checked by running the code with the real framework in jsdom (zoneless; TestBed snippets in their own process); predict-output signal and RxJS code runs with the real libraries (content/src/checks/angular-snippets.ts, cached by content hash). Concept questions showing Angular code must compile too. |
 | Hand-reviewed | Concept multiple choice, SQL predict-output | Written and reviewed by hand; not machine-checked. |
 
 Variants are generated from question families with stable keys (`content/src/skill-mastery/family.ts`),
@@ -25,7 +26,9 @@ so ids never change when variants are added, and the practice server can rotate 
 | Technology | Topics | Skills | Questions | Families | Machine-checked | Hand-reviewed | Needs a backend engine |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TypeScript | 4 | 8 | 139 | 65 | 119 | 20 | No (graded by the API) |
-| Angular | 2 | 2 | 44 | 17 | 38 | 6 | No (graded by the API) |
+| Angular | 16 | 51 | 1,377 | 547 | 1,031 | 346 | No (graded by the API) |
+| HTML | 3 | 6 | 109 | 41 | 0 | 109 | No |
+| CSS | 4 | 9 | 140 | 54 | 0 | 140 | No |
 | PostgreSQL | 5 | 6 | 141 | 69 | 118 (executed) | 23 | 118 SQL questions need the SQL runner (PGlite locally, Lambda on AWS) |
 | Oracle SQL | 3 | 5 | 101 | 64 | 66 (executed) | 35 | 66 SQL questions need Oracle; **local only** (Docker), not deployed |
 
@@ -36,10 +39,26 @@ so ids never change when variants are added, and the practice server can rotate 
 - Objects and functions: Interfaces and object types; Function types
 - Reusable types: Generics; Utility types
 
-### Angular
+### Angular (Angular 22.3, the version PracStack runs)
 
-- Reactivity with signals: Signals, computed and effects
-- Components: Inputs, outputs, models and queries
+Sixteen topics: fundamentals; templates and data binding; control flow; signals and reactivity;
+components; services and DI; lifecycle and change detection; routing; forms (template-driven,
+typed reactive, Signal Forms); HTTP; RxJS in Angular; pipes and directives; application state;
+testing; enterprise (architecture, performance, security, accessibility); legacy (NgModules,
+migration). Stability is stated where it matters (Signal Forms, `resource`, `httpResource`
+and `rxResource` are stable since 22.0; `NgIf`/`NgFor` deprecated since 20; OnPush and zoneless
+are the defaults in 22). Skill ids `ng-signals` and `ng-component-io` predate the curriculum and
+kept their ids and learners' mastery (mastery is stored per skill id); their effect,
+linkedSignal, toSignal, query and inject() families moved, with unchanged question ids, to the
+skills that now teach them. Fifteen earlier questions that called `input()`/`output()`/`viewChild()`
+at module scope (which the Angular compiler rejects) were fixed and bumped to version 2.
+The full list is in `content/src/skill-mastery/angular/track.ts`.
+
+### HTML and CSS
+
+Lightweight prerequisite tracks: document structure, semantic elements, tables, forms, labels and
+accessibility; selectors, the cascade, the box model, positioning, flexbox, grid, responsive
+layouts, overflow and form styling. Hand-written and reviewed against the specifications.
 
 ### PostgreSQL
 
@@ -62,11 +81,6 @@ catalog.
 
 | Technology | Planned skill | Why it is not built yet |
 | --- | --- | --- |
-| Angular | Template control flow (`@if`, `@for`, `@switch`, `@defer`) | Needs the Angular template compiler in the content checks, to verify template snippets. |
-| Angular | Dependency injection in depth (providers, hierarchical injectors) | Behavior is runtime-only; needs a test harness that boots an injector. |
-| Angular | Forms (signal forms, reactive forms) | Needs runtime checks of form state. |
-| Angular | Routing (routes, guards, resolvers, input binding) | Needs a router test harness. |
-| Angular | HTTP and `resource()` | Needs mocked HTTP in the checks. |
 | TypeScript | Conditional and mapped types; classes; modules and declaration files | Straightforward with the existing checks; not written yet. |
 | PostgreSQL | Window functions, CTEs (including recursive), set operations, data modification (INSERT/UPDATE/DELETE with RETURNING) | Data-modifying questions need graders that compare the table state after the statement, not a result set. |
 | Oracle SQL | Analytic functions, MERGE, PL/SQL blocks | PL/SQL needs a grader for procedural output; Oracle practice is local only. |

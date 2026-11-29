@@ -128,3 +128,19 @@ npm start                                 # the local API uses them automaticall
 PRACSTACK_WEB_EXECUTION=off npm run api   # kill switch: browse-only
 docker rm -f $(docker ps -aq --filter label=pracstack.web=1)   # manual clean-up (also done at API start)
 ```
+
+## Frontend (Angular) challenges
+
+Angular projects follow the same model as the backend frameworks, with a browser instead of an
+HTTP client as the trusted probe (details: [frontend-challenges.md](frontend-challenges.md#security)):
+
+- The build container (`pracstack-web-angular:1`) compiles the learner's TypeScript with the
+  pinned Angular CLI (no install, no project scripts, configuration rebuilt from the trusted
+  template), with the same container limits as the other frameworks and no network.
+- The trusted browser probe (`pracstack-web-browser:2`) joins only that container's loopback
+  network; page code runs in Chromium's renderer; the driver serves the mock API at the network
+  level, aborts every other origin, and returns observations only. The API grades.
+- In the learner's browser, the built application runs only in the preview frame: a sandboxed
+  iframe whose response CSP also sets `sandbox` (opaque origin even when opened directly), with no
+  network (`connect-src 'none'`) and no framing except by PracStack. It cannot read PracStack's
+  tokens, storage or API. Preview output is never graded.

@@ -1,0 +1,18 @@
+/* Styles for the form (you may change them; they are not graded). */
+form {
+  max-width: 420px;
+}
+.field input,
+.field select {
+  width: 100%;
+}
+.field .error {
+  margin: 4px 0 0;
+}
+.actions {
+  margin-top: 16px;
+}
+.success {
+  color: #1b6e2d;
+  font-weight: 600;
+}

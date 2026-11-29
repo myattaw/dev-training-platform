@@ -1,0 +1,49 @@
+<table [attr.aria-label]="caption()">
+  <thead>
+    <tr>
+      <!-- BEGIN EDITABLE: header -->
+      @for (column of columns(); track column.key) {
+        <th scope="col" [attr.aria-sort]="ariaSort(column)">
+          @if (column.sortable) {
+            <button type="button" (click)="sortBy(column)">{{ column.header }}</button>
+          } @else {
+            {{ column.header }}
+          }
+        </th>
+      }
+      <!-- END EDITABLE: header -->
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- BEGIN EDITABLE: body -->
+    @for (row of visibleRows(); track row.id) {
+      <tr>
+        @for (column of columns(); track column.key) {
+          <td>{{ cellText(row, column) }}</td>
+        }
+        <td>
+          <button
+            type="button"
+            [attr.aria-label]="'Select ' + cellText(row, columns()[0])"
+            (click)="select($index)"
+          >
+            Select
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td [attr.colspan]="columns().length + 1">No rows to show</td>
+      </tr>
+    }
+    <!-- END EDITABLE: body -->
+  </tbody>
+</table>
+<nav [attr.aria-label]="caption() + ' pages'">
+  <!-- BEGIN EDITABLE: pager -->
+  <button type="button" [disabled]="page() === 1" (click)="previous()">Previous</button>
+  <span data-testid="page-status">Page {{ page() }} of {{ pageCount() }}</span>
+  <button type="button" [disabled]="page() === pageCount()" (click)="next()">Next</button>
+  <!-- END EDITABLE: pager -->
+</nav>

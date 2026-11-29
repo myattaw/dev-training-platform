@@ -47,3 +47,38 @@
   background: var(--color-surface-muted);
   font-size: 12px;
 }
+
+/* Web workspace: frontend preview pane and console (global: keeps the component under its style budget). */
+.preview-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  border-left: 1px solid var(--color-border);
+}
+.preview-pane app-app-preview {
+  flex: 1;
+}
+.console-heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+.console {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+.console li {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--color-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.console-warn {
+  color: #8a5a00;
+}
+.console-error {
+  color: #b3261e;
+}

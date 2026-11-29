@@ -1,3 +1,4 @@
+import { WEB_FRAMEWORKS, type WebFramework } from '@pracstack/content-model';
 /**
  * AWS Lambda entry point (bundled by scripts/build-lambda.ts).
  *
@@ -80,6 +81,13 @@ const api = createApi({
   // Without the web worker, web challenges are browse-only (docs/lambda-web-runner.md).
   webStore: new DynamoWebStore({ tableName }),
   ...(webDispatch ? { webDispatch } : {}),
+  // Frameworks with a deployed web runner function (Angular needs its own; see docs/frontend-challenges.md).
+  webExecutionFrameworks: (
+    process.env['WEB_EXECUTION_FRAMEWORKS'] ?? 'aspnetcore,spring-boot,django'
+  )
+    .split(',')
+    .map((f) => f.trim())
+    .filter((f): f is WebFramework => (WEB_FRAMEWORKS as readonly string[]).includes(f)),
   rateLimiter: limiter('api', 120),
   sqlRateLimiter: limiter('sql', 30),
   codeRateLimiter: limiter('code', 10),

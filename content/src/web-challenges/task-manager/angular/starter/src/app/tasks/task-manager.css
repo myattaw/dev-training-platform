@@ -1,0 +1,32 @@
+/* Styles for the task manager (you may change them; they are not graded). */
+form,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+button[aria-pressed='true'] {
+  background: #1f4b99;
+  color: #fff;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e3e6eb;
+}
+li.done label {
+  text-decoration: line-through;
+  color: #5b6472;
+}
+.muted {
+  color: #5b6472;
+}

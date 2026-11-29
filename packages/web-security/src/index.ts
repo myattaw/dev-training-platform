@@ -24,6 +24,19 @@ export const WORKER_PATH_PATTERN = '/worker-*.js';
 /** Content hashes are base64url-like since Angular 22 (letters, digits, '-', '_'). */
 export const isWorkerPath = (path: string): boolean => /^\/worker-[A-Za-z0-9_-]+\.js$/.test(path);
 
+/**
+ * The workspace preview frame of frontend challenges (`/preview/frame.html` and
+ * its script) gets its own policy: it runs the learner's built application.
+ * `sandbox` gives the document an opaque origin even if it is opened outside
+ * the iframe, so it can never read PracStack's storage, cookies or tokens; it
+ * may run scripts (its own, and the learner's bundle from a blob: URL) but has
+ * no network access, no forms target, no popups and no navigation of the
+ * page; only PracStack itself may frame it.
+ */
+export const PREVIEW_PATH_PATTERN = '/preview/*';
+export const isPreviewPath = (path: string): boolean =>
+  /^\/preview\/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)?$/.test(path);
+
 const join = (directives: Readonly<Record<string, readonly string[]>>): string =>
   Object.entries(directives)
     .map(([name, values]) => [name, ...values].join(' '))
@@ -58,6 +71,25 @@ export function workerContentSecurityPolicy(): string {
   });
 }
 
+/** Policy for the preview frame (see PREVIEW_PATH_PATTERN). */
+export function previewContentSecurityPolicy(): string {
+  return join({
+    sandbox: ['allow-scripts', 'allow-forms'],
+    'default-src': ["'none'"],
+    'script-src': ["'self'", 'blob:'],
+    'style-src': ["'unsafe-inline'"],
+    'img-src': ['data:', 'blob:'],
+    'font-src': ['data:'],
+    'connect-src': ["'none'"],
+    'form-action': ["'none'"],
+    'base-uri': ["'none'"],
+    'frame-src': ["'none'"],
+    'worker-src': ["'none'"],
+    'object-src': ["'none'"],
+    'frame-ancestors': ["'self'"],
+  });
+}
+
 /** Headers other than CSP, identical for every response. */
 export function commonSecurityHeaders(options: WebSecurityOptions = {}): Record<string, string> {
   return {
@@ -77,6 +109,15 @@ export function securityHeadersFor(
   path: string,
   options: WebSecurityOptions = {},
 ): Record<string, string> {
+  if (isPreviewPath(path)) {
+    return {
+      ...commonSecurityHeaders(options),
+      // Framed by PracStack's own pages only (frame-ancestors 'self'), never DENY.
+      'x-frame-options': 'SAMEORIGIN',
+      'cross-origin-opener-policy': 'same-origin',
+      'content-security-policy': previewContentSecurityPolicy(),
+    };
+  }
   return {
     ...commonSecurityHeaders(options),
     'content-security-policy': isWorkerPath(path)

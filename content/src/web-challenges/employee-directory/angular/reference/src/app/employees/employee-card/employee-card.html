@@ -1,0 +1,10 @@
+<article class="card">
+  <!-- BEGIN EDITABLE: card -->
+  <h3>{{ employee().name }}</h3>
+  <p>{{ employee().title }}</p>
+  <p class="muted">{{ employee().department }} · {{ employee().location }}</p>
+  <p>
+    <a [href]="'mailto:' + employee().email">{{ employee().email }}</a>
+  </p>
+  <!-- END EDITABLE: card -->
+</article>

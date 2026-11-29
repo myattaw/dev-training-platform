@@ -1,5 +1,6 @@
 import type { Difficulty } from './challenge';
 import type { InstructionBlock } from './instruction';
+import type { MockApiSpec, UiWebTest } from './web-ui';
 
 /**
  * Web Development Challenges: real application projects (several files, a
@@ -70,12 +71,14 @@ export type WebChallengeAccess = 'free' | 'pro';
 export type WebImplementationStatus = 'available' | 'coming-soon';
 
 /** The database an implementation uses, stated plainly to learners. */
-export type WebDatabase = 'in-memory' | 'sqlite' | 'h2';
+export type WebDatabase = 'in-memory' | 'sqlite' | 'h2' | 'mock-api' | 'none';
 
 export const WEB_DATABASE_LABELS: Readonly<Record<WebDatabase, string>> = {
   'in-memory': 'In-memory store (no database)',
   sqlite: 'SQLite (fresh file per run)',
   h2: 'H2 in-memory database',
+  'mock-api': 'Mock REST API (deterministic, reset for every test)',
+  none: 'No API (data in the application)',
 };
 
 /**
@@ -233,13 +236,38 @@ export interface HttpTestStep {
  * in order against ONE application instance per run, like an API contract
  * suite, so they must not depend on absolute counts that earlier tests change.
  */
-export interface WebTest {
+export interface HttpWebTest {
+  readonly kind?: 'http';
   readonly id: string;
   readonly description: string;
   /** Hidden tests report only their category (e.g. `validation`) to learners. */
   readonly category: string;
   readonly steps: readonly HttpTestStep[];
 }
+
+/**
+ * A test of a web challenge: HTTP requests against a backend application
+ * (HttpWebTest), or a browser scenario against a frontend application
+ * (UiWebTest, see web-ui.ts).
+ */
+export type WebTest = HttpWebTest | UiWebTest;
+
+export const isUiTest = (t: WebTest): t is UiWebTest => t.kind === 'ui';
+export const isHttpTest = (t: WebTest): t is HttpWebTest => t.kind !== 'ui';
+
+/**
+ * Which part of an application a challenge is about: an API (backend), a
+ * browser application (frontend), or both together (full-stack).
+ */
+export type WebStack = 'frontend' | 'backend' | 'full-stack';
+
+export const WEB_STACKS: readonly WebStack[] = ['frontend', 'backend', 'full-stack'];
+
+export const WEB_STACK_LABELS: Readonly<Record<WebStack, string>> = {
+  frontend: 'Frontend',
+  backend: 'Backend',
+  'full-stack': 'Full-stack',
+};
 
 /* ---------- Public shapes ---------- */
 
@@ -275,10 +303,35 @@ export interface WebChallengeSummary {
   readonly estimatedMinutes: number;
   readonly access: WebChallengeAccess;
   readonly competencies: readonly string[];
+  /** Frontend, backend or full-stack (catalog tabs). */
+  readonly stack: WebStack;
   /** Frameworks with a verified, runnable implementation. */
   readonly frameworks: readonly WebFramework[];
   /** Frameworks announced but not runnable yet (never counted as available). */
   readonly comingSoon: readonly WebFramework[];
+}
+
+/**
+ * How a frontend challenge's application is shown and tested: the mock API it
+ * talks to (served in the preview and by the browser probe; public data only),
+ * and the page the preview opens first.
+ */
+export interface WebFrontendSetup {
+  readonly mockApi: MockApiSpec;
+  /** Default `/`. */
+  readonly previewPath?: string;
+}
+
+/**
+ * Metadata for full-stack challenges (prepared, not runnable yet; see
+ * docs/full-stack-challenges.md): which frontend and backend frameworks are
+ * paired, and the backend challenge whose API contract the frontend uses.
+ */
+export interface WebFullStackPairing {
+  readonly frontend: WebFramework;
+  readonly backend: WebFramework;
+  /** Id of the backend web challenge that defines the API contract. */
+  readonly apiChallenge: string;
 }
 
 /** Everything a learner sees for a challenge (without the project files). */
@@ -289,6 +342,12 @@ export interface WebChallenge {
   readonly summary: string;
   readonly difficulty: Difficulty;
   readonly category: WebChallengeCategory;
+  /** Frontend, backend or full-stack; default backend. */
+  readonly stack?: WebStack;
+  /** Frontend challenges: the mock API and the preview. */
+  readonly frontend?: WebFrontendSetup;
+  /** Full-stack challenges (future): the paired frameworks and API contract. */
+  readonly fullStack?: readonly WebFullStackPairing[];
   readonly estimatedMinutes: number;
   readonly access: WebChallengeAccess;
   /** Taxonomy term ids (job analyzer, roles), e.g. `rest-apis`, `input-validation`. */
@@ -410,6 +469,9 @@ export function splitWebChallenge(source: WebChallengeSource): {
     summary: c.summary,
     difficulty: c.difficulty,
     category: c.category,
+    stack: c.stack ?? 'backend',
+    ...(c.frontend ? { frontend: c.frontend } : {}),
+    ...(c.fullStack ? { fullStack: c.fullStack } : {}),
     estimatedMinutes: c.estimatedMinutes,
     access: c.access,
     competencies: [...c.competencies],
@@ -443,6 +505,7 @@ export function splitWebChallenge(source: WebChallengeSource): {
       estimatedMinutes: c.estimatedMinutes,
       access: c.access,
       competencies: [...c.competencies],
+      stack: c.stack ?? 'backend',
       frameworks: available.map((i) => i.framework),
       comingSoon: source.implementations
         .filter((i) => i.status === 'coming-soon')

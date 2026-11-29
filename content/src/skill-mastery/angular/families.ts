@@ -312,24 +312,30 @@ export const componentFamilies: readonly QuestionSource[] = [
     [
       {
         key: 'optional',
-        code: "import { input } from '@angular/core';\nconst name = input<string>();",
+        version: 2,
+        code: "import { Component, input } from '@angular/core';\n@Component({ selector: 'app-profile', template: '' })\nexport class Profile {\n  readonly name = input<string>();\n}",
         expression: 'name',
+        checkExpression: 'Profile.prototype.name',
         correct: 'InputSignal<string | undefined>',
         wrong: ['InputSignal<string>', 'Signal<string>', 'WritableSignal<string | undefined>'],
         why: 'Without a default value or `required`, the input is `undefined` until the parent binds it.',
       },
       {
         key: 'required',
-        code: "import { input } from '@angular/core';\nconst id = input.required<number>();",
+        version: 2,
+        code: "import { Component, input } from '@angular/core';\n@Component({ selector: 'app-profile', template: '' })\nexport class Profile {\n  readonly id = input.required<number>();\n}",
         expression: 'id',
+        checkExpression: 'Profile.prototype.id',
         correct: 'InputSignal<number>',
         wrong: ['InputSignal<number | undefined>', 'Signal<number>', 'number'],
         why: '`input.required` makes the template compiler insist on a binding, so no `undefined`.',
       },
       {
         key: 'default',
-        code: "import { input } from '@angular/core';\nconst size = input(10);",
+        version: 2,
+        code: "import { Component, input } from '@angular/core';\n@Component({ selector: 'app-avatar', template: '' })\nexport class Avatar {\n  readonly size = input(10);\n}",
         expression: 'size',
+        checkExpression: 'Avatar.prototype.size',
         correct: 'InputSignal<number>',
         wrong: ['InputSignal<number | undefined>', 'InputSignal<10>', 'WritableSignal<number>'],
         why: 'The default value gives the type and means there is always a value.',
@@ -344,24 +350,30 @@ export const componentFamilies: readonly QuestionSource[] = [
     [
       {
         key: 'output',
-        code: "import { output } from '@angular/core';\nconst saved = output<string>();",
+        version: 2,
+        code: "import { Component, output } from '@angular/core';\n@Component({ selector: 'app-editor', template: '' })\nexport class Editor {\n  readonly saved = output<string>();\n}",
         expression: 'saved',
+        checkExpression: 'Editor.prototype.saved',
         correct: 'OutputEmitterRef<string>',
         wrong: ['EventEmitter<string>', 'Signal<string>', 'Observable<string>'],
         why: '`output()` returns an `OutputEmitterRef`, with `emit(value)`.',
       },
       {
         key: 'model',
-        code: "import { model } from '@angular/core';\nconst value = model(0);",
+        version: 2,
+        code: "import { Component, model } from '@angular/core';\n@Component({ selector: 'app-stepper', template: '' })\nexport class Stepper {\n  readonly value = model(0);\n}",
         expression: 'value',
+        checkExpression: 'Stepper.prototype.value',
         correct: 'ModelSignal<number>',
         wrong: ['WritableSignal<number>', 'InputSignal<number>', 'OutputEmitterRef<number>'],
         why: '`model()` creates a two-way binding (`[(value)]`): a signal the component can also `set`.',
       },
       {
         key: 'transform',
-        code: "import { booleanAttribute, input } from '@angular/core';\nconst disabled = input(false, { transform: booleanAttribute });",
+        version: 2,
+        code: "import { booleanAttribute, Component, input } from '@angular/core';\n@Component({ selector: 'app-toggle', template: '' })\nexport class Toggle {\n  readonly disabled = input(false, { transform: booleanAttribute });\n}",
         expression: 'disabled',
+        checkExpression: 'Toggle.prototype.disabled',
         correct: 'InputSignalWithTransform<boolean, unknown>',
         wrong: ['InputSignal<boolean>', 'InputSignal<unknown>', 'Signal<boolean>'],
         why: 'With a transform, the input accepts what the transform accepts (`unknown` for `booleanAttribute`) and holds what it returns (`boolean`).',
@@ -376,19 +388,22 @@ export const componentFamilies: readonly QuestionSource[] = [
     [
       {
         key: 'emit-wrong',
-        code: "import { output } from '@angular/core';\nconst saved = output<string>();\nsaved.emit(42);",
+        version: 2,
+        code: "import { Component, output } from '@angular/core';\n@Component({ selector: 'app-editor', template: '' })\nexport class Editor {\n  readonly saved = output<string>();\n  save(): void {\n    this.saved.emit(42);\n  }\n}",
         compiles: false,
         why: 'The output emits strings, so `emit(42)` is rejected.',
       },
       {
         key: 'emit-right',
-        code: "import { output } from '@angular/core';\nconst saved = output<string>();\nsaved.emit('done');",
+        version: 2,
+        code: "import { Component, output } from '@angular/core';\n@Component({ selector: 'app-editor', template: '' })\nexport class Editor {\n  readonly saved = output<string>();\n  save(): void {\n    this.saved.emit('done');\n  }\n}",
         compiles: true,
         why: 'The emitted value matches the declared type.',
       },
       {
         key: 'set-input',
-        code: "import { input } from '@angular/core';\nconst name = input('Ada');\nname.set('Grace');",
+        version: 2,
+        code: "import { Component, input } from '@angular/core';\n@Component({ selector: 'app-greeting', template: '' })\nexport class Greeting {\n  readonly name = input('Ada');\n  rename(): void {\n    this.name.set('Grace');\n  }\n}",
         compiles: false,
         why: 'Inputs are owned by the parent: `InputSignal` has no `set`. Use `model()` for a value both sides can change, or `linkedSignal` for local edits.',
       },
@@ -426,33 +441,36 @@ export const componentFamilies: readonly QuestionSource[] = [
     [
       {
         key: 'options',
-        question: 'Which declarations compile?',
-        prelude: "import { booleanAttribute, input, numberAttribute } from '@angular/core';",
+        version: 2,
+        question: 'Each option is a whole directive. Which ones compile?',
+        prelude:
+          "import { booleanAttribute, Directive, input, numberAttribute } from '@angular/core';",
         options: [
-          "const a = input.required<string>({ alias: 'label' });",
-          'const b = input(0, { transform: numberAttribute });',
-          "const c = input<string>('x', { alias: 1 });",
-          'const d = input(false, { transform: booleanAttribute });',
+          "@Directive({ selector: '[appA]' }) class A { readonly a = input.required<string>({ alias: 'label' }); }",
+          "@Directive({ selector: '[appB]' }) class B { readonly b = input(0, { transform: numberAttribute }); }",
+          "@Directive({ selector: '[appC]' }) class C { readonly c = input<string>('x', { alias: 1 }); }",
+          "@Directive({ selector: '[appD]' }) class D { readonly d = input(false, { transform: booleanAttribute }); }",
         ],
         correct: [
-          "const a = input.required<string>({ alias: 'label' });",
-          'const b = input(0, { transform: numberAttribute });',
-          'const d = input(false, { transform: booleanAttribute });',
+          "@Directive({ selector: '[appA]' }) class A { readonly a = input.required<string>({ alias: 'label' }); }",
+          "@Directive({ selector: '[appB]' }) class B { readonly b = input(0, { transform: numberAttribute }); }",
+          "@Directive({ selector: '[appD]' }) class D { readonly d = input(false, { transform: booleanAttribute }); }",
         ],
         why: 'An `alias` must be a string. `numberAttribute` and `booleanAttribute` are ready-made transforms for attribute strings.',
       },
       {
         key: 'outputs',
+        version: 2,
         question: 'Which statements compile?',
         prelude:
-          "import { model, output } from '@angular/core';\nconst changed = output<number>();\nconst value = model('');",
+          "import { Component, model, output } from '@angular/core';\n@Component({ selector: 'app-picker', template: '' })\nexport class Picker {\n  readonly changed = output<number>();\n  readonly value = model('');\n}\ndeclare const picker: Picker;",
         options: [
-          'changed.emit(1);',
-          "changed.emit('1');",
-          "value.set('next');",
-          'value.set(null);',
+          'picker.changed.emit(1);',
+          "picker.changed.emit('1');",
+          "picker.value.set('next');",
+          'picker.value.set(null);',
         ],
-        correct: ['changed.emit(1);', "value.set('next');"],
+        correct: ['picker.changed.emit(1);', "picker.value.set('next');"],
         why: 'Both are typed by their declaration: the output emits numbers and the model holds strings (not `null`).',
       },
     ],
@@ -464,8 +482,10 @@ export const componentFamilies: readonly QuestionSource[] = [
     [
       {
         key: 'view-child',
-        code: "import { type ElementRef, viewChild } from '@angular/core';\nconst box = viewChild<ElementRef<HTMLInputElement>>('box');",
+        version: 2,
+        code: "import { Component, type ElementRef, viewChild } from '@angular/core';\n@Component({ selector: 'app-search', template: '<input #box />' })\nexport class Search {\n  readonly box = viewChild<ElementRef<HTMLInputElement>>('box');\n}",
         expression: 'box',
+        checkExpression: 'Search.prototype.box',
         correct: 'Signal<ElementRef<HTMLInputElement> | undefined>',
         wrong: [
           'ElementRef<HTMLInputElement>',
@@ -476,8 +496,10 @@ export const componentFamilies: readonly QuestionSource[] = [
       },
       {
         key: 'view-child-required',
-        code: "import { type ElementRef, viewChild } from '@angular/core';\nconst box = viewChild.required<ElementRef<HTMLInputElement>>('box');",
+        version: 2,
+        code: "import { Component, type ElementRef, viewChild } from '@angular/core';\n@Component({ selector: 'app-search', template: '<input #box />' })\nexport class Search {\n  readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');\n}",
         expression: 'box',
+        checkExpression: 'Search.prototype.box',
         correct: 'Signal<ElementRef<HTMLInputElement>>',
         wrong: [
           'Signal<ElementRef<HTMLInputElement> | undefined>',
@@ -488,8 +510,10 @@ export const componentFamilies: readonly QuestionSource[] = [
       },
       {
         key: 'content-children',
-        code: "import { Component, contentChildren } from '@angular/core';\n@Component({ selector: 'app-tab', template: '' })\nexport class Tab {}\nconst tabs = contentChildren(Tab);",
+        version: 2,
+        code: "import { Component, contentChildren } from '@angular/core';\n@Component({ selector: 'app-tab', template: '' })\nexport class Tab {}\n@Component({ selector: 'app-tabs', template: '<ng-content />' })\nexport class Tabs {\n  readonly tabs = contentChildren(Tab);\n}",
         expression: 'tabs',
+        checkExpression: 'Tabs.prototype.tabs',
         correct: 'Signal<readonly Tab[]>',
         wrong: ['Signal<Tab[]>', 'QueryList<Tab>', 'Signal<Tab | undefined>'],
         why: '`contentChildren` returns a signal of a read-only array of the matching children.',
@@ -512,3 +536,18 @@ export const componentFamilies: readonly QuestionSource[] = [
     },
   ]),
 ];
+
+/**
+ * The questions of the given families, from the first Angular question set.
+ * Those questions' ids are frozen (learners' history refers to them); each
+ * topic file picks the families its skills teach.
+ */
+export function pick(
+  questions: readonly QuestionSource[],
+  ...families: readonly string[]
+): QuestionSource[] {
+  const found = questions.filter((q) => q.family !== undefined && families.includes(q.family));
+  const missing = families.filter((f) => !found.some((q) => q.family === f));
+  if (missing.length) throw new Error(`unknown Angular question families: ${missing.join(', ')}`);
+  return found;
+}

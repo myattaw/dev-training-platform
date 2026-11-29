@@ -1,0 +1,9 @@
+{
+  "name": "pracstack-browser-probe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Trusted browser probe for frontend web challenges (pinned Playwright core and its Chromium headless shell).",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

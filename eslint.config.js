@@ -5,7 +5,23 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
 module.exports = defineConfig([
-  { ignores: ['**/dist/', '.angular/', 'playwright-report/', 'test-results/', 'out-tsc/', 'infra/cdk.out/', 'infra/.build/', 'services/runners/dist/'] },
+  {
+    ignores: [
+      '**/dist/',
+      '.angular/',
+      'playwright-report/',
+      'test-results/',
+      'out-tsc/',
+      'infra/cdk.out/',
+      'infra/.build/',
+      'services/runners/dist/',
+      // Learner Angular projects (starters, references, deliberately wrong mutants) and the
+      // question checker's generated snippets: checked by the Angular build, not linted as PracStack code.
+      'content/src/web-challenges/angular-scaffold/',
+      'content/src/web-challenges/*/angular/',
+      'content/.snippets/',
+    ],
+  },
   {
     files: ['**/*.ts'],
     extends: [

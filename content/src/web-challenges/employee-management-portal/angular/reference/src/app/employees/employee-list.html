@@ -1,0 +1,11 @@
+<h2>Employees</h2>
+<ul aria-label="Employees">
+  <!-- BEGIN EDITABLE: employee-items -->
+  @for (employee of employees(); track employee.id) {
+    <li>
+      <a [routerLink]="['/employees', employee.id]">{{ employee.name }}</a>
+      <span class="muted">{{ employee.jobTitle }} · {{ employee.department }}</span>
+    </li>
+  }
+  <!-- END EDITABLE: employee-items -->
+</ul>

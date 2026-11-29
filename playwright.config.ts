@@ -48,7 +48,8 @@ export default defineConfig({
     // The command rebuilds everything: content build (~85 s, engine-checked
     // questions), Angular (~20 s) and the private-content leak check (~90 s,
     // which builds the content again). That reached 191 s on a developer
-    // machine and overran the previous 180 s limit before any test ran.
-    timeout: 480_000,
+    // machine and overran the previous 180 s limit before any test ran. The Angular
+    // question checks (compile and run 1,377 questions, cached afterwards) add ~2–3 min.
+    timeout: 1_200_000,
   },
 });

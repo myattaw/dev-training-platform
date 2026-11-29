@@ -7,6 +7,7 @@ import {
   type ProbeRequest,
   type ProbeResponse,
   type SpringLibrarySet,
+  BROWSER_FRAMEWORKS,
   WEB_RUNNER_FRAMEWORKS,
   type WebRunnerFramework,
 } from './protocol';
@@ -140,7 +141,12 @@ export function parseWebBatchEvent(raw: unknown): WebBatchEvent | undefined {
   const { runId, key, framework, tar, spring, sequences, limits } = raw;
   if (typeof runId !== 'string' || !RUN_ID.test(runId)) return undefined;
   if (typeof key !== 'string' || !KEY.test(key)) return undefined;
-  if (!WEB_RUNNER_FRAMEWORKS.includes(framework as WebRunnerFramework)) return undefined;
+  // Lambda batches are HTTP projects; frontend projects have their own runner (not on Lambda yet).
+  if (
+    !WEB_RUNNER_FRAMEWORKS.includes(framework as WebRunnerFramework) ||
+    BROWSER_FRAMEWORKS.includes(framework as WebRunnerFramework)
+  )
+    return undefined;
   if (typeof tar !== 'string' || tar.length > (WEB_BATCH_LIMITS.maxTarBytes * 4) / 3 + 4) {
     return undefined;
   }
