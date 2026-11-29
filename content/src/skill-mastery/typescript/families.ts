@@ -16,6 +16,8 @@ import { text, ts } from '../helpers';
 
 interface OutputVariant {
   readonly key: string;
+  /** Bump when the variant changes meaning (learners' history stays with the old version). */
+  readonly version?: number;
   readonly code: string;
   readonly output: string;
   readonly why: string;
@@ -29,6 +31,7 @@ export const outputFamily = (
   variants: readonly OutputVariant[],
 ): QuestionSource[] =>
   family(id, variants, (v): FamilyQuestion => ({
+    ...(v.version ? { version: v.version } : {}),
     difficulty,
     format: 'predict-output',
     prompt: text('What does this program print?'),
@@ -40,10 +43,17 @@ export const outputFamily = (
 
 interface TypeVariant {
   readonly key: string;
+  /** Bump when the variant changes meaning (learners' history stays with the old version). */
+  readonly version?: number;
   /** Declarations shown to the learner. */
   readonly code: string;
   /** The expression whose type is asked for, e.g. a variable name. */
   readonly expression: string;
+  /**
+   * The same expression as the check writes it, when the learner's wording is
+   * not a type query (e.g. `Profile.prototype.name` for a class field `name`).
+   */
+  readonly checkExpression?: string;
   readonly correct: string;
   readonly wrong: readonly string[];
   readonly why: string;
@@ -62,6 +72,7 @@ export const typeFamily = (
   checkImports: (code: string) => string = () => '',
 ): QuestionSource[] =>
   family(id, variants, (v): FamilyQuestion => ({
+    ...(v.version ? { version: v.version } : {}),
     difficulty,
     format: 'multiple-choice',
     prompt: text(`What type does TypeScript infer for \`${v.expression}\`?`),
@@ -74,7 +85,7 @@ export const typeFamily = (
     typeCheck: {
       kind: 'type-equals',
       prelude: `${checkImports(v.code)}\n${v.code}`.trimStart(),
-      expression: v.expression,
+      expression: v.checkExpression ?? v.expression,
     },
     hints: [hint],
     explanation: text(v.why),
@@ -82,6 +93,8 @@ export const typeFamily = (
 
 interface CompilesVariant {
   readonly key: string;
+  /** Bump when the variant changes meaning (learners' history stays with the old version). */
+  readonly version?: number;
   readonly code: string;
   readonly compiles: boolean;
   readonly why: string;
@@ -95,6 +108,7 @@ export const compilesFamily = (
   variants: readonly CompilesVariant[],
 ): QuestionSource[] =>
   family(id, variants, (v): FamilyQuestion => ({
+    ...(v.version ? { version: v.version } : {}),
     difficulty,
     format: 'multiple-choice',
     prompt: text('Does this code compile with `strict` enabled?'),
@@ -112,6 +126,8 @@ export const compilesFamily = (
 
 interface WhichCompileVariant {
   readonly key: string;
+  /** Bump when the variant changes meaning (learners' history stays with the old version). */
+  readonly version?: number;
   readonly question: string;
   /** Declarations every option can use. Shown to the learner when set. */
   readonly prelude?: string;
@@ -132,6 +148,7 @@ export const whichCompileFamily = (
     const ids = ['a', 'b', 'c', 'd', 'e'];
     const options = v.options.map((o, i) => ({ id: ids[i] ?? `o${i}`, text: `\`${o}\`` }));
     return {
+      ...(v.version ? { version: v.version } : {}),
       difficulty,
       format: 'multiple-choice',
       prompt: text(`${v.question} Select all that apply.`),
@@ -149,6 +166,8 @@ export const whichCompileFamily = (
 
 interface BlankVariant {
   readonly key: string;
+  /** Bump when the variant changes meaning (learners' history stays with the old version). */
+  readonly version?: number;
   readonly prompt: string;
   /** Code with `{{blank:id}}` placeholders. */
   readonly template: string;
@@ -164,6 +183,7 @@ export const blankFamily = (
   variants: readonly BlankVariant[],
 ): QuestionSource[] =>
   family(id, variants, (v): FamilyQuestion => ({
+    ...(v.version ? { version: v.version } : {}),
     difficulty,
     format: 'fill-in-blank',
     prompt: text(v.prompt),
@@ -1411,8 +1431,10 @@ export const utilityTypeFamilies: readonly QuestionSource[] = [
 
 // ---------------------------------------------------------------- helpers
 
-interface PlainChoice {
+export interface PlainChoice {
   readonly key: string;
+  /** Bump when the variant changes meaning (learners' history stays with the old version). */
+  readonly version?: number;
   readonly question: string;
   readonly correct: string;
   readonly wrong: readonly string[];
@@ -1427,6 +1449,7 @@ export function choiceFamilyFor(
   variants: readonly PlainChoice[],
 ): QuestionSource[] {
   return family(id, variants, (v): FamilyQuestion => ({
+    ...(v.version ? { version: v.version } : {}),
     difficulty,
     format: 'multiple-choice',
     prompt: text(v.question),

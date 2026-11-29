@@ -69,3 +69,5 @@ services/runners/dist/
 /cdk-diff.txt
 /cdk-context.args
 services/runners/spike/web/dist/
+content/.snippets/
+packages/web-runner/docker/browser/mock-api.mjs

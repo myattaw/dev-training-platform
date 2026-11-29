@@ -1,10 +1,9 @@
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { format } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import {
   BLANK_PATTERN,
   normalizeOutput,
+  type RenderAction,
   type TrackSource,
   type ValidationIssue,
 } from '@pracstack/content-model';
@@ -44,28 +43,16 @@ const GLOBALS = `declare const console: {
 };`;
 
 /**
- * Snippets that import Angular (`from '@angular/…'`) are compiled in a second
- * program against the real Angular type definitions from node_modules, with
- * the DOM library, as in an Angular app. They are type-checked only.
+ * Snippets that import Angular or RxJS are checked by angular-snippets.ts
+ * instead: compiled by the Angular compiler (templates included) against the
+ * real type definitions with the DOM library, and run with the real
+ * framework where the question needs it.
  */
-const ANGULAR_IMPORT = /from\s+['"]@angular\//;
-const ANGULAR_OPTIONS: ts.CompilerOptions = {
-  ...COMPILER_OPTIONS,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'],
-};
-/** A (virtual) folder inside the content package, so module resolution finds node_modules. */
-const ANGULAR_SNIPPET_DIR = join(
-  fileURLToPath(new URL('.', import.meta.url)),
-  '..',
-  '..',
-  '.snippets',
-);
+export const ANGULAR_IMPORT = /from\s+['"](?:@angular\/|rxjs(?:\/|['"]))/;
 
 const RUN_TIMEOUT_MS = 1000;
 
-interface Snippet {
+export interface Snippet {
   readonly path: string;
   readonly fileName: string;
   readonly source: string;
@@ -77,13 +64,27 @@ interface Snippet {
    * instead of a broken snippet.
    */
   readonly keySaysCompiles?: boolean;
+  /** Angular checks that run the code (see AngularRuntimeCheck). */
+  readonly runtime?: {
+    readonly kind: 'renders' | 'logs' | 'throws';
+    readonly component?: string;
+    readonly actions?: readonly RenderAction[];
+    readonly error?: string;
+    /** Options as code, and whether the key marks them correct. */
+    readonly options: readonly {
+      readonly id: string;
+      readonly code: string;
+      readonly correct: boolean;
+    }[];
+  };
 }
 
 /** Option text as code: the text without surrounding backticks. */
-const optionCode = (text: string): string => text.trim().replace(/^`+|`+$/g, '');
+export const optionCode = (text: string): string => text.trim().replace(/^`+|`+$/g, '');
 
+/** Plain TypeScript snippets (Angular and RxJS ones: see checkAngularSnippets). */
 export function checkTypeScriptSnippets(tracks: readonly TrackSource[]): ValidationIssue[] {
-  const snippets = collectSnippets(tracks);
+  const snippets = collectSnippets(tracks).filter((s) => !ANGULAR_IMPORT.test(s.source));
   const issues: ValidationIssue[] = [];
 
   const diagnostics = typeCheck(snippets);
@@ -109,15 +110,6 @@ export function checkTypeScriptSnippets(tracks: readonly TrackSource[]): Validat
         message: `does not compile: ${message}`,
       });
     }
-    if (snippet.expectedOutput !== undefined && ANGULAR_IMPORT.test(snippet.source)) {
-      issues.push({
-        severity: 'error',
-        path: snippet.path,
-        message:
-          'predict-output code cannot import Angular: Angular snippets are type-checked only',
-      });
-      continue;
-    }
     if (snippet.expectedOutput !== undefined && errors.length === 0) {
       const result = run(snippet.source);
       if ('error' in result) {
@@ -134,7 +126,7 @@ export function checkTypeScriptSnippets(tracks: readonly TrackSource[]): Validat
   return issues;
 }
 
-function collectSnippets(tracks: readonly TrackSource[]): Snippet[] {
+export function collectSnippets(tracks: readonly TrackSource[]): Snippet[] {
   const snippets: Snippet[] = [];
   for (const track of tracks) {
     for (const topic of track.topics) {
@@ -148,6 +140,15 @@ function collectSnippets(tracks: readonly TrackSource[]): Snippet[] {
               source: q.code.source,
               expectedOutput: q.answer.output,
             });
+          }
+          if (
+            q.format === 'multiple-choice' &&
+            !q.typeCheck &&
+            q.code?.language === 'typescript' &&
+            ANGULAR_IMPORT.test(q.code.source)
+          ) {
+            // Angular code shown with a concept question must be valid Angular.
+            snippets.push({ path, fileName: `/snippets/${q.id}--shown.ts`, source: q.code.source });
           }
           if (q.format === 'multiple-choice' && q.typeCheck) {
             const correct = new Set(q.answer.correct);
@@ -184,6 +185,35 @@ export function sameType(): Equals<typeof ${expression}, Expected> {
                   keySaysCompiles: correct.has(option.id),
                 });
               }
+            } else if (
+              q.typeCheck.kind === 'renders' ||
+              q.typeCheck.kind === 'logs' ||
+              q.typeCheck.kind === 'throws'
+            ) {
+              const check = q.typeCheck;
+              if (
+                !q.code ||
+                q.code.language !== 'typescript' ||
+                !ANGULAR_IMPORT.test(q.code.source)
+              ) {
+                throw new Error(`${path}: a "${check.kind}" check needs Angular or RxJS code`);
+              }
+              snippets.push({
+                path,
+                fileName: `/snippets/${q.id}--run.ts`,
+                source: q.code.source,
+                runtime: {
+                  kind: check.kind,
+                  ...(check.component ? { component: check.component } : {}),
+                  ...(check.actions ? { actions: check.actions } : {}),
+                  ...(check.kind === 'throws' ? { error: check.error } : {}),
+                  options: q.options.map((o) => ({
+                    id: o.id,
+                    code: optionCode(o.text),
+                    correct: correct.has(o.id),
+                  })),
+                },
+              });
             } else {
               const prelude = q.typeCheck.prelude ?? '';
               for (const option of q.options) {
@@ -222,28 +252,10 @@ export function sameType(): Equals<typeof ${expression}, Expected> {
 }
 
 function typeCheck(snippets: readonly Snippet[]): Map<string, string[]> {
-  const angular = snippets.filter((s) => ANGULAR_IMPORT.test(s.source));
-  const plain = snippets.filter((s) => !ANGULAR_IMPORT.test(s.source));
   const result = compile(
-    new Map(plain.map((s) => [s.fileName, s.source])).set('/snippets/globals.d.ts', GLOBALS),
+    new Map(snippets.map((s) => [s.fileName, s.source])).set('/snippets/globals.d.ts', GLOBALS),
     COMPILER_OPTIONS,
   );
-  if (angular.length > 0) {
-    // Real paths for resolution; diagnostics are reported under the snippet's own name.
-    // Forward slashes: the compiler asks the host for normalized paths, also on Windows.
-    const realName = (s: Snippet) =>
-      join(ANGULAR_SNIPPET_DIR, s.fileName.replace(/^\/snippets\//, '')).replace(/\\/g, '/');
-    const angularResult = compile(
-      new Map(angular.map((s) => [realName(s), s.source])),
-      ANGULAR_OPTIONS,
-    );
-    for (const s of angular) {
-      const errors = angularResult.get(realName(s));
-      if (errors) result.set(s.fileName, errors);
-    }
-    const global = angularResult.get('(global)');
-    if (global) throw new Error(`Angular snippet compiler setup is broken: ${global.join('; ')}`);
-  }
   // Problems in the shared setup would affect every snippet; surface them loudly.
   const global = [
     ...(result.get('(global)') ?? []),

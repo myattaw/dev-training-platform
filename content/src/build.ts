@@ -39,6 +39,7 @@ import { checkReferenceSolutions } from './checks/reference-solutions';
 import { type SqlEngine } from '@pracstack/sql-engine';
 import { SqlCheckPool } from './checks/sql-check-pool';
 import { checkSqlQuestions, questionKey } from './checks/sql-questions';
+import { checkAngularSnippets } from './checks/angular-snippets';
 import { checkTypeScriptSnippets } from './checks/typescript-snippets';
 import { TRACKS } from './skill-mastery';
 import { buildCompanies } from './companies/build-companies';
@@ -104,6 +105,7 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
     ...validateTracks(tracks),
     ...checkReferenceSolutions(challenges),
     ...checkTypeScriptSnippets(tracks),
+    ...(await checkAngularSnippets(tracks)),
     ...sqlIssues,
   ];
 

@@ -3,9 +3,11 @@ import { angularTrack } from './angular/track';
 import { aspnetCoreTrack } from './aspnetcore/track';
 import { awsTrack } from './aws/track';
 import { azureTrack } from './azure/track';
+import { cssTrack } from './css/track';
 import { csharpTrack } from './csharp/track';
 import { djangoTrack } from './django/track';
 import { engineeringTrack } from './engineering/track';
+import { htmlTrack } from './html/track';
 import { javaTrack } from './java/track';
 import { oracleTrack } from './oracle/track';
 import { plsqlTrack } from './plsql/track';
@@ -20,6 +22,8 @@ import { typescriptTrack } from './typescript/track';
 /** All Skill Mastery tracks, in catalog order. */
 export const TRACKS: readonly TrackSource[] = [
   typescriptTrack,
+  htmlTrack,
+  cssTrack,
   angularTrack,
   postgresqlTrack,
   oracleTrack,

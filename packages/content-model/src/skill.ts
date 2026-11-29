@@ -90,7 +90,17 @@ export const QUESTION_DIFFICULTIES: readonly QuestionDifficulty[] = [1, 2, 3, 4,
  * snippets are compiled (and run, where they are programs) by content checks.
  */
 export type CodeLanguage =
-  'typescript' | 'sql' | 'html' | 'csharp' | 'java' | 'python' | 'swift' | 'yaml' | 'json' | 'text';
+  | 'typescript'
+  | 'sql'
+  | 'html'
+  | 'css'
+  | 'csharp'
+  | 'java'
+  | 'python'
+  | 'swift'
+  | 'yaml'
+  | 'json'
+  | 'text';
 
 export interface CodeSnippet {
   readonly language: CodeLanguage;
@@ -237,7 +247,49 @@ type Authored<Q extends Question, A extends QuestionAnswer> = Omit<Q, 'skillId' 
 export type TypeScriptKeyCheck =
   | { readonly kind: 'compiles' }
   | { readonly kind: 'options-compile'; readonly prelude?: string }
-  | { readonly kind: 'type-equals'; readonly prelude: string; readonly expression: string };
+  | { readonly kind: 'type-equals'; readonly prelude: string; readonly expression: string }
+  | AngularRuntimeCheck;
+
+/**
+ * What a learner does to a rendered component before the check reads it:
+ * click an element (`times` clicks), or type a value into an input (sets the
+ * value and dispatches `input`). Selectors are CSS selectors; `nth` picks the
+ * n-th match (0-based, default 0).
+ */
+export type RenderAction =
+  | { readonly click: string; readonly nth?: number; readonly times?: number }
+  | { readonly input: string; readonly value: string; readonly nth?: number };
+
+/**
+ * Validation of Angular (and RxJS) code by running it: the snippet is compiled
+ * with the Angular compiler (AOT, strict templates) and run with the real
+ * framework in a DOM (content/src/checks/angular-snippets.ts). Never published.
+ * - `renders`: `component` (an exported component class, default `App`) is
+ *   rendered and `actions` applied; the single correct option, without its
+ *   backticks, must equal the rendered text (whitespace collapsed, one space
+ *   between elements) and no wrong option may.
+ * - `logs`: the code is run (and `component` rendered when given); the single
+ *   correct option must equal what it logs, lines joined by `, `.
+ * - `throws`: running or rendering must fail with an error whose message
+ *   contains `error` (e.g. `NG0201` or `No provider`).
+ */
+export type AngularRuntimeCheck =
+  | {
+      readonly kind: 'renders';
+      readonly component?: string;
+      readonly actions?: readonly RenderAction[];
+    }
+  | {
+      readonly kind: 'logs';
+      readonly component?: string;
+      readonly actions?: readonly RenderAction[];
+    }
+  | {
+      readonly kind: 'throws';
+      readonly error: string;
+      readonly component?: string;
+      readonly actions?: readonly RenderAction[];
+    };
 
 /**
  * Validation of a C# multiple-choice answer key with the real C# runner (.NET 10,
