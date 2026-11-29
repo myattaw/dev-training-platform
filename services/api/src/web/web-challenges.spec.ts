@@ -171,7 +171,9 @@ describe('web challenges API (no execution)', () => {
   });
 
   it('reports execution capabilities per framework, decided by the server', async () => {
-    type Caps = { execution?: { framework: string; [k: string]: unknown }[] };
+    interface Caps {
+      execution?: { framework: string; [k: string]: unknown }[];
+    }
     // Production today: backend runners deployed, Angular built and tested in the browser.
     const prod = testApi({
       content,
@@ -209,7 +211,9 @@ describe('web challenges API (no execution)', () => {
   });
 
   it('can make server execution of a framework a premium capability (server-enforced)', async () => {
-    type Caps = { execution?: { framework: string; [k: string]: unknown }[] };
+    interface Caps {
+      execution?: { framework: string; [k: string]: unknown }[];
+    }
     const policy = { ...DEFAULT_WEB_POLICY, serverExecutionAccess: { django: 'pro' as const } };
     const t = testApi({ content, webDispatch: () => Promise.resolve(), webPolicy: policy });
     const caps = body<Caps>(await t.call('GET', '/api/web-challenges/employee-rest-api'));

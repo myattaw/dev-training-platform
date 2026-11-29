@@ -145,7 +145,8 @@ describe('frontend batches (UI scenarios)', () => {
       body({
         results: [],
         ui: [{ observations: [['$9.00', 'extra'], ['ignored']], pageErrors: ['e'.repeat(900), 7] }],
-        console: ['line', 3],
+        // Untrusted: whatever the runner sent.
+        console: ['line', 3] as unknown as string[],
       }),
       [scenario],
     );

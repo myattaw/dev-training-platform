@@ -215,7 +215,7 @@ These are **estimates**. Only the runtime file sizes and the 18 s image run were
 
 `check-parity.ts` over all 10 Angular challenges compared 871 test runs:
 
-- every variant compared: starters, references, and 54 deliberately wrong mutants;
+- every variant compared: starters, references, and 53 deliberately wrong mutants;
 - every test kind: visible, task and hidden.
 
 The result:

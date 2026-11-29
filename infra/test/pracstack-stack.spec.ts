@@ -18,6 +18,7 @@ import {
   SIGN_UP_GATE_SOURCE,
   SPA_REWRITE_SOURCE,
   spaRewriteSource,
+  WEB_RUNNER_FRAMEWORKS,
   WEB_RUNNER_SIZES,
   WEB_WORKER,
   webConfig,
@@ -586,6 +587,48 @@ describe('web execution (web challenges on Lambda)', () => {
     expect(api?.Properties.Environment.Variables.WEB_WORKER_FUNCTION).toBeUndefined();
   });
 
+  it('prepares Angular grading behind angularGrading (default off)', () => {
+    const angular = (t: Template) =>
+      of(t, 'AWS::Lambda::Function').filter((f) =>
+        String(f.Properties.Description ?? '').startsWith('PracStack angular web runner'),
+      );
+    const api = (t: Template) =>
+      of(t, 'AWS::Lambda::Function').find(
+        (f) => f.Properties.Handler === 'index.handler' && f.Properties.Timeout === 29,
+      );
+    // Off: three web runners, and the API keeps its default framework list.
+    expect(angular(web)).toEqual([]);
+    expect(webRunners(web)).toHaveLength(3);
+    expect(api(web)?.Properties.Environment.Variables.WEB_EXECUTION_FRAMEWORKS).toBeUndefined();
+    // On: one more runner (no permissions beyond its logs and the VPC), invoked only by the worker.
+    const assets = fakeAssets();
+    mkdirSync(join(assets.webRunners.django, '..', 'runner-web-angular'), { recursive: true });
+    writeFileSync(join(assets.webRunners.django, '..', 'runner-web-angular', 'Dockerfile'), 'x');
+    const on = synth(false, {
+      webExecution: true,
+      angularGrading: true,
+      assets: {
+        ...assets,
+        webRunners: {
+          ...assets.webRunners,
+          angular: join(assets.webRunners.django, '..', 'runner-web-angular'),
+        },
+      },
+    }).template;
+    expect(angular(on)).toHaveLength(1);
+    expect(angular(on)[0]?.Properties.MemorySize).toBe(3008);
+    expect(api(on)?.Properties.Environment.Variables.WEB_EXECUTION_FRAMEWORKS).toBe(
+      'aspnetcore,spring-boot,django,angular',
+    );
+    const onWorker = of(on, 'AWS::Lambda::Function').find(
+      (f) => f.Properties.Handler === 'web-worker.handler',
+    );
+    expect(Object.keys(onWorker?.Properties.Environment.Variables ?? {})).toContain(
+      'WEB_RUNNER_ANGULAR_FUNCTION',
+    );
+    expect(() => synth(false, { webExecution: true, angularGrading: true })).toThrow(/angular/);
+  });
+
   it('refuses to build without the web runner images', () => {
     const assets = { ...fakeAssets(), webRunners: undefined };
     expect(() => synth(false, { webExecution: true, assets })).toThrow(/webRunners/);
@@ -618,7 +661,8 @@ describe('web execution (web challenges on Lambda)', () => {
       expect(fn.Properties.EphemeralStorage).toEqual({ Size: 1024 });
     }
     expect(fns.map((f) => [f.Properties.MemorySize, f.Properties.Timeout]).sort()).toEqual(
-      Object.values(WEB_RUNNER_SIZES)
+      // The three HTTP runners (Angular's is created only with angularGrading).
+      WEB_RUNNER_FRAMEWORKS.map((f) => WEB_RUNNER_SIZES[f])
         .map((s) => [s.memoryMb, s.timeoutS])
         .sort(),
     );
