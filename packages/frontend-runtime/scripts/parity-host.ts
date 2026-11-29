@@ -5,4 +5,8 @@ import { runBrowserTests } from '../../../apps/web/src/app/features/web-challeng
   bundle: Parameters<typeof runBrowserTests>[0]['bundle'],
   api: Parameters<typeof runBrowserTests>[0]['api'],
   tests: Parameters<typeof runBrowserTests>[0]['tests'],
-) => (await runBrowserTests({ bundle, api, tests })).results;
+) => {
+  const run = await runBrowserTests({ bundle, api, tests });
+  (globalThis as { __parityConsole?: readonly string[] }).__parityConsole = run.console;
+  return run.results;
+};

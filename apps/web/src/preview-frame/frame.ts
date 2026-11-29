@@ -117,6 +117,57 @@ function captureConsole(): void {
   window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
 }
 
+/* ---------- a fresh browser profile ---------- */
+
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    key: (i: number) => [...items.keys()][i] ?? null,
+    getItem: (k: string) => items.get(String(k)) ?? null,
+    setItem: (k: string, v: string) => void items.set(String(k), String(v)),
+    removeItem: (k: string) => void items.delete(String(k)),
+    clear: () => items.clear(),
+  };
+}
+
+/**
+ * The frame's opaque origin has no cookies or storage: reading them throws a
+ * SecurityError (Angular's XSRF interceptor reads document.cookie for every
+ * POST, PUT and DELETE, so every saving request failed). The application gets
+ * what a fresh browser profile has instead, as the server's probe gives each
+ * test: no cookies, empty in-memory storage. Nothing here is PracStack's: the
+ * frame still cannot reach the workspace's storage or cookies.
+ */
+function freshProfile(): void {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      void window[name].length;
+    } catch {
+      Object.defineProperty(window, name, { value: memoryStorage(), configurable: true });
+    }
+  }
+  try {
+    void document.cookie;
+  } catch {
+    let jar = '';
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: () => jar,
+      // Cookies the application sets are kept for this load only (name=value pairs).
+      set: (value: string) => {
+        const pair = String(value).split(';')[0]?.trim() ?? '';
+        const name = pair.split('=')[0] ?? '';
+        if (!name) return;
+        const rest = jar.split('; ').filter((c) => c && c.split('=')[0] !== name);
+        jar = [...rest, pair].join('; ');
+      },
+    });
+  }
+}
+
 /* ---------- start ---------- */
 
 interface Running {
@@ -137,6 +188,7 @@ function loadScript(src: string, what: string): Promise<void> {
 }
 
 async function start(message: PreviewLoadMessage): Promise<Running> {
+  freshProfile();
   const api = new MockApi(message.api);
   let pending = 0;
   let currentUrl = message.path;

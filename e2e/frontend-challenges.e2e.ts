@@ -102,13 +102,19 @@ async function paste(page: Page, text: string): Promise<void> {
 }
 
 /** The suggestions Monaco offers at the cursor (Ctrl+Space). */
-async function suggestionsAt(page: Page): Promise<string[]> {
-  await page.keyboard.press('Control+Space');
+async function suggestionsAt(page: Page, wanted: readonly string[]): Promise<string[]> {
   const rows = page.locator('.monaco-editor .suggest-widget .monaco-list-row .label-name');
-  await expect(rows.first()).toBeVisible({ timeout: 15_000 });
-  const names = await rows.allInnerTexts();
-  await page.keyboard.press('Escape');
-  return names.map((n) => n.trim());
+  let names: string[] = [];
+  // The TypeScript worker answers once it has the edit; until then Monaco shows words.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await page.waitForTimeout(1000);
+    await page.keyboard.press('Control+Space');
+    await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+    names = (await rows.allInnerTexts()).map((n) => n.trim());
+    await page.keyboard.press('Escape');
+    if (wanted.every((w) => names.includes(w))) break;
+  }
+  return names;
 }
 
 async function openFresh(page: Page): Promise<void> {
@@ -154,16 +160,17 @@ test.describe('Angular workspace in the browser (no server compute)', () => {
       /Add products to the cart/,
       '  add(product: Product): void {\n    this.lines.',
     );
-    expect(await suggestionsAt(page)).toEqual(
-      expect.arrayContaining(['set', 'update', 'asReadonly']),
-    );
-    await paste(page, '().');
-    expect(await suggestionsAt(page)).toEqual(
-      expect.arrayContaining(['map', 'filter', 'find', 'some']),
-    );
+    const signalMethods = ['set', 'update', 'asReadonly'];
+    expect(await suggestionsAt(page, signalMethods)).toEqual(expect.arrayContaining(signalMethods));
+    await page.keyboard.press('ControlOrMeta+A');
+    await paste(page, '  add(product: Product): void {\n    this.lines().');
+    // Monaco renders the first rows of the (alphabetical) list.
+    const arrayMethods = ['at', 'concat', 'every', 'filter', 'find'];
+    expect(await suggestionsAt(page, arrayMethods)).toEqual(expect.arrayContaining(arrayMethods));
     await page.keyboard.press('ControlOrMeta+A');
     await paste(page, '  add(product: Product): void {\n    product.');
-    expect(await suggestionsAt(page)).toEqual(expect.arrayContaining(['id', 'name', 'priceCents']));
+    const productFields = ['id', 'name', 'priceCents'];
+    expect(await suggestionsAt(page, productFields)).toEqual(expect.arrayContaining(productFields));
 
     // A wrong import is still an error (TS2307), naming the module.
     await page.keyboard.press('ControlOrMeta+A');
@@ -181,15 +188,12 @@ test.describe('Angular workspace in the browser (no server compute)', () => {
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Backspace');
     await expect(squiggles.first()).toBeVisible({ timeout: 15_000 });
-    await page
-      .locator('app-project-editor .view-line', { hasText: "'../catalog/prodct'" })
-      .first()
-      .locator('.squiggly-error')
-      .hover()
-      .catch(() => undefined);
-    await squiggles.first().hover({ force: true });
+    // F8: Monaco's "go to next problem" shows the message.
+    await page.keyboard.press('F8');
     await expect(
-      page.locator('.monaco-hover').getByText(/Cannot find module '\.\.\/catalog\/prodct'/),
+      page
+        .locator('.monaco-editor .marker-widget')
+        .getByText(/Cannot find module '\.\.\/catalog\/prodct'/),
     ).toBeVisible({ timeout: 15_000 });
   });
 
@@ -203,11 +207,15 @@ test.describe('Angular workspace in the browser (no server compute)', () => {
 
     // The starter builds (its tasks are incomplete, not broken) and fails the visible tests.
     await toolbar.getByRole('button', { name: 'Build preview' }).click();
-    await expect(frame.getByText('Your cart is empty')).toBeVisible({ timeout: 120_000 });
-    await toolbar.getByRole('button', { name: 'Run tests' }).click();
-    await expect(page.getByText(/^Visible tests in your browser: Tests failed/)).toBeVisible({
+    // (Its empty-cart message is a task of its own.)
+    await expect(frame.getByRole('heading', { name: 'Your cart' })).toBeVisible({
       timeout: 120_000,
     });
+    await toolbar.getByRole('button', { name: 'Run tests' }).click();
+    await expect(page.locator('app-run-results .summary')).toContainText(
+      /Visible tests in your browser:\s*Tests failed/,
+      { timeout: 120_000 },
+    );
     await page.getByRole('tab', { name: 'Tasks' }).click();
     await expect(page.locator('app-task-panel li.task').first().locator('.state-line')).toHaveText(
       'Failed',
@@ -239,7 +247,9 @@ test.describe('Angular workspace in the browser (no server compute)', () => {
     await frame.getByRole('button', { name: 'Decrease Desk lamp' }).click();
     await frame.getByRole('button', { name: 'Remove Desk lamp' }).click();
     await expect(frame.getByText('Your cart is empty')).toBeVisible();
-    // The frame is sandboxed: an opaque origin without PracStack's storage or page.
+    // The frame is sandboxed: an opaque origin, without PracStack's page, storage or
+    // cookies. Its application gets what a fresh browser profile has: empty storage
+    // and no cookies of its own, while the workspace's storage holds the draft.
     const isolation = await page
       .frames()
       .find((f) => f.url().endsWith('/preview/frame.html'))
@@ -253,18 +263,21 @@ test.describe('Angular workspace in the browser (no server compute)', () => {
         };
         return [
           self.origin,
+          attempt(() => window.parent.document.title),
+          attempt(() => window.parent.localStorage.length),
           attempt(() => localStorage.length),
           attempt(() => document.cookie),
-          attempt(() => window.parent.document.title),
         ];
       });
-    expect(isolation).toEqual(['null', 'blocked', 'blocked', 'blocked']);
+    expect(isolation).toEqual(['null', 'blocked', 'blocked', '0', '']);
+    expect(await page.evaluate(() => localStorage.length)).toBeGreaterThan(0);
 
     // Visible tests in this browser: all pass; tasks show it, as practice (not verified).
     await toolbar.getByRole('button', { name: 'Run tests' }).click();
-    await expect(page.getByText('Visible tests in your browser: Accepted')).toBeVisible({
-      timeout: 120_000,
-    });
+    await expect(page.locator('app-run-results .summary')).toContainText(
+      /Visible tests in your browser:\s*Accepted/,
+      { timeout: 120_000 },
+    );
     await expect(page.getByText(/5\/5 visible/)).toBeVisible();
     await expect(page.getByText(/Practice run in your browser: not recorded/)).toBeVisible();
     await page.getByRole('tab', { name: 'Tasks' }).click();
@@ -305,7 +318,9 @@ test.describe('Angular submission (server grading, Docker)', () => {
     await openFresh(page);
     await allTasks(page);
     await page.locator('header.toolbar').getByRole('button', { name: 'Submit' }).click();
-    await expect(page.getByText('Submission: Accepted')).toBeVisible({ timeout: 360_000 });
+    await expect(page.getByText('Submission: Accepted', { exact: true })).toBeVisible({
+      timeout: 360_000,
+    });
     await expect(page.getByText('Solved. Your progress is saved.')).toBeVisible();
     await page.getByRole('tab', { name: 'Tasks' }).click();
     await expect(page.locator('app-task-panel li.task .state-line').first()).toHaveText(

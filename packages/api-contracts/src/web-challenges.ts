@@ -251,6 +251,8 @@ export interface WebProgressResponse {
   readonly challenges: readonly WebChallengeProgress[];
   /** Frameworks this server can run (the catalog marks the others as browse-only here). */
   readonly executionFrameworks?: readonly WebFramework[];
+  /** Frontend frameworks that build and test in the learner's browser (never browse-only). */
+  readonly browserFrameworks?: readonly WebFramework[];
 }
 
 export interface WebSubmissionSummary {

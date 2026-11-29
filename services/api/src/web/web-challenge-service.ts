@@ -194,6 +194,7 @@ export class WebChallengeService {
     return {
       challenges: records.map(publicProgress),
       executionFrameworks: [...this.executionFrameworks],
+      browserFrameworks: [...(this.deps.browserFrameworks ?? BROWSER_FRAMEWORKS)],
     };
   }
 

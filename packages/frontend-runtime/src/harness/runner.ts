@@ -160,6 +160,40 @@ function key(el: Element, type: 'keydown' | 'keyup' | 'keypress', k: string): bo
   );
 }
 
+/**
+ * What the browser does for a real key press that the page did not cancel
+ * (synthetic key events do nothing by themselves): editing keys change the
+ * field, Enter submits or activates.
+ */
+function defaultKeyAction(el: Element, k: string): void {
+  if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && !el.readOnly) {
+    const value = el.value;
+    let start = el.selectionStart ?? value.length;
+    let end = el.selectionEnd ?? value.length;
+    let inputType: string | undefined;
+    if (k === 'Backspace') {
+      if (start === end) start = Math.max(0, start - 1);
+      inputType = 'deleteContentBackward';
+    } else if (k === 'Delete') {
+      if (start === end) end = Math.min(value.length, end + 1);
+      inputType = 'deleteContentForward';
+    }
+    if (inputType) {
+      if (start === end) return;
+      setValue(el, value.slice(0, start) + value.slice(end));
+      el.setSelectionRange?.(start, start);
+      inputEvent(el, null, inputType);
+      return;
+    }
+  }
+  if (k === 'Enter') {
+    // Implicit submission and activation.
+    const form = (el as HTMLInputElement).form;
+    if (el instanceof HTMLInputElement && form) form.requestSubmit();
+    else if (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement) clickElement(el);
+  }
+}
+
 async function perform(action: UiAction, ctx: HarnessContext): Promise<void> {
   if ('goto' in action) {
     ctx.navigate(action.goto);
@@ -241,12 +275,7 @@ async function perform(action: UiAction, ctx: HarnessContext): Promise<void> {
     const el = await one(ctx, action.press);
     moveFocus(el);
     const proceed = key(el, 'keydown', action.key);
-    if (proceed && action.key === 'Enter') {
-      // Implicit submission and activation, as the browser does for a real key press.
-      const form = (el as HTMLInputElement).form;
-      if (el instanceof HTMLInputElement && form) form.requestSubmit();
-      else if (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement) clickElement(el);
-    }
+    if (proceed) defaultKeyAction(el, action.key);
     key(el, 'keyup', action.key);
     return;
   }
@@ -267,11 +296,13 @@ function observe(o: UiObservation, ctx: HarnessContext): unknown {
   const first = matches[0];
   switch (key) {
     case 'text':
-      return first ? clip(collapse((first as HTMLElement).innerText ?? '')) : null;
+      return first
+        ? clip(collapse((first as HTMLElement).innerText ?? first.textContent ?? ''))
+        : null;
     case 'texts':
       return matches
         .slice(0, MAX_ITEMS)
-        .map((el) => clip(collapse((el as HTMLElement).innerText ?? ''), 500));
+        .map((el) => clip(collapse((el as HTMLElement).innerText ?? el.textContent ?? ''), 500));
     case 'count':
       return matches.filter(isVisible).length;
     case 'visible':

@@ -160,14 +160,18 @@ function readProjectDirs(dir: string): string[] {
 
 /* ---------- run ---------- */
 
-const HARNESS_PORT = 4592;
-const APP_PORT = 4593;
+const HARNESS_PORT = Number(process.env['PARITY_PORT'] ?? 4592);
+const APP_PORT = HARNESS_PORT + 1;
 const harness = harnessServer();
 const app = appServer();
 await listen(harness, HARNESS_PORT);
 await listen(app, APP_PORT);
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
+if (process.env['PARITY_DEBUG']) {
+  page.on('console', (m) => console.log('      [frame console]', m.type(), m.text().slice(0, 300)));
+  page.on('pageerror', (e) => console.log('      [page error]', e.message.slice(0, 300)));
+}
 await page.goto(`http://127.0.0.1:${HARNESS_PORT}/parity/host.html`);
 const compiler = new AngularProjectCompiler(nodeEnvironment());
 
@@ -211,7 +215,13 @@ for (const id of ANGULAR_CHALLENGES) {
     }
     const script = applicationScript({ modules: compiled.modules, entry: compiled.entry });
     current = { script, styles: compiled.styles };
-    const tests: UiWebTest[] = [...visible, ...hidden];
+    const only = process.env['PARITY_TEST'];
+    const custom = process.env['PARITY_CUSTOM']
+      ? [JSON.parse(process.env['PARITY_CUSTOM']) as UiWebTest]
+      : [];
+    const tests: UiWebTest[] = custom.length
+      ? custom
+      : [...visible, ...hidden].filter((t) => !only || t.id === only);
     const started = Date.now();
     const inBrowser = (await page.evaluate(
       ([b, a, t]) =>
@@ -250,6 +260,16 @@ for (const id of ANGULAR_CHALLENGES) {
     console.log(
       `${id} · ${name}: browser ${visiblePassed(inBrowser)}/${visible.length} visible, ${hiddenFailed(inBrowser)} hidden failed (${(browserMs / 1000).toFixed(1)} s) · probe ${visiblePassed(fromProbe)}/${visible.length} visible, ${hiddenFailed(fromProbe)} hidden failed (${(probeMs / 1000).toFixed(1)} s)${verdict}`,
     );
+    if (diffs.length > 0 && process.env['PARITY_DEBUG']) {
+      const lines = await page.evaluate(
+        () => (globalThis as { __parityConsole?: string[] }).__parityConsole ?? [],
+      );
+      console.log('    browser console:', lines.slice(0, 30).join(' | ').slice(0, 3000));
+    }
+    if (custom.length) {
+      for (const r of [inBrowser[0], fromProbe[0]])
+        console.log('   ', r?.steps.map((x) => x.message ?? 'ok').join(' || '));
+    }
     for (const { t, a, b } of diffs) {
       const why = (r: WebTestResult | undefined) =>
         r?.passed

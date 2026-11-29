@@ -95,11 +95,13 @@ The new algorithm/snippet runners reuse the existing container controls ([runner
 
 ## Frontend (Angular) challenges and previews
 
-**Not implemented.** Running learner frontend code safely needs a separate preview origin (a
-different registrable domain), a sandboxed iframe without `allow-same-origin`, a strict CSP, no
-access to PracStack tokens or storage, and a browser-test grader (Playwright) in its own isolated
-container. That infrastructure does not exist yet, so no preview is exposed and Angular appears only
-as "coming soon". Do not add an iframe preview on the PracStack origin.
+Learner frontend code runs **only** in the sandboxed preview frame: `/preview/frame.html` in
+`<iframe sandbox="allow-scripts allow-forms">` (never `allow-same-origin`), with its own CSP
+(sandbox, `connect-src 'none'`, `frame-ancestors 'self'`). Its opaque origin cannot read
+PracStack's tokens, storage or cookies, call the API or reach the network. In-browser builds compile
+the code as data in a Web Worker; visible tests run in fresh hidden frames and are graded by the
+workspace, never recorded; graded submissions run on the server. Details, limits and the optional
+separate preview origin: [browser-execution.md](browser-execution.md).
 
 ## Production blockers
 
