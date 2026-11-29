@@ -131,7 +131,7 @@ Controls:
 - **Submission quotas:** graded submissions are limited per UTC day and month (default free 20 per day and 200 per month; pro 100 and 1,000). These come on top of the existing daily run quota, one active run per user and two at once globally. Browser builds are never counted.
 - **Locally:** `PRACSTACK_WEB_FRAMEWORKS=aspnetcore,spring-boot,django` makes the local server behave like production.
 
-## Authoritative Angular grading on AWS (prepared, not deployed)
+## Authoritative Angular grading on AWS (deployed 2026-11-29)
 
 `services/runners/src/web-angular.ts` and `docker/web-angular.Dockerfile`: a
 fourth web runner function.
@@ -149,7 +149,7 @@ Verified:
 - `web-angular-image.spec.ts` builds the image and runs it under the Lambda Runtime Interface Emulator, as Lambda would: non-root, read-only filesystem, 3,008 MB. The reference is accepted; a full Shopping Cart submission took **18.1 s** (6.4 s cold compile, 11.7 s for 12 UI tests).
 - Not verified: it has never run on AWS itself.
 
-CDK: `-c angularGrading=true` (default `false`) adds the function (3,008 MB,
+Deployed to production on 2026-11-29. A direct invocation of the live function graded the Shopping Cart reference 10/10 and the starter 0/10 (about 30 s with a cold start). CDK: `angularGrading` (default: on with `webExecution`; `-c angularGrading=false` leaves it out) adds the function (3,008 MB,
 300 s, in the runner VPC), lets the worker invoke it, and sets
 `WEB_EXECUTION_FRAMEWORKS` on the API. With the flag off, the template has no
 new function.

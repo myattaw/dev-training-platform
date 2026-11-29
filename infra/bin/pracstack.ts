@@ -16,9 +16,11 @@
  *   webExecution       run Web Development Challenges (three web runner functions and the web
  *                      worker; docs/lambda-web-runner.md). Default ON: a deploy that forgot the
  *                      flag deleted production's runners (2026-11-27). "false": browse-only
- *   angularGrading     "true": graded server submissions of Angular projects (one more web
- *                      runner function, pay per use; docs/browser-execution.md). Default "false":
- *                      learners build, preview and test Angular in their browsers only
+ *   angularGrading     graded server submissions of Angular projects (one more web runner
+ *                      function, pay per use; docs/browser-execution.md). Default: on with
+ *                      webExecution (on production since 2026-11-29; a deploy that forgot the
+ *                      flag would delete the runner). "false": Angular builds, previews and
+ *                      tests in browsers only, with no graded submissions
  *   googleClientId     enables "Continue with Google" (OAuth client ID from Google Cloud)
  *   githubClientId     enables "Continue with GitHub" (GitHub OAuth App client ID; its secret is in
  *                      Secrets Manager, the bridge's signing key in SSM; see docs/accounts-and-auth.md)
@@ -117,9 +119,9 @@ if (certificateFor) {
   const webExecution = context('webExecution') ?? 'true';
   if (webExecution !== 'true' && webExecution !== 'false')
     throw new Error('webExecution must be "true" (the default) or "false" (browse-only).');
-  const angularGrading = context('angularGrading') ?? 'false';
+  const angularGrading = context('angularGrading') ?? webExecution;
   if (angularGrading !== 'true' && angularGrading !== 'false')
-    throw new Error('angularGrading must be "true" or "false" (the default).');
+    throw new Error('angularGrading must be "true" (the default with webExecution) or "false".');
   if (angularGrading === 'true' && webExecution !== 'true')
     throw new Error('angularGrading needs webExecution (the web worker runs the submissions).');
   const googleClientId = context('googleClientId');
