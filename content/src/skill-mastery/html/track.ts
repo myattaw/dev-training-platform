@@ -7,6 +7,13 @@ import {
   semanticElementsQuestions,
   tablesQuestions,
 } from './questions';
+import {
+  accessibilityAdvanced,
+  documentStructureAdvanced,
+  formsAdvanced,
+  semanticElementsAdvanced,
+  tablesAdvanced,
+} from './advanced';
 
 /**
  * HTML foundations for web development, a prerequisite for the Angular track:
@@ -32,7 +39,7 @@ export const htmlTrack: TrackSource = {
           name: 'Document structure',
           description:
             'The doctype, `<head>` and `<body>`, `<meta charset>` and viewport, the `lang` attribute, and how the parser builds the DOM.',
-          questions: documentStructureQuestions,
+          questions: [...documentStructureQuestions, ...documentStructureAdvanced],
         },
         {
           id: 'html-semantic-elements',
@@ -40,7 +47,7 @@ export const htmlTrack: TrackSource = {
           name: 'Semantic elements',
           description:
             'Choose between `<header>`, `<nav>`, `<main>`, `<article>`, `<section>`, `<aside>`, `<footer>` and `<div>`, and build a sound heading structure.',
-          questions: semanticElementsQuestions,
+          questions: [...semanticElementsQuestions, ...semanticElementsAdvanced],
         },
         {
           id: 'html-tables',
@@ -48,7 +55,7 @@ export const htmlTrack: TrackSource = {
           name: 'Tables',
           description:
             'Mark up data tables with `<caption>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>` and spanning cells.',
-          questions: tablesQuestions,
+          questions: [...tablesQuestions, ...tablesAdvanced],
         },
       ],
     },
@@ -63,7 +70,7 @@ export const htmlTrack: TrackSource = {
           name: 'Forms and inputs',
           description:
             'Input types, `name` and `value`, validation attributes, `<select>` and `<textarea>`, button types and what a form submits.',
-          questions: formsQuestions,
+          questions: [...formsQuestions, ...formsAdvanced],
         },
         {
           id: 'html-labels',
@@ -86,7 +93,7 @@ export const htmlTrack: TrackSource = {
           name: 'Accessibility basics',
           description:
             'Alt text, buttons versus links, focus order and `tabindex`, and using ARIA only when native HTML is not enough.',
-          questions: accessibilityQuestions,
+          questions: [...accessibilityQuestions, ...accessibilityAdvanced],
         },
       ],
     },

@@ -533,6 +533,68 @@ export class Editor {
       },
     ],
   ),
+  ...logsFamily(
+    'ng-lifecycle-hooks-content-order',
+    5,
+    'Content hooks run when the content a parent projects is ready; view hooks when a component’s own template is. Which views are refreshed first?',
+    [
+      {
+        key: 'projected-child',
+        component: 'App',
+        code: `import { AfterContentInit, AfterViewInit, Component, OnInit } from '@angular/core';
+
+@Component({ selector: 'app-lc-item', template: 'item' })
+export class Item implements OnInit, AfterViewInit {
+  ngOnInit() { console.log('item init'); }
+  ngAfterViewInit() { console.log('item view'); }
+}
+
+@Component({ selector: 'app-lc-panel', template: '<ng-content />' })
+export class Panel implements OnInit, AfterContentInit, AfterViewInit {
+  ngOnInit() { console.log('panel init'); }
+  ngAfterContentInit() { console.log('panel content'); }
+  ngAfterViewInit() { console.log('panel view'); }
+}
+
+@Component({ selector: 'app-lc-order-a', imports: [Panel, Item], template: '<app-lc-panel><app-lc-item /></app-lc-panel>' })
+export class App {}`,
+        correct: 'panel init, item init, panel content, item view, panel view',
+        wrong: [
+          'panel init, panel content, item init, item view, panel view',
+          'panel init, item init, item view, panel content, panel view',
+          'item init, panel init, panel content, item view, panel view',
+        ],
+        why: 'Both components are written in `App`’s template, so their `ngOnInit` hooks run in template order while `App`’s view is checked, and the projected item is initialized before `panel content`. View hooks fire innermost first: the item’s element is nested inside the panel’s, so `item view` comes before `panel view`.',
+      },
+      {
+        key: 'own-child',
+        component: 'App',
+        code: `import { AfterContentInit, AfterViewInit, Component, OnInit } from '@angular/core';
+
+@Component({ selector: 'app-lc-badge', template: 'badge' })
+export class Badge implements OnInit {
+  ngOnInit() { console.log('badge init'); }
+}
+
+@Component({ selector: 'app-lc-frame', imports: [Badge], template: '<app-lc-badge /><ng-content />' })
+export class Frame implements OnInit, AfterContentInit, AfterViewInit {
+  ngOnInit() { console.log('frame init'); }
+  ngAfterContentInit() { console.log('frame content'); }
+  ngAfterViewInit() { console.log('frame view'); }
+}
+
+@Component({ selector: 'app-lc-order-b', imports: [Frame], template: '<app-lc-frame>text</app-lc-frame>' })
+export class App {}`,
+        correct: 'frame init, frame content, badge init, frame view',
+        wrong: [
+          'frame init, badge init, frame content, frame view',
+          'badge init, frame init, frame content, frame view',
+          'frame init, frame content, frame view, badge init',
+        ],
+        why: 'The frame’s init and content hooks run while `App`’s view is checked: its content (the text) belongs to `App`. Only afterwards is the frame’s own template checked, which initializes the badge, and once that view is done `frame view` runs.',
+      },
+    ],
+  ),
 ];
 
 // ---------------------------------------------------------------- ng-cleanup

@@ -69,28 +69,51 @@ export async function checkAngularSnippets(
   if (snippets.length === 0) return [];
   const require = createRequire(import.meta.url);
   const angularVersion = (require('@angular/core/package.json') as { version: string }).version;
-  const key = createHash('sha256')
-    .update(JSON.stringify({ CHECK_VERSION, angularVersion, snippets }))
+  // Results are cached per snippet (each is an independent file and job), so a
+  // changed question rechecks only its own snippets.
+  const base = createHash('sha256')
+    .update(JSON.stringify({ CHECK_VERSION, angularVersion }))
     .update(readFileSync(RUNTIME))
     .digest('hex');
+  const keyOf = (s: Snippet) =>
+    createHash('sha256').update(base).update(JSON.stringify(s)).digest('hex');
   const useCache = options.cache ?? true;
+  let cached: Record<string, ValidationIssue[]> = {};
   if (useCache && existsSync(CACHE_FILE)) {
     try {
-      const cached = JSON.parse(readFileSync(CACHE_FILE, 'utf8')) as {
-        key: string;
-        issues: ValidationIssue[];
+      const file = JSON.parse(readFileSync(CACHE_FILE, 'utf8')) as {
+        entries?: Record<string, ValidationIssue[]>;
       };
-      if (cached.key === key) return cached.issues;
+      cached = file.entries ?? {};
     } catch {
-      // recompute
+      cached = {};
     }
   }
-  const issues = check(snippets, options.workDir ?? WORK_DIR);
-  if (useCache) {
-    mkdirSync(join(WORK_DIR, '..'), { recursive: true });
-    writeFileSync(CACHE_FILE, JSON.stringify({ key, issues }));
+  const keys = new Map(snippets.map((s) => [s, keyOf(s)]));
+  const missing = snippets.filter((s) => !(keys.get(s)! in cached));
+  const fresh: Record<string, ValidationIssue[]> = {};
+  if (missing.length > 0) {
+    // A directory per process: content builds can run at the same time (e.g. test files).
+    const found = check(missing, options.workDir ?? `${WORK_DIR}-${process.pid}`);
+    for (const s of missing) fresh[keys.get(s)!] = found.filter((i) => i.path === s.path);
   }
-  return issues;
+  const entries = { ...cached, ...fresh };
+  if (useCache && missing.length > 0) {
+    // Keep only the current snippets' entries, so the file does not grow forever.
+    const current = Object.fromEntries([...keys.values()].map((k) => [k, entries[k] ?? []]));
+    mkdirSync(join(WORK_DIR, '..'), { recursive: true });
+    writeFileSync(CACHE_FILE, JSON.stringify({ entries: current }));
+  }
+  // Snippets of one question share its path: report each issue once.
+  const seen = new Set<string>();
+  return snippets
+    .flatMap((s) => entries[keys.get(s)!] ?? [])
+    .filter((i) => {
+      const id = `${i.path}\u0000${i.message}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
 }
 
 function check(snippets: readonly Snippet[], workDir: string): ValidationIssue[] {

@@ -1452,4 +1452,55 @@ export class Menu {
       },
     ],
   ),
+  ...renderFamily(
+    'ng-injector-scope-directive-providers',
+    5,
+    'Every directive on an element contributes its providers to that element’s injector.',
+    [
+      {
+        key: 'same-element',
+        code: `import { Component, Directive, InjectionToken, inject } from '@angular/core';
+
+export const TONE = new InjectionToken<string>('TONE', { providedIn: 'root', factory: () => 'root' });
+
+@Directive({ selector: '[appQuiet]', providers: [{ provide: TONE, useValue: 'quiet' }] })
+export class Quiet {}
+
+@Component({ selector: 'app-tone-bell', template: '<span>{{ tone }}</span>' })
+export class Bell {
+  readonly tone = inject(TONE);
+}
+
+@Component({ selector: 'app-tone-a', imports: [Bell, Quiet], template: '<app-tone-bell appQuiet /><app-tone-bell />' })
+export class App {}`,
+        correct: 'quiet root',
+        wrong: ['quiet quiet', 'root root', 'root quiet'],
+        why: 'The `appQuiet` directive’s providers join the injector of the element it sits on, so the bell on that element gets `quiet`. The second bell has no such directive and falls back to the root factory.',
+      },
+      {
+        key: 'descendants',
+        code: `import { Component, Directive, InjectionToken, inject } from '@angular/core';
+
+export const TONE = new InjectionToken<string>('TONE', { providedIn: 'root', factory: () => 'root' });
+
+@Directive({ selector: '[appLoud]', providers: [{ provide: TONE, useValue: 'loud' }] })
+export class Loud {}
+
+@Component({ selector: 'app-tone-horn', template: '<span>{{ tone }}</span>' })
+export class Horn {
+  readonly tone = inject(TONE);
+}
+
+@Component({
+  selector: 'app-tone-b',
+  imports: [Horn, Loud],
+  template: '<section appLoud><app-tone-horn /></section><app-tone-horn />',
+})
+export class App {}`,
+        correct: 'loud root',
+        wrong: ['root root', 'loud loud', 'root loud'],
+        why: 'A directive on a plain `<section>` still creates providers on that element’s injector, and every component inside the section looks there first. The horn outside the section does not see them. This is how a directive can configure a whole subtree.',
+      },
+    ],
+  ),
 ];

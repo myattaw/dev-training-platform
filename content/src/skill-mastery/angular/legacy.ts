@@ -345,6 +345,55 @@ export const ngModules: readonly QuestionSource[] = [
       },
     ],
   ),
+  ...ngCompilesFamily(
+    'ng-ngmodules-for-root-standalone',
+    5,
+    'A `forRoot()` call returns providers for the application, not something a component can import.',
+    [
+      {
+        key: 'component-imports',
+        code: `import { Component, InjectionToken, inject, ModuleWithProviders, NgModule } from '@angular/core';
+
+export const GREETING = new InjectionToken<string>('GREETING');
+
+@NgModule({})
+export class GreetingModule {
+  static forRoot(text: string): ModuleWithProviders<GreetingModule> {
+    return { ngModule: GreetingModule, providers: [{ provide: GREETING, useValue: text }] };
+  }
+}
+
+@Component({ selector: 'app-hello', imports: [GreetingModule.forRoot('Hi')], template: '{{ text }}' })
+export class Hello {
+  readonly text = inject(GREETING);
+}`,
+        compiles: false,
+        why: 'Standalone component `imports` accept components, directives, pipes and NgModules, but not a `ModuleWithProviders`: the compiler rejects `forRoot()` there. Its providers belong in the application configuration.',
+      },
+      {
+        key: 'import-providers-from',
+        code: `import { Component, importProvidersFrom, InjectionToken, inject, ModuleWithProviders, NgModule } from '@angular/core';
+
+export const GREETING = new InjectionToken<string>('GREETING');
+
+@NgModule({})
+export class GreetingModule {
+  static forRoot(text: string): ModuleWithProviders<GreetingModule> {
+    return { ngModule: GreetingModule, providers: [{ provide: GREETING, useValue: text }] };
+  }
+}
+
+export const providers = [importProvidersFrom(GreetingModule.forRoot('Hi'))];
+
+@Component({ selector: 'app-hello', template: '{{ text }}' })
+export class Hello {
+  readonly text = inject(GREETING);
+}`,
+        compiles: true,
+        why: '`importProvidersFrom` extracts the providers of a module (including a `forRoot()` result) so they can be passed to `bootstrapApplication` or a route’s `providers`. That is how standalone apps keep using legacy configurable modules.',
+      },
+    ],
+  ),
 ];
 
 // ---------------------------------------------------------------- ng-migration

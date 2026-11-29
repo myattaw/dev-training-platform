@@ -1201,6 +1201,67 @@ export class App {}`,
       },
     ],
   ),
+  ...renderFamily(
+    'ng-content-projection-template-outlet',
+    5,
+    'A projected `<ng-template>` can be stamped out many times; each copy sees the parent’s fields plus the context the child passes.',
+    [
+      {
+        key: 'per-item',
+        code: `import { Component, contentChild, input, TemplateRef } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+
+@Component({
+  selector: 'app-tpl-list',
+  imports: [NgTemplateOutlet],
+  template: \`@for (item of items(); track item) {
+    <ng-container *ngTemplateOutlet="row(); context: { $implicit: item }" />
+  } <ng-content />\`,
+})
+export class TplList {
+  readonly items = input.required<string[]>();
+  readonly row = contentChild.required(TemplateRef);
+}
+
+@Component({
+  selector: 'app-root',
+  imports: [TplList],
+  template: \`<app-tpl-list [items]="['a', 'b']">
+    <ng-template let-item><b>{{ prefix }}{{ item }}</b></ng-template>
+    <i>end</i>
+  </app-tpl-list>\`,
+})
+export class App {
+  prefix = '#';
+}`,
+        correct: '#a #b end',
+        wrong: ['end', '#a end', 'a b end'],
+        why: 'The `<ng-template>` renders nothing by itself; the list renders it once per item with `$implicit` as `item`. `prefix` comes from `App`, where the template was written. The `<i>` is ordinary content, projected once.',
+      },
+      {
+        key: 'content-in-loop',
+        code: `import { Component, input } from '@angular/core';
+
+@Component({
+  selector: 'app-loop-list',
+  template: \`@for (item of items(); track item) { <span>{{ item }}:</span><ng-content /> }\`,
+})
+export class LoopList {
+  readonly items = input.required<string[]>();
+}
+
+@Component({
+  selector: 'app-root',
+  imports: [LoopList],
+  template: \`<app-loop-list [items]="['a', 'b', 'c']"><b>row</b></app-loop-list>\`,
+})
+export class App {}`,
+        correct: 'a: b: c: row',
+        wrong: ['a: row b: row c: row', 'row a: b: c:', 'a: row b: c:'],
+        why: 'Projected nodes exist once. With `<ng-content>` inside a loop they end up in the last place that claims them, not in every row; repeating markup needs an `<ng-template>` and `ngTemplateOutlet`.',
+      },
+    ],
+  ),
 ];
 
 // ---------------------------------------------------------------- View and content queries

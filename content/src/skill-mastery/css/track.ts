@@ -10,6 +10,17 @@ import {
   responsiveQuestions,
   selectorsQuestions,
 } from './questions';
+import {
+  boxModelAdvanced,
+  cascadeAdvanced,
+  flexboxAdvanced,
+  formStylingAdvanced,
+  gridAdvanced,
+  overflowAdvanced,
+  positioningAdvanced,
+  responsiveAdvanced,
+  selectorsAdvanced,
+} from './advanced';
 
 /**
  * CSS layout foundations for application development, a prerequisite for the
@@ -36,7 +47,7 @@ export const cssTrack: TrackSource = {
           name: 'Selectors and combinators',
           description:
             'Type, class, id and attribute selectors, combinators, structural pseudo-classes, `:not()`, `:has()` and pseudo-elements.',
-          questions: selectorsQuestions,
+          questions: [...selectorsQuestions, ...selectorsAdvanced],
         },
         {
           id: 'css-cascade',
@@ -44,7 +55,7 @@ export const cssTrack: TrackSource = {
           name: 'Specificity and the cascade',
           description:
             'Order, specificity, inline styles, `!important`, inheritance, `:is()`/`:where()` and cascade layers.',
-          questions: cascadeQuestions,
+          questions: [...cascadeQuestions, ...cascadeAdvanced],
         },
       ],
     },
@@ -60,7 +71,7 @@ export const cssTrack: TrackSource = {
           name: 'The box model',
           description:
             'Content, padding, border and margin, `box-sizing`, margin collapsing, inline versus block boxes and percentages.',
-          questions: boxModelQuestions,
+          questions: [...boxModelQuestions, ...boxModelAdvanced],
         },
         {
           id: 'css-positioning',
@@ -68,7 +79,7 @@ export const cssTrack: TrackSource = {
           name: 'Positioning',
           description:
             '`static`, `relative`, `absolute`, `fixed` and `sticky`, containing blocks, `z-index` and stacking contexts.',
-          questions: positioningQuestions,
+          questions: [...positioningQuestions, ...positioningAdvanced],
         },
       ],
     },
@@ -83,7 +94,7 @@ export const cssTrack: TrackSource = {
           name: 'Flexbox',
           description:
             'Main and cross axes, alignment, `gap`, the `flex` shorthand, how items grow and shrink, and wrapping.',
-          questions: flexboxQuestions,
+          questions: [...flexboxQuestions, ...flexboxAdvanced],
         },
         {
           id: 'css-grid',
@@ -91,7 +102,7 @@ export const cssTrack: TrackSource = {
           name: 'Grid',
           description:
             'Tracks and the `fr` unit, line-based placement, named areas, auto-placement and implicit tracks.',
-          questions: gridQuestions,
+          questions: [...gridQuestions, ...gridAdvanced],
         },
         {
           id: 'css-responsive',
@@ -99,7 +110,7 @@ export const cssTrack: TrackSource = {
           name: 'Responsive layouts',
           description:
             'Relative units, mobile-first media queries, `auto-fit` with `minmax()`, fluid images and container queries.',
-          questions: responsiveQuestions,
+          questions: [...responsiveQuestions, ...responsiveAdvanced],
         },
         {
           id: 'css-overflow',
@@ -107,7 +118,7 @@ export const cssTrack: TrackSource = {
           name: 'Overflow',
           description:
             '`overflow` values, scroll containers, `text-overflow: ellipsis`, and `min-width: 0` for flex and grid items.',
-          questions: overflowQuestions,
+          questions: [...overflowQuestions, ...overflowAdvanced],
         },
       ],
     },
@@ -122,7 +133,7 @@ export const cssTrack: TrackSource = {
           name: 'Form styling',
           description:
             'Focus styles with `:focus-visible`, validity states with `:invalid` and `:user-invalid`, and native control styling.',
-          questions: formStylingQuestions,
+          questions: [...formStylingQuestions, ...formStylingAdvanced],
         },
       ],
     },

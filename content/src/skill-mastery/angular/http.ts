@@ -508,7 +508,7 @@ export class EmployeeApi {
     ],
   ),
   ...whichCompileFamily(
-    'ng-http-client-options-compile',
+    'ng-http-client-request-options',
     4,
     'Check the signature: which methods take a body, and which value types `params` and `headers` accept.',
     [
