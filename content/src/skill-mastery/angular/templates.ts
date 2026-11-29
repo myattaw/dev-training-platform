@@ -1183,7 +1183,7 @@ export const twoWayBinding: readonly QuestionSource[] = [
     [
       {
         key: 'expression',
-        code: `import { Component, signal } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-root',\n  imports: [FormsModule],\n  template: '<input [(ngModel)]="first() + \' Silva\'">',\n})\nexport class App {\n  first = signal('Ana');\n}`,
+        code: `import { Component, signal } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-root',\n  imports: [FormsModule],\n  template: '<input [(ngModel)]="first() + \\' Silva\\'">',\n})\nexport class App {\n  first = signal('Ana');\n}`,
         compiles: false,
         why: "A two-way binding needs a target it can write to: a field, a property path or a writable signal. A computed expression like `first() + ' Silva'` has nowhere to store the typed value, so Angular rejects it.",
       },

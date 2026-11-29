@@ -49,17 +49,19 @@ test.describe('Angular curriculum', () => {
       await expect(topics.getByRole('link', { name: new RegExp(name) })).toBeVisible();
     }
     // The skills learners already had keep their ids (and so their mastery).
-    await expect(page.getByRole('link', { name: 'Writable and computed signals' })).toHaveAttribute(
-      'href',
-      /\/skills\/angular\/ng-signals$/,
-    );
-    await expect(page.getByRole('link', { name: 'Signal inputs and outputs' })).toHaveAttribute(
-      'href',
-      /\/skills\/angular\/ng-component-io$/,
-    );
+    await expect(
+      page.getByRole('link', { name: 'Writable and computed signals', exact: true }).first(),
+    ).toHaveAttribute('href', /\/skills\/angular\/ng-signals$/);
+    await expect(
+      page.getByRole('link', { name: 'Signal inputs and outputs', exact: true }).first(),
+    ).toHaveAttribute('href', /\/skills\/angular\/ng-component-io$/);
     await page.getByPlaceholder(/Find a skill/).fill('forms');
-    await expect(page.getByRole('link', { name: 'Typed reactive forms' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Signal Forms' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Typed reactive forms', exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Signal Forms', exact: true }).first(),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Routes, outlets and links' })).toHaveCount(0);
   });
 
@@ -116,15 +118,20 @@ test.describe('Angular workspace (real build, preview and browser tests)', () =>
     await replaceRegion(page, /Add products to the cart/, ts.get('add')!);
     await replaceRegion(page, /Calculate the totals/, ts.get('totals')!);
 
-    // Protected template code cannot be edited.
-    await page.locator('app-project-editor .view-line', { hasText: 'Your cart' }).first().click();
+    // Protected code (here the component's provided fields) cannot be edited.
+    await page.keyboard.press('ControlOrMeta+Home');
+    await page
+      .locator('app-project-editor .view-line', { hasText: 'protected readonly products' })
+      .first()
+      .click();
     await page.keyboard.type('x');
-    await expect(
-      page.getByText(/provided code|cannot be (?:changed|edited)/i).first(),
-    ).toBeVisible();
+    await expect(page.getByText(/provided by PracStack and is read-only/).first()).toBeVisible();
 
     // The preview runs the learner's real built application in the sandboxed frame.
-    await page.getByRole('button', { name: 'Build preview' }).click();
+    await page
+      .getByRole('toolbar', { name: 'Preview' })
+      .getByRole('button', { name: 'Build preview' })
+      .click();
     const frame = page.frameLocator('iframe[title="Application preview"]');
     await expect(frame.getByRole('button', { name: 'Add Desk lamp to cart' })).toBeVisible({
       timeout: 180_000,
@@ -154,6 +161,10 @@ test.describe('Angular workspace (real build, preview and browser tests)', () =>
     await expect(page.getByText(/^Visible tests: /)).toBeVisible({ timeout: 240_000 });
     await page.getByRole('tab', { name: 'Tasks' }).click();
     const task = page.locator('app-task-panel li.task').filter({ hasText: 'Show the products' });
-    await expect(task.locator('.state-line')).toHaveText('Visible tests passing');
+    // This task is verified by visible tests only (no hidden categories), so passing them verifies it.
+    await expect(task.locator('.state-line')).toHaveText('Verified');
+    // A task with hidden tests still waits for the submission.
+    const totals = page.locator('app-task-panel li.task').filter({ hasText: 'Calculate the totals' });
+    await expect(totals.locator('.state-line')).toHaveText('Visible tests passing');
   });
 });

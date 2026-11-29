@@ -53,6 +53,9 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'interpolation',
   'the page has no errors',
   'Something went wrong.',
+  'Clear filters',
+  'aria-pressed',
+  'ng-component',
 ]);
 
 /**

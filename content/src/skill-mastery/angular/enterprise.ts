@@ -1,5 +1,5 @@
 import type { QuestionSource } from '@pracstack/content-model';
-import { html, plain } from '../helpers';
+import { html } from '../helpers';
 import {
   blankFamily,
   choiceFamilyFor,

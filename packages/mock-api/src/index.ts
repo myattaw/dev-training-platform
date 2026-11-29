@@ -332,6 +332,7 @@ const label = (field: string) =>
   field.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 function withoutStatus(r: MockRequestRecord): MockRequestRecord {
-  const { status: _status, ...rest } = r;
+  const rest = { ...r };
+  delete (rest as { status?: number }).status;
   return rest;
 }
