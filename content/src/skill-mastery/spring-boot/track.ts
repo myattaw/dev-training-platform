@@ -25,6 +25,14 @@ export const springBootTrack: TrackSource = {
   id: 'spring-boot',
   name: 'Spring Boot',
   category: 'frameworks',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: [
+    'Foundations',
+    'The Spring container',
+    'Web APIs',
+    'Application layers',
+    'Production',
+  ],
   description:
     'Build production-ready REST services with Spring Boot 4.1 on Java 21: dependency injection, web APIs, validation, data access, transactions, configuration, security, testing and operations.',
   topics: [

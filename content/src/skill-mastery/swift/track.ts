@@ -28,6 +28,16 @@ export const swiftTrack: TrackSource = {
   id: 'swift',
   name: 'Swift',
   category: 'languages',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: [
+    'Foundations',
+    'Core language',
+    'Collections',
+    'Functions and closures',
+    'Custom types',
+    'Advanced language',
+    'Professional practice',
+  ],
   description:
     'The Swift 6 language itself, compiled and run on Linux: types, optionals, collections, closures, protocols, generics, errors, memory management and concurrency, not SwiftUI or iOS app development.',
   topics: [

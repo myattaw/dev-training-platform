@@ -39,6 +39,8 @@ export const djangoTrack: TrackSource = {
   id: 'django',
   name: 'Django',
   category: 'frameworks',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: ['Foundations', 'Core Django', 'Applications', 'APIs and operations'],
   description:
     'Build web applications and APIs with Django 5.2 LTS and Django REST Framework 3.16, the separately installed package for REST APIs: routing, views, templates, models, the ORM, forms, authentication, middleware, testing, performance and operations.',
   topics: [

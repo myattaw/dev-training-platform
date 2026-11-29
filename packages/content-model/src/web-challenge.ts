@@ -309,6 +309,8 @@ export interface WebChallengeSummary {
   readonly frameworks: readonly WebFramework[];
   /** Frameworks announced but not runnable yet (never counted as available). */
   readonly comingSoon: readonly WebFramework[];
+  /** Skill Mastery skills worth practicing first (`technology/skill`), as on the detail page. */
+  readonly prerequisiteSkills?: readonly string[];
 }
 
 /**
@@ -510,6 +512,7 @@ export function splitWebChallenge(source: WebChallengeSource): {
       comingSoon: source.implementations
         .filter((i) => i.status === 'coming-soon')
         .map((i) => i.framework),
+      ...(c.prerequisiteSkills.length ? { prerequisiteSkills: [...c.prerequisiteSkills] } : {}),
     },
     grading: {
       challengeId: c.id,

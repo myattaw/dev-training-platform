@@ -36,7 +36,7 @@ test.describe('Angular curriculum', () => {
   test('the Angular track groups 51 skills, finds subjects, and keeps the first skills', async ({
     page,
   }) => {
-    await page.goto('/skills/angular');
+    await page.goto('/skills/angular?view=all');
     await expect(page.getByRole('heading', { name: 'Angular', level: 1 })).toBeVisible();
     await expect(page.getByText(/51 skills in 16 topics/)).toBeVisible();
     const topics = page.getByRole('navigation', { name: 'Topics' });

@@ -3,101 +3,123 @@
   max-width: var(--content-max-width);
 }
 
-.summary {
-  margin: 0;
-}
-
 .progress-error,
 .sql-coming-soon {
   display: flex;
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
-.topics {
-  display: grid;
-  gap: var(--space-5);
+/* Summary, the recommended next skill and the view switcher: one compact row. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  margin: 0 0 var(--space-3);
 }
-
-.name {
-  min-width: 240px;
-}
-
-.name a {
-  font-weight: var(--font-weight-bold);
-}
-
-.skill-description {
-  display: block;
+.summary,
+.next {
+  margin: 0;
   font-size: var(--font-size-sm);
 }
-
-.score-col {
-  width: 220px;
+.mastered {
+  color: var(--color-text);
+}
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+.next a:not(.btn) {
+  font-weight: var(--font-weight-bold);
+}
+.next-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.views {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.views [aria-pressed='true'] {
+  background: var(--color-surface-selected);
+  border-color: var(--color-primary);
 }
 
-/* Every topic table uses the same column widths, so columns line up down the page. */
-@media (min-width: 800px) {
-  .topics .table {
-    table-layout: fixed;
-  }
-  .status-col {
-    width: 170px;
-  }
-  .action-col {
-    width: 130px;
-  }
-}
-
-.action {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.recommendations {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
-}
-
-.recommendation {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: start;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-primary);
-  border-radius: var(--radius-sm);
+.roadmap-panel {
+  padding: var(--space-3) var(--space-4) var(--space-2);
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
-.rec-label {
+.topic {
+  margin-top: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.topic-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-divider);
+}
+.topic-title {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.topic-stage {
   margin: 0;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-
-.rec-skill,
-.rec-reason {
+.topic-title h2 {
+  margin: 2px 0 2px;
+  font-size: 18px;
+}
+.topic-description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+.topic-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.topic-facts dt {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.topic-facts dd {
   margin: 0;
 }
-
-.rec-skill a {
-  font-weight: var(--font-weight-bold);
+.assignments {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border-divider);
 }
-
-.rec-reason {
+.assignments h3 {
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-sm);
 }
 
-.skill-meta,
-.tier-name {
-  display: block;
-  font-size: var(--font-size-xs);
+/* All skills view */
+.topics {
+  display: grid;
+  gap: var(--space-5);
 }
-
 .find {
   display: grid;
   gap: var(--space-2);
@@ -106,10 +128,6 @@
 .find-search .input {
   width: 100%;
   max-width: 420px;
-}
-.find-summary {
-  margin: 0;
-  font-size: var(--font-size-sm);
 }
 .topic-index {
   display: flex;

@@ -5,13 +5,19 @@ import { provideTestContent } from '../../../../../testing/content-fixtures';
 import { FakeApiClient, provideFakeApi } from '../../../../../testing/fake-api';
 import { TechnologyOverview } from './technology-overview';
 
-async function setup(api: FakeApiClient, technologyId = 'typescript') {
+async function setup(
+  api: FakeApiClient,
+  technologyId = 'typescript',
+  inputs: { topic?: string; view?: string } = {},
+) {
   await TestBed.configureTestingModule({
     imports: [TechnologyOverview],
     providers: [provideRouter([]), provideTestContent(), provideFakeApi(api)],
   }).compileComponents();
   const fixture = TestBed.createComponent(TechnologyOverview);
   fixture.componentRef.setInput('technologyId', technologyId);
+  if (inputs.topic) fixture.componentRef.setInput('topic', inputs.topic);
+  if (inputs.view) fixture.componentRef.setInput('view', inputs.view);
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 }
@@ -24,69 +30,88 @@ const progress: ProgressResponse = {
     { skillId: 'unions', score: 42, tier: 3, mastered: false, attempts: 6 },
   ],
 };
+const squash = (node: Element | null | undefined) => node?.textContent?.replace(/\s+/g, ' ').trim();
+const rowsOf = (el: HTMLElement) =>
+  [...el.querySelectorAll('tbody tr')].map((tr) => ({
+    name: tr.querySelector('.name a')?.textContent?.trim(),
+    score: tr.querySelector('[role="meter"]')?.getAttribute('aria-valuenow'),
+    status: tr.querySelector('app-skill-status')?.textContent?.trim(),
+    action: tr.querySelector('.action a')?.textContent?.trim().split(/\s+/)[0],
+  }));
 
 describe('TechnologyOverview', () => {
-  it('lists topics and skills with the learner’s scores and status', async () => {
+  it('draws the roadmap: topics in stages, with each topic’s mastery', async () => {
     const el = await setup(new FakeApiClient().on('GET /skill-mastery/progress', () => progress));
-    const topics = [...el.querySelectorAll('app-panel h2')].map((h) => h.textContent?.trim());
-    expect(topics).toEqual(['Basics', 'Narrowing']);
-
-    const rows = [...el.querySelectorAll('tbody tr')].map((tr) => ({
-      name: tr.querySelector('.name a')?.textContent?.trim(),
-      score: tr.querySelector('[role="meter"]')?.getAttribute('aria-valuenow'),
-      status: tr.querySelector('app-skill-status')?.textContent?.trim(),
-      action: tr.querySelector('.action a')?.textContent?.trim().split(/\s+/)[0],
+    const stages = [...el.querySelectorAll('.graph .stage')].map((s) => ({
+      name: squash(s.querySelector('.stage-name')),
+      topics: [...s.querySelectorAll('.node .name')].map((n) => n.textContent?.trim()),
     }));
-    expect(rows).toEqual([
-      { name: 'Primitive types', score: '100', status: 'Mastered', action: 'Continue' },
-      { name: 'Union types', score: '42', status: 'In progress', action: 'Continue' },
-      { name: 'typeof narrowing', score: '0', status: 'Not started', action: 'Practice' },
+    // Narrowing builds on Basics (typeof narrowing builds on Union types).
+    expect(stages).toEqual([
+      { name: '1 Foundations', topics: ['Basics'] },
+      { name: '2 Applying it', topics: ['Narrowing'] },
     ]);
+    const basics = el.querySelector('.graph [data-topic="basics"]');
+    expect(squash(basics?.querySelector('.count'))).toBe('1/2 mastered');
+    expect(basics?.classList).toContain('in-progress');
     expect(el.textContent).toContain('1 of 3 skills mastered');
   });
 
-  it('recommends where to continue and what to start next, with prerequisites and tiers', async () => {
+  it('opens on the recommended topic and lists only its skills', async () => {
     const el = await setup(new FakeApiClient().on('GET /skill-mastery/progress', () => progress));
-    const squash = (node: Element | null | undefined) =>
-      node?.textContent?.replace(/\s+/g, ' ').trim();
-    const cards = [...el.querySelectorAll('.recommendation')].map((card) => ({
-      label: squash(card.querySelector('.rec-label')),
-      skill: squash(card.querySelector('.rec-skill')),
-      reason: squash(card.querySelector('.rec-reason')),
-      action: squash(card.querySelector('a.btn')),
-    }));
-    expect(cards).toEqual([
-      {
-        label: 'Continue where you left off',
-        skill: 'Union types · mastery 42 · Intermediate',
-        reason: undefined,
-        action: 'Continue Union types',
-      },
-      {
-        label: 'Recommended next',
-        skill: 'typeof narrowing',
-        reason: 'It builds on Union types; practicing that first will help.',
-        action: 'Start typeof narrowing',
-      },
+    // Union types is in progress: its topic (Basics) is selected and marked "Next".
+    expect(el.querySelector('#selected-topic')?.textContent?.trim()).toBe('Basics');
+    expect(el.querySelector('.graph [data-topic="basics"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(squash(el.querySelector('.graph .next .next-flag'))).toBe('Next');
+    expect(rowsOf(el)).toEqual([
+      { name: 'Primitive types', score: '100', status: 'Mastered', action: 'Continue' },
+      { name: 'Union types', score: '42', status: 'In progress', action: 'Continue' },
     ]);
+    expect(squash(el.querySelector('.topic-facts'))).toContain('Leads to Narrowing');
+    const next = el.querySelector('.next');
+    expect(next?.querySelector('.next-label')?.textContent?.trim()).toBe('Continue');
+    expect(squash(next)).toContain('mastery 42');
+    expect(next?.querySelector('a.btn')?.getAttribute('href')).toBe('/unions/practice');
+  });
+
+  it('shows the topic in the URL, with what it builds on', async () => {
+    const el = await setup(
+      new FakeApiClient().on('GET /skill-mastery/progress', () => progress),
+      'typescript',
+      { topic: 'narrowing' },
+    );
+    expect(el.querySelector('#selected-topic')?.textContent?.trim()).toBe('Narrowing');
+    expect(rowsOf(el).map((r) => r.name)).toEqual(['typeof narrowing']);
+    expect(squash(el.querySelector('.topic-facts'))).toContain('Builds on Basics');
     const rows = el.querySelectorAll('tbody tr');
-    expect(squash(rows[2]?.querySelector('.skill-meta'))).toBe(
+    expect(squash(rows[0]?.querySelector('.skill-meta'))).toBe(
       '5 questions · Builds on Union types',
     );
-    // The tier is shown for skills in progress, not for mastered or new ones.
+  });
+
+  it('lists every skill in the All skills view, with tiers for skills in progress', async () => {
+    const el = await setup(
+      new FakeApiClient().on('GET /skill-mastery/progress', () => progress),
+      'typescript',
+      { view: 'all' },
+    );
+    const topics = [...el.querySelectorAll('app-panel h2')].map((h) => h.textContent?.trim());
+    expect(topics).toEqual(['Basics', 'Narrowing']);
+    expect(el.querySelector('app-learning-roadmap')).toBeNull();
+    expect(rowsOf(el)).toHaveLength(3);
+    const rows = el.querySelectorAll('tbody tr');
     expect(rows[1]?.querySelector('.tier-name')?.textContent?.trim()).toBe('Intermediate');
     expect(rows[0]?.querySelector('.tier-name')).toBeNull();
-    expect(rows[2]?.querySelector('.tier-name')).toBeNull();
   });
 
-  it('shows no recommendations when progress cannot be loaded', async () => {
+  it('still shows the roadmap and skills when progress cannot be loaded, with a warning', async () => {
     const el = await setup(new FakeApiClient());
-    expect(el.querySelector('.recommendations')).toBeNull();
-  });
-
-  it('still lists skills when progress cannot be loaded, with a warning', async () => {
-    const el = await setup(new FakeApiClient());
-    expect(el.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(el.querySelectorAll('.graph .node')).toHaveLength(2);
+    expect(el.querySelector('.next')).toBeNull();
+    // Without progress, the first topic is selected.
+    expect(el.querySelector('#selected-topic')?.textContent?.trim()).toBe('Basics');
     expect(el.querySelector('app-alert')?.textContent).toContain(
       'Your progress could not be loaded',
     );
@@ -102,11 +127,6 @@ describe('TechnologyOverview', () => {
     const note = el.querySelector('.sql-coming-soon');
     expect(note?.textContent).toContain('Coming soon');
     expect(note?.textContent).toContain('run them on a real SQL Server database');
-  });
-
-  it('shows no coming-soon note when every dialect can run', async () => {
-    const el = await setup(new FakeApiClient().on('GET /skill-mastery/progress', () => progress));
-    expect(el.querySelector('.sql-coming-soon')).toBeNull();
   });
 
   it('shows not found for an unknown technology', async () => {

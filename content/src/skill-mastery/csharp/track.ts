@@ -17,6 +17,8 @@ export const csharpTrack: TrackSource = {
   id: 'csharp',
   name: 'C#',
   category: 'languages',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: ['Foundations', 'Object-oriented C#', 'Core language', 'Advanced'],
   description:
     'Modern C# on .NET 10: value and reference semantics, nullable types, pattern matching, collections, OOP, LINQ, exceptions, generics, delegates, async, testing and maintainability.',
   topics: [

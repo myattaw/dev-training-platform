@@ -18,6 +18,14 @@ export const javaTrack: TrackSource = {
   id: 'java',
   name: 'Java',
   category: 'languages',
+  /** The learning roadmap's stages, left to right (see roadmap.ts in content-model). */
+  roadmapStages: [
+    'Foundations',
+    'Object-oriented Java',
+    'Core APIs',
+    'Functional Java',
+    'Professional practice',
+  ],
   description:
     'Modern Java 21 (LTS) from the fundamentals to records, pattern matching, streams, testing, concurrency and the enterprise building blocks that prepare you for Spring Boot.',
   topics: [

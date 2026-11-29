@@ -17,3 +17,4 @@ export * from './web-grading';
 export * from './web-ui';
 export * from './web-validate';
 export * from './web-regions';
+export * from './roadmap';

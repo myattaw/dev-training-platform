@@ -50,6 +50,11 @@ export interface Technology {
   readonly description: string;
   /** Catalog section. */
   readonly category: TechnologyCategory;
+  /**
+   * Names of the learning roadmap's stages, left to right (roadmap.ts). Used when
+   * the roadmap has exactly this many stages; otherwise generic names are used.
+   */
+  readonly roadmapStages?: readonly string[];
 }
 
 export interface Topic {
@@ -57,6 +62,11 @@ export interface Topic {
   readonly technologyId: string;
   readonly name: string;
   readonly description: string;
+  /**
+   * Roadmap layout hint: the earliest stage (1-based) the topic belongs to.
+   * Prerequisites still decide: a topic never comes before what it builds on.
+   */
+  readonly stage?: number;
 }
 
 export interface Skill {

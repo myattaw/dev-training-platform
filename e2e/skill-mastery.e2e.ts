@@ -29,6 +29,10 @@ test.describe('Skill Mastery', () => {
       await expect(page.getByRole('link', { name: `View ${tech} skills` })).toBeVisible();
     await page.getByRole('link', { name: 'View TypeScript skills' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'TypeScript' })).toBeVisible();
+    // The learning roadmap first: topics left to right, the first one selected.
+    await expect(page.locator('app-learning-roadmap .graph .node')).toHaveCount(4);
+    await expect(page.locator('#selected-topic')).toHaveText('Types and annotations');
+    await page.getByRole('button', { name: 'All skills' }).click();
     await expect(page.getByRole('heading', { name: 'Types and annotations' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Type narrowing' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Objects and functions' })).toBeVisible();
@@ -214,7 +218,7 @@ test.describe('Skill Mastery', () => {
     await expect(page.getByRole('alert')).toContainText('could not be reached');
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 
-    await page.goto('/skills/typescript');
+    await page.goto('/skills/typescript?view=all');
     await expect(page.locator('tbody tr')).toHaveCount(8);
     await expect(page.getByText('Your progress could not be loaded')).toBeVisible();
   });
