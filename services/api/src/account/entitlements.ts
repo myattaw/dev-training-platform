@@ -31,6 +31,7 @@ const ALL_FEATURES: readonly Feature[] = [
   'advanced-mock-interviews',
   'progress-analytics',
   'premium-web-challenges',
+  'premium-server-execution',
 ];
 
 export const PLAN_FEATURES: Readonly<Record<Plan, readonly Feature[]>> = {

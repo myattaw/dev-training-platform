@@ -38,6 +38,7 @@ const FEATURE_LABELS: Readonly<Record<string, string>> = {
   'advanced-mock-interviews': 'Advanced mock interview sessions',
   'progress-analytics': 'Progress analytics',
   'premium-web-challenges': 'Advanced Web Development Challenges and larger execution quotas',
+  'premium-server-execution': 'Server execution of premium frameworks (none yet)',
 };
 
 /**

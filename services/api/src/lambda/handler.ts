@@ -88,6 +88,9 @@ const api = createApi({
     .split(',')
     .map((f) => f.trim())
     .filter((f): f is WebFramework => (WEB_FRAMEWORKS as readonly string[]).includes(f)),
+  // In-browser builds and tests of frontend challenges (no server compute). An operator
+  // switch: WEB_BROWSER_EXECUTION=off hides them.
+  ...(process.env['WEB_BROWSER_EXECUTION'] === 'off' ? { webBrowserFrameworks: [] } : {}),
   rateLimiter: limiter('api', 120),
   sqlRateLimiter: limiter('sql', 30),
   codeRateLimiter: limiter('code', 10),

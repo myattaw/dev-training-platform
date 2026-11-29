@@ -11,6 +11,8 @@ import type {
   WebSubmissionsResponse,
   WebTimedSession,
   WebTimedSessionResponse,
+  WebExecutionCapabilities,
+  WebServerUnavailableReason,
   WebUsageResponse,
 } from '@pracstack/api-contracts';
 import { WEB_FRAMEWORK_LABELS, WEB_FRAMEWORKS, type WebFramework } from '@pracstack/content-model';
@@ -34,14 +36,29 @@ export { toRunResult } from './web-shared';
 export interface WebExecutionPolicy {
   /** Builds per user per UTC day (test runs, submissions and HTTP-client runs each count one). */
   readonly executionsPerDay: { readonly free: number; readonly pro: number };
+  /**
+   * Graded submissions per user per UTC day and month (also counted in
+   * executionsPerDay). In-browser builds and tests are never counted: they use
+   * no server compute.
+   */
+  readonly submissionsPerDay?: { readonly free: number; readonly pro: number };
+  readonly submissionsPerMonth?: { readonly free: number; readonly pro: number };
   /** Runs (of any mode) one user may have building or running at once. */
   readonly concurrentPerUser: number;
   /** Runs building or running at once across all users (enforced by the web worker). */
   readonly concurrentGlobal?: number;
+  /**
+   * Who may run each framework's projects on the server: `all` (default) or
+   * `pro` (plans with the 'premium-server-execution' feature: PRO, ADMIN).
+   * The switch that makes backend execution a Pro capability later.
+   */
+  readonly serverExecutionAccess?: Partial<Record<WebFramework, 'all' | 'pro'>>;
 }
 
 export const DEFAULT_WEB_POLICY: WebExecutionPolicy = {
   executionsPerDay: { free: 40, pro: 200 },
+  submissionsPerDay: { free: 20, pro: 100 },
+  submissionsPerMonth: { free: 200, pro: 1000 },
   concurrentPerUser: 1,
   concurrentGlobal: 2,
 };
@@ -69,6 +86,12 @@ export interface WebChallengeServiceDeps {
    * a deployed runner function; the others are browse-only, and say so.
    */
   readonly executionFrameworks?: readonly WebFramework[];
+  /**
+   * Frontend frameworks the learner's browser may build and test (default:
+   * all frontend frameworks; empty switches in-browser execution off). Needs
+   * no server compute, so it does not depend on `dispatch`.
+   */
+  readonly browserFrameworks?: readonly WebFramework[];
   readonly policy?: WebExecutionPolicy;
   readonly now: () => Date;
   readonly newId: () => string;
@@ -98,6 +121,41 @@ export class WebChallengeService {
     return this.deps.executionFrameworks ?? WEB_FRAMEWORKS;
   }
 
+  /* ---------- Execution capabilities ---------- */
+
+  /**
+   * What can run where for a framework, for this caller. Browser builds and
+   * tests are frontend-only and need nothing from the server; server runs need
+   * a runner here and, for frameworks marked premium, the caller's plan.
+   */
+  async capabilities(user: Caller, framework: WebFramework): Promise<WebExecutionCapabilities> {
+    const frontend = (BROWSER_FRAMEWORKS as readonly string[]).includes(framework);
+    const browser =
+      frontend && (this.deps.browserFrameworks ?? BROWSER_FRAMEWORKS).includes(framework);
+    const reason = await this.serverUnavailableReason(user, framework);
+    return {
+      framework,
+      browserBuild: browser,
+      browserTests: browser,
+      serverRuns: reason === undefined,
+      submissions: reason === undefined,
+      httpClient: reason === undefined && !frontend,
+      ...(reason ? { serverUnavailableReason: reason } : {}),
+    };
+  }
+
+  private async serverUnavailableReason(
+    user: Caller,
+    framework: WebFramework,
+  ): Promise<WebServerUnavailableReason | undefined> {
+    if (!this.executionFrameworks.includes(framework)) return 'not-deployed';
+    if (this.policy.serverExecutionAccess?.[framework] === 'pro') {
+      const resolved = await this.deps.entitlements.resolve(user);
+      if (!resolved.features.has('premium-server-execution')) return 'plan';
+    }
+    return undefined;
+  }
+
   /* ---------- Catalog, details, projects ---------- */
 
   async detail(user: Caller, challengeId: string): Promise<WebChallengeResponse> {
@@ -105,11 +163,15 @@ export class WebChallengeService {
     const progress = (await this.deps.store.listWebProgress(user.id)).find(
       (p) => p.challengeId === challengeId,
     );
+    const frameworks = content.challenge.implementations
+      .filter((i) => i.status === 'available')
+      .map((i) => i.framework);
     return {
       challenge: content.challenge,
       progress: progress ? publicProgress(progress) : null,
       executionAvailable: this.executionAvailable,
       executionFrameworks: [...this.executionFrameworks],
+      execution: await Promise.all(frameworks.map((f) => this.capabilities(user, f))),
     };
   }
 
@@ -143,11 +205,28 @@ export class WebChallengeService {
 
   async usage(user: Caller): Promise<WebUsageResponse> {
     const day = this.today();
+    const limits = await this.submissionLimits(user);
+    const store = this.deps.store;
     return {
       day,
-      executionsUsed: await this.deps.store.getWebExecutions(user.id, day),
+      executionsUsed: await store.getWebExecutions(user.id, day),
       executionsPerDay: await this.dailyLimit(user),
       concurrentLimit: this.policy.concurrentPerUser,
+      ...(limits.day !== undefined
+        ? {
+            submissionsUsedToday: await store.getWebExecutions(user.id, submissionDayKey(day)),
+            submissionsPerDay: limits.day,
+          }
+        : {}),
+      ...(limits.month !== undefined
+        ? {
+            submissionsUsedThisMonth: await store.getWebExecutions(
+              user.id,
+              submissionMonthKey(day),
+            ),
+            submissionsPerMonth: limits.month,
+          }
+        : {}),
     };
   }
 
@@ -160,13 +239,21 @@ export class WebChallengeService {
   ): Promise<WebRunResponse> {
     const content = await this.accessible(user, challengeId);
     const { files } = prepareProject(content, request.framework, request.files);
+    const browser = (BROWSER_FRAMEWORKS as readonly string[]).includes(request.framework);
     if (this.executionAvailable && !this.executionFrameworks.includes(request.framework)) {
       throw new ApiError(
         'unavailable',
-        `Running ${WEB_FRAMEWORK_LABELS[request.framework]} projects is not available on this server yet. You can still open the project and read the assignment.`,
+        browser
+          ? `Graded submissions of ${WEB_FRAMEWORK_LABELS[request.framework]} projects are not available on this server yet. You can build the preview and run the visible tests in your browser.`
+          : `Running ${WEB_FRAMEWORK_LABELS[request.framework]} projects is not available on this server yet. You can still open the project and read the assignment.`,
       );
     }
-    const browser = (BROWSER_FRAMEWORKS as readonly string[]).includes(request.framework);
+    if ((await this.serverUnavailableReason(user, request.framework)) === 'plan') {
+      throw new ApiError(
+        'forbidden',
+        `Running ${WEB_FRAMEWORK_LABELS[request.framework]} projects on the server is part of PracStack Pro, which is not available yet.`,
+      );
+    }
     if (request.mode === 'requests' && browser) {
       throw badRequest(
         'Frontend challenges have no HTTP client: run the tests or refresh the preview.',
@@ -210,7 +297,7 @@ export class WebChallengeService {
       );
     }
     try {
-      await this.consumeQuota(user);
+      await this.consumeQuota(user, request.mode === 'submit');
     } catch (err) {
       await this.deps.store.releaseWebLease(lease, id);
       throw err;
@@ -463,15 +550,64 @@ export class WebChallengeService {
   }
 
   /** Counts one build against the caller's daily quota, or refuses. */
-  private async consumeQuota(user: Caller): Promise<void> {
+  /**
+   * Counts one server run and, for a submission, one submission today and this
+   * month. The monthly limit is checked first and counted last, so a refused
+   * submission uses no monthly allowance. In-browser builds never come here.
+   */
+  private async consumeQuota(user: Caller, submission: boolean): Promise<void> {
+    const day = this.today();
+    const store = this.deps.store;
+    if (submission) {
+      const limits = await this.submissionLimits(user);
+      const monthKey = submissionMonthKey(day);
+      if (
+        limits.month !== undefined &&
+        (await store.getWebExecutions(user.id, monthKey)) >= limits.month
+      ) {
+        throw new ApiError(
+          'rate-limited',
+          `You have used this month's ${limits.month} graded submissions. The limit resets on the first day of the month (UTC). You can keep building and testing in your browser.`,
+        );
+      }
+      if (limits.day !== undefined) {
+        const usage = await store.consumeWebExecution(user.id, submissionDayKey(day), limits.day);
+        if (!usage.allowed) {
+          throw new ApiError(
+            'rate-limited',
+            `You have used today's ${limits.day} graded submissions. The limit resets at midnight UTC. You can keep building and testing in your browser.`,
+          );
+        }
+      }
+      if (limits.month !== undefined) {
+        await store.consumeWebExecution(
+          user.id,
+          monthKey,
+          limits.month,
+          SUBMISSION_MONTH_RETENTION_DAYS,
+        );
+      }
+    }
     const limit = await this.dailyLimit(user);
-    const usage = await this.deps.store.consumeWebExecution(user.id, this.today(), limit);
+    const usage = await store.consumeWebExecution(user.id, day, limit);
     if (!usage.allowed) {
       throw new ApiError(
         'rate-limited',
         `You have used today's ${limit} application runs. The limit resets at midnight UTC.`,
       );
     }
+  }
+
+  private async submissionLimits(
+    user: Caller,
+  ): Promise<{ readonly day?: number; readonly month?: number }> {
+    const resolved = await this.deps.entitlements.resolve(user);
+    const tier = resolved.plan === 'free' ? 'free' : 'pro';
+    const { submissionsPerDay: perDay, submissionsPerMonth: perMonth } = this.policy;
+    return {
+      ...(perDay ? { day: perDay[tier] } : {}),
+      ...(perMonth ? { month: perMonth[tier] } : {}),
+    };
   }
 
   private async dailyLimit(user: Caller): Promise<number> {
@@ -485,6 +621,11 @@ export class WebChallengeService {
     return this.deps.now().toISOString().slice(0, 10);
   }
 }
+
+/** Usage counter keys start with a date: the store derives each record's expiry from it. */
+const submissionDayKey = (day: string) => `${day}#submissions`;
+const submissionMonthKey = (day: string) => `${day.slice(0, 7)}-01#submissions-month`;
+const SUBMISSION_MONTH_RETENTION_DAYS = 40;
 
 function publicTimed(r: WebTimedSessionRecord): WebTimedSession {
   return {

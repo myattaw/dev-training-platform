@@ -7,6 +7,7 @@ import {
   setFileSystem,
 } from '@angular/compiler-cli';
 import ts from 'typescript';
+import { loopGuard } from './loop-guard';
 import { MemoryFileSystem, normalizePath } from './vfs';
 
 /**
@@ -212,7 +213,7 @@ function entryModule(rootNames: readonly string[]): string {
   return main.slice(ROOT.length + 1).replace(/\.ts$/, '.js');
 }
 
-/** ES module output → CommonJS for the preview runtime's module loader. */
+/** ES module output → CommonJS for the preview runtime's module loader, with loop guards. */
 function toCommonJs(code: string, fileName: string): string {
   return ts.transpileModule(code, {
     fileName,
@@ -224,6 +225,7 @@ function toCommonJs(code: string, fileName: string): string {
       sourceMap: false,
       removeComments: false,
     },
+    transformers: { before: [loopGuard] },
   }).outputText;
 }
 

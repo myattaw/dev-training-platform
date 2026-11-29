@@ -89,6 +89,8 @@ export interface ApiDeps extends PracticeDeps {
   readonly webDispatch?: WebRunDispatch;
   /** Frameworks this server can run (default: all; see WebChallengeServiceDeps). */
   readonly webExecutionFrameworks?: readonly WebFramework[];
+  /** Frontend frameworks built and tested in the learner's browser (default: all; [] turns it off). */
+  readonly webBrowserFrameworks?: readonly WebFramework[];
   readonly webPolicy?: WebExecutionPolicy;
   /** Limit for starting web-challenge builds (test runs, submissions, HTTP-client runs). */
   readonly webRateLimiter?: RateLimiter;
@@ -198,6 +200,7 @@ export function createApi(deps: ApiDeps): ApiHandler {
     entitlements,
     ...(webDispatch ? { dispatch: webDispatch } : {}),
     ...(deps.webExecutionFrameworks ? { executionFrameworks: deps.webExecutionFrameworks } : {}),
+    ...(deps.webBrowserFrameworks ? { browserFrameworks: deps.webBrowserFrameworks } : {}),
     ...(deps.webPolicy ? { policy: deps.webPolicy } : {}),
     now: deps.now,
     newId: deps.newId,
