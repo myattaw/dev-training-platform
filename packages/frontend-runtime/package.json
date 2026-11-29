@@ -1,0 +1,20 @@
+{
+  "name": "@pracstack/frontend-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser execution of frontend web challenges: the Angular compiler in a Web Worker, the preview runtime and the in-browser visible-test harness.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./angular": "./src/angular/compiler.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@pracstack/content-model": "*",
+    "@pracstack/mock-api": "*"
+  }
+}
