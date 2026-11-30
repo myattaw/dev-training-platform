@@ -2,9 +2,14 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src", "scripts"],
+  "include": [
+    "src",
+    "scripts"
+  ],
   "exclude": [
     "src/web-challenges/angular-scaffold/src",
     "src/web-challenges/*/angular",
