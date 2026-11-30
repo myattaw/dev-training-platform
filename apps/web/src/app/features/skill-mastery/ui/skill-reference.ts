@@ -59,7 +59,7 @@ const SEARCH_MIN_ITEMS = 8;
         }}
       </p>
     } @else {
-      <div class="tabs" role="tablist" aria-label="Reference sections" (keydown)="onTabKey($event)">
+      <div class="tabs" role="tablist" aria-label="Reference sections">
         @for (t of tabs(); track t.id) {
           <button
             #tab
@@ -71,6 +71,7 @@ const SEARCH_MIN_ITEMS = 8;
             [attr.aria-controls]="'ref-panel-' + t.id"
             [tabIndex]="active() === t.id ? 0 : -1"
             (click)="active.set(t.id)"
+            (keydown)="onTabKey($event)"
           >
             {{ t.label }}
           </button>

@@ -274,15 +274,22 @@ export const FIXTURE_LESSON: Lesson = {
     {
       title: 'Counting items',
       goal: 'Keep a count.',
-      code: { language: 'typescript', source: 'let items: number = 3;\nconsole.log(items + 1);', output: '4' },
+      code: {
+        language: 'typescript',
+        source: 'let items: number = 3;\nconsole.log(items + 1);',
+        output: '4',
+      },
       steps: ['`items` is a `number`.', 'Adding 1 prints 4.'],
     },
   ],
-  mistakes: [
-    { title: 'Using wrapper types', text: 'Annotate with `number`, not `Number`.' },
-  ],
+  mistakes: [{ title: 'Using wrapper types', text: 'Annotate with `number`, not `Number`.' }],
   api: [{ name: 'typeof', signature: 'typeof value', summary: 'The runtime type as a string.' }],
-  docs: [{ title: 'TypeScript: Everyday types', url: 'https://www.typescriptlang.org/docs/handbook/2/everyday-types.html' }],
+  docs: [
+    {
+      title: 'TypeScript: Everyday types',
+      url: 'https://www.typescriptlang.org/docs/handbook/2/everyday-types.html',
+    },
+  ],
 };
 
 export class InMemoryContentRepository extends ContentRepository {

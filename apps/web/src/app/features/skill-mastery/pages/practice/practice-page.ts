@@ -120,8 +120,8 @@ export class PracticePage {
   readonly technologyId = input.required<string>();
   readonly skillId = input.required<string>();
   /** Query params: `?mode=check` starts or continues a Knowledge Check (`&check=<id>`). */
-  readonly modeParam = input<string | undefined>(undefined, { alias: 'mode' });
-  readonly checkParam = input<string | undefined>(undefined, { alias: 'check' });
+  readonly mode = input<string | undefined>(undefined);
+  readonly check = input<string | undefined>(undefined);
 
   private readonly api = inject(PracticeApi);
   private readonly catalog = inject(SkillCatalog);
@@ -130,10 +130,10 @@ export class PracticePage {
   private readonly feedbackHeading = viewChild<ElementRef<HTMLElement>>('feedbackHeading');
   private readonly drawerClose = viewChild<ElementRef<HTMLButtonElement>>('drawerClose');
 
-  protected readonly mode = computed<PracticeMode>(() =>
-    this.modeParam() === 'check' ? 'check' : 'practice',
+  protected readonly activeMode = computed<PracticeMode>(() =>
+    this.mode() === 'check' ? 'check' : 'practice',
   );
-  protected readonly checking = computed(() => this.mode() === 'check');
+  protected readonly checking = computed(() => this.activeMode() === 'check');
 
   protected readonly location = asyncResource(
     () => ({ technologyId: this.technologyId(), skillId: this.skillId() }),
@@ -273,7 +273,7 @@ export class PracticePage {
     // Start (or restart) whenever the skill or the mode in the URL changes.
     effect(() => {
       this.skillId();
-      this.mode();
+      this.activeMode();
       untracked(() => {
         this.session.set({ answered: 0, correct: 0, xp: 0, streak: 0, startScore: undefined });
         this.drawerOpen.set(false);
@@ -290,15 +290,15 @@ export class PracticePage {
     this.sqlRun.set({ status: 'idle' });
     try {
       const served = await this.api.next(this.skillId(), {
-        mode: this.mode(),
-        ...(this.checking() && this.checkParam() ? { checkId: this.checkParam() } : {}),
+        mode: this.activeMode(),
+        ...(this.checking() && this.check() ? { checkId: this.check() } : {}),
       });
       this.hints.set(served.hintsRevealed);
       this.session.update((s) => ({ ...s, startScore: s.startScore ?? served.skill.score }));
       this.phase.set({ kind: 'answering', served });
       // Keep the check id in the URL, so a reload continues the same check.
       const checkId = served.check?.checkId;
-      if (checkId && checkId !== this.checkParam()) {
+      if (checkId && checkId !== this.check()) {
         void this.router.navigate([], {
           queryParams: { mode: 'check', check: checkId },
           replaceUrl: true,

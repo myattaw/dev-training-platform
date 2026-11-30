@@ -49,7 +49,7 @@ test.describe('Skill Mastery', () => {
     // A new learner starts at the Beginner tier; difficulty is not the mastery score.
     const progress = page.getByRole('region', { name: 'Progress' });
     await expect(progress).toContainText('Beginner');
-    await expect(progress).toContainText('tier 1 of 5');
+    await expect(progress).toContainText('Your level');
     await expect(page.locator('.question-meta')).toHaveText('Beginner');
     // Selection is deterministic (learner, skill, answers so far), so the questions are known.
     const prompt = page.locator('app-instruction-blocks.prompt');
@@ -71,7 +71,8 @@ test.describe('Skill Mastery', () => {
     await expect(page.getByText('Mastery 6 → 12')).toBeVisible();
     // Two first-time correct answers in a row: up a tier.
     await expect(page.locator('.score-change')).toContainText('Up to Elementary');
-    await expect(progress).toContainText('tier 2 of 5');
+    await expect(progress).toContainText('Next questions');
+    await expect(progress).toContainText('up from Beginner');
 
     // Results page shows the history; XP is in the top bar.
     await page.getByRole('link', { name: 'End practice' }).last().click();

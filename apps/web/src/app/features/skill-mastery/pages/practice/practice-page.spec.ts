@@ -298,7 +298,7 @@ describe('PracticePage: reference and Knowledge Check', () => {
     const tabs = [...el.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
     expect(tabs).toEqual(['Concepts', 'Examples', 'Mistakes', 'API', 'Docs']);
     // Keyboard: arrow keys move between tabs.
-    el.querySelector<HTMLElement>('[role="tablist"]')!.dispatchEvent(
+    el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
     await settle();

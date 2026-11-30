@@ -1,5 +1,5 @@
 import type { LessonSource } from '@pracstack/content-model';
-import { doc, fragment, html, text, ts } from '../helpers';
+import { doc, fragment, text, ts } from '../helpers';
 
 export const formsRxjsLessons: readonly LessonSource[] = [
   // ------------------------------------------------------------ Template-driven forms
