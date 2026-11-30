@@ -1,3 +1,4 @@
+import type { PracticeMode } from '@pracstack/api-contracts';
 import type {
   AttemptRecord,
   ChallengeProgressRecord,
@@ -92,9 +93,19 @@ export class InMemoryProgressStore implements ProgressStore {
     return Promise.resolve(this.data.tokens[tokenId]);
   }
 
-  findOpenToken(userId: string, skillId: string): Promise<QuestionToken | undefined> {
+  findOpenToken(
+    userId: string,
+    skillId: string,
+    mode: PracticeMode = 'practice',
+  ): Promise<QuestionToken | undefined> {
     const open = Object.values(this.data.tokens)
-      .filter((t) => t.userId === userId && t.skillId === skillId && !t.attemptId)
+      .filter(
+        (t) =>
+          t.userId === userId &&
+          t.skillId === skillId &&
+          !t.attemptId &&
+          (t.mode ?? 'practice') === mode,
+      )
       .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
     return Promise.resolve(open[0]);
   }
