@@ -2,15 +2,16 @@
  * Editable regions in the web-challenge editor (Monaco decorations live outside
  * component styles). Protected code keeps full contrast and is only shaded, so
  * it stays easy to read; editable lines get a blue bar beside the line numbers.
+ *
+ * The shading must be translucent: Monaco paints whole-line decorations above
+ * its selection layer, so an opaque background hides the selection (text was
+ * selected, but no highlight showed). Editable lines need no background at all.
  */
 .monaco-editor .ps-protected-line {
-  background: #f6f7f9;
+  background: rgb(22 25 31 / 3.5%);
 }
 .monaco-editor .ps-marker-line {
-  background: #eef3f8;
-}
-.monaco-editor .ps-editable-line {
-  background: #ffffff;
+  background: rgb(23 105 170 / 7%);
 }
 .monaco-editor .ps-editable-gutter {
   margin-left: 4px;

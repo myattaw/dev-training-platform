@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -130,6 +131,8 @@ export class SplitPane {
   readonly storageKey = input<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Ends the drag in progress (set while dragging). */
+  private endDrag: (() => void) | undefined;
 
   protected readonly size = linkedSignal(() => {
     const key = this.storageKey();
@@ -143,6 +146,7 @@ export class SplitPane {
       const key = this.storageKey();
       if (key) writeString(key, String(this.roundedSize()));
     });
+    inject(DestroyRef).onDestroy(() => this.endDrag?.());
   }
 
   protected startDrag(event: PointerEvent): void {
@@ -160,15 +164,24 @@ export class SplitPane {
           : (e.clientY - rect.top) / rect.height;
       this.size.set(this.clamp(ratio * 100));
     };
+    // Every way a drag can end releases it: release, cancel, a lost capture (another
+    // element took the pointer, the window lost focus), or the pane going away.
     const onUp = (): void => {
       divider.classList.remove('dragging');
       divider.removeEventListener('pointermove', onMove);
       divider.removeEventListener('pointerup', onUp);
       divider.removeEventListener('pointercancel', onUp);
+      divider.removeEventListener('lostpointercapture', onUp);
+      if (divider.hasPointerCapture(event.pointerId))
+        divider.releasePointerCapture(event.pointerId);
+      this.endDrag = undefined;
     };
+    this.endDrag?.();
+    this.endDrag = onUp;
     divider.addEventListener('pointermove', onMove);
     divider.addEventListener('pointerup', onUp);
     divider.addEventListener('pointercancel', onUp);
+    divider.addEventListener('lostpointercapture', onUp);
   }
 
   protected onKeydown(event: KeyboardEvent): void {

@@ -115,7 +115,10 @@ function defineTheme(monaco: MonacoApi): void {
       'editor.lineHighlightBorder': '#00000000',
       'editorLineNumber.foreground': '#9aa5b1',
       'editorLineNumber.activeForeground': '#16191f',
-      'editor.selectionBackground': '#cfe3f5',
+      // Selections stay visible when the editor is not focused, and over shaded lines.
+      'editor.selectionBackground': '#b9d6f2',
+      'editor.inactiveSelectionBackground': '#d6e5f3',
+      'editor.selectionHighlightBackground': '#e1edf8',
       'editorCursor.foreground': '#1769aa',
       'editorIndentGuide.background1': '#e7eaee',
       'editorWidget.border': '#d5dbe3',
