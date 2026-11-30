@@ -90,39 +90,39 @@ test.describe('navigation and catalog', () => {
     await expect(page.locator('main')).toBeFocused();
   });
 
-  test('side navigation can be collapsed and the choice is remembered', async ({ page }) => {
+  test('side navigation collapses to an icon rail and the choice is remembered', async ({
+    page,
+  }) => {
     await page.goto('/');
-    const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav).toBeVisible();
-    await page.getByRole('button', { name: 'Close navigation' }).click();
-    await expect(nav).toBeHidden();
+    const sideNav = page.locator('app-side-nav');
+    await expect(sideNav).toBeVisible();
+    await expect(sideNav).not.toHaveClass(/collapsed/);
+    await page.getByRole('button', { name: 'Collapse navigation' }).click();
+    await expect(sideNav).toHaveClass(/collapsed/);
     await page.reload();
-    await expect(nav).toBeHidden();
-    await page.getByRole('button', { name: 'Open navigation' }).click();
-    await expect(nav).toBeVisible();
+    await expect(sideNav).toHaveClass(/collapsed/);
+    await page.getByRole('button', { name: 'Expand navigation' }).click();
+    await expect(sideNav).not.toHaveClass(/collapsed/);
   });
 
   test('the sidebar is wide enough for its labels, and groups practice areas', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Primary' });
     const box = await page.locator('app-side-nav').boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(250);
+    expect(box?.width).toBeGreaterThanOrEqual(256);
     expect(box?.width).toBeLessThanOrEqual(260);
     await expect(nav.getByRole('heading', { name: 'Practice' })).toBeVisible();
     await expect(nav.getByRole('list', { name: 'Practice' })).toContainText('Coding Challenges');
     await expect(nav.getByRole('heading', { name: 'Career Preparation' })).toBeVisible();
     const career = nav.getByRole('list', { name: 'Career Preparation' });
-    await expect(career.getByRole('link')).toHaveText([
-      'Company Interview Prep',
-      'Job Role Preparation',
-    ]);
+    await expect(career.getByRole('link')).toHaveText(['Company Prep', 'Job Role Prep']);
     // Each area is listed once.
-    await expect(nav.getByRole('link', { name: 'Company Interview Prep' })).toHaveCount(1);
-    await expect(nav.getByRole('link', { name: 'Job Role Preparation' })).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: 'Company Prep' })).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: 'Job Role Prep' })).toHaveCount(1);
     // Keyboard: Tab reaches every link in order.
-    await nav.getByRole('link', { name: 'Company Interview Prep' }).focus();
+    await nav.getByRole('link', { name: 'Company Prep' }).focus();
     await page.keyboard.press('Tab');
-    await expect(nav.getByRole('link', { name: 'Job Role Preparation' })).toBeFocused();
+    await expect(nav.getByRole('link', { name: 'Job Role Prep' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/roles');
     // No label is cut off.

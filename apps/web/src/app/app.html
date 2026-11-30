@@ -3,7 +3,12 @@
 <app-top-nav (toggleNav)="toggleNav()" />
 
 <div class="shell" [class.overlay]="layout.overlayMode()">
-  <app-side-nav id="side-nav" class="side-nav" [hidden]="!layout.navOpen()" />
+  <app-side-nav
+    id="side-nav"
+    class="side-nav"
+    [hidden]="!layout.navOpen() && !layout.navCollapsed()"
+    [collapsed]="layout.navCollapsed()"
+  />
 
   @if (layout.overlayMode() && layout.navOpen()) {
     <div class="backdrop" aria-hidden="true" (click)="layout.closeOverlay()"></div>

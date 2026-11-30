@@ -1,3 +1,4 @@
+import { LayoutService } from './core/layout/layout.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideFakeApi } from '../testing/fake-api';
@@ -30,12 +31,12 @@ describe('App shell', () => {
       'Dashboard',
       'Skill Mastery',
       'Coding Challenges',
-      'Web Development Challenges',
+      'Web Challenges',
       'Enterprise Scenarios',
-      'Company Interview Prep',
-      'Job Role Preparation',
+      'Company Prep',
+      'Job Role Prep',
       'My Progress',
-      'Account',
+      'Account Settings',
     ]);
     // Grouped: practice areas, then goal-oriented career preparation.
     const groups = [...el.querySelectorAll('nav[aria-label="Primary"] ul')].map((ul) => ({
@@ -48,18 +49,13 @@ describe('App shell', () => {
       { heading: undefined, links: ['Dashboard'] },
       {
         heading: 'Practice',
-        links: [
-          'Skill Mastery',
-          'Coding Challenges',
-          'Web Development Challenges',
-          'Enterprise Scenarios',
-        ],
+        links: ['Skill Mastery', 'Coding Challenges', 'Web Challenges', 'Enterprise Scenarios'],
       },
       {
         heading: 'Career Preparation',
-        links: ['Company Interview Prep', 'Job Role Preparation'],
+        links: ['Company Prep', 'Job Role Prep'],
       },
-      { heading: 'You', links: ['My Progress', 'Account'] },
+      { heading: 'My Account', links: ['My Progress', 'Account Settings'] },
     ]);
   });
 
@@ -80,11 +76,16 @@ describe('App shell', () => {
     const toggle = el.querySelector<HTMLButtonElement>('[aria-controls="side-nav"]')!;
     const nav = el.querySelector<HTMLElement>('#side-nav')!;
     const initiallyOpen = toggle.getAttribute('aria-expanded') === 'true';
-    expect(nav.hidden).toBe(!initiallyOpen);
+    // Wide screens keep an icon rail when collapsed; narrow ones hide the drawer.
+    const docked = !TestBed.inject(LayoutService).overlayMode();
+    const shown = (open: boolean) => open || docked;
+    expect(nav.hidden).toBe(!shown(initiallyOpen));
+    expect(nav.classList.contains('collapsed')).toBe(docked && !initiallyOpen);
 
     toggle.click();
     await fixture.whenStable();
     expect(toggle.getAttribute('aria-expanded')).toBe(String(!initiallyOpen));
-    expect(nav.hidden).toBe(initiallyOpen);
+    expect(nav.hidden).toBe(!shown(!initiallyOpen));
+    expect(nav.classList.contains('collapsed')).toBe(docked && initiallyOpen);
   });
 });

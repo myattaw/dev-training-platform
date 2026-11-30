@@ -42,7 +42,7 @@ test.describe('Company Interview Prep', () => {
     await page.goto('/');
     await page
       .getByRole('navigation', { name: 'Primary' })
-      .getByRole('link', { name: 'Company Interview Prep' })
+      .getByRole('link', { name: 'Company Prep' })
       .click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Company Interview Prep' }),
@@ -110,7 +110,7 @@ test.describe('Company Interview Prep', () => {
 
     await page.getByRole('button', { name: 'Save company' }).click();
     await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();
-    await page.getByRole('link', { name: 'Company Interview Prep' }).first().click();
+    await page.getByRole('link', { name: 'Company Prep' }).first().click();
     const saved = page.locator('table[aria-labelledby="saved-heading"]');
     await expect(saved.locator('tbody tr', { hasText: 'GEICO' })).toContainText('1 of 4');
   });
@@ -175,7 +175,7 @@ test.describe('account', () => {
     );
     await page
       .getByRole('navigation', { name: 'Primary' })
-      .getByRole('link', { name: 'Account' })
+      .getByRole('link', { name: 'Account Settings' })
       .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
     await expect(page.getByText('Free', { exact: true })).toBeVisible();

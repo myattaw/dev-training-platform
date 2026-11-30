@@ -24,6 +24,8 @@ export class LayoutService {
   private readonly overlayOpen = signal(false);
 
   readonly navOpen = computed(() => (this.overlayMode() ? this.overlayOpen() : this.dockedOpen()));
+  /** Wide screens with the navigation collapsed: an icon rail instead of the full nav. */
+  readonly navCollapsed = computed(() => !this.overlayMode() && !this.dockedOpen());
 
   toggleNav(): void {
     if (this.overlayMode()) {

@@ -15,7 +15,7 @@ test.describe('Job Role Preparation', () => {
     const nav = page.getByRole('navigation', { name: 'Primary' });
     await nav
       .getByRole('list', { name: 'Career Preparation' })
-      .getByRole('link', { name: 'Job Role Preparation' })
+      .getByRole('link', { name: 'Job Role Prep' })
       .click();
     await expect(page).toHaveURL('/roles');
     await expect(page).toHaveTitle('Job Role Preparation · PracStack');
@@ -64,7 +64,7 @@ test.describe('Job Role Preparation', () => {
     // Set as target: highlighted in the catalog; then cleared again.
     await page.getByRole('button', { name: 'Set as my target role' }).click();
     await expect(page.getByText('This is your target role')).toBeVisible();
-    await page.getByRole('link', { name: 'Job Role Preparation' }).first().click();
+    await page.getByRole('link', { name: 'Job Role Prep' }).first().click();
     await expect(roleRows(page).filter({ hasText: '.NET Backend Developer' })).toContainText(
       'Your target',
     );
