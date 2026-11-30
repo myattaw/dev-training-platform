@@ -331,6 +331,34 @@ export const appStructure: readonly QuestionSource[] = [
         ],
         why: '`mergeApplicationConfig` concatenates the `providers` of several configurations. A plain object spread would replace the first `providers` array with the second.',
       },
+      {
+        key: 'router-where',
+        scenario:
+          'A new developer adds `provideRouter(routes)` to the `providers` array of the root component `App`, next to a service the component uses, and the build fails.',
+        question: 'What is the fix, and why?',
+        correct:
+          'Move it to `appConfig.providers`: router setup is application-level configuration, which component `providers` do not accept',
+        wrong: [
+          'Add `RouterModule` to the component `imports` as well, so the component may provide it',
+          'Wrap it in `importProvidersFrom(provideRouter(routes))` inside the component',
+          'Mark the component `standalone: false` so it can register application providers',
+        ],
+        why: 'The router is one per application: it owns the URL, navigation and the routes. `provideRouter` returns environment providers, which belong to the application (or a lazy route), and the compiler rejects them in a component. In a real app this is why `app.config.ts` holds routing, HTTP and other app-wide setup, while component `providers` are for per-component instances.',
+      },
+      {
+        key: 'feature-scope',
+        scenario:
+          'A reporting feature is lazy loaded under `/reports`. Its `ReportCache` service is used only there, and the team wants it created only when someone opens reports, without adding it to the app-wide configuration.',
+        question: 'Where is the best place to provide `ReportCache`?',
+        correct:
+          'In the `providers` of the `/reports` route, so it is created for that part of the app',
+        wrong: [
+          'In `appConfig.providers`, so it is ready before anyone needs it',
+          'In `index.html`, as a global object',
+          'In the `imports` of every reporting component',
+        ],
+        why: 'Route `providers` create an environment injector for that route and its children: the service is shared by the feature, created only when the feature is used, and not part of the root configuration. Application providers are for what the whole app needs; putting feature services there makes everything global and harder to change.',
+      },
     ],
   ),
   ...renderFamily(
