@@ -70,6 +70,13 @@ function checkInlineText(issues: Issues, path: string, text: string): void {
   }
 }
 
+/** Issues in one piece of inline text (lessons and other content outside questions). */
+export function inlineTextIssues(path: string, text: string): ValidationIssue[] {
+  const issues = new Issues();
+  checkInlineText(issues, path, text);
+  return issues.list;
+}
+
 function checkBlocks(
   issues: Issues,
   path: string,

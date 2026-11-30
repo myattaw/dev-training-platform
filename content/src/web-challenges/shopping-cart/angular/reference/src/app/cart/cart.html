@@ -6,7 +6,11 @@
       <li>
         <span class="name">{{ product.name }}</span>
         <span>{{ formatPrice(product.priceCents) }}</span>
-        <button type="button" [attr.aria-label]="'Add ' + product.name + ' to cart'" (click)="add(product)">
+        <button
+          type="button"
+          [attr.aria-label]="'Add ' + product.name + ' to cart'"
+          (click)="add(product)"
+        >
           Add
         </button>
       </li>
@@ -23,9 +27,27 @@
       <li>
         <span class="name">{{ line.product.name }} × {{ line.quantity }}</span>
         <span>{{ formatPrice(line.product.priceCents * line.quantity) }}</span>
-        <button type="button" [attr.aria-label]="'Increase ' + line.product.name" (click)="increase(line.product.id)">+</button>
-        <button type="button" [attr.aria-label]="'Decrease ' + line.product.name" (click)="decrease(line.product.id)">−</button>
-        <button type="button" [attr.aria-label]="'Remove ' + line.product.name" (click)="remove(line.product.id)">Remove</button>
+        <button
+          type="button"
+          [attr.aria-label]="'Increase ' + line.product.name"
+          (click)="increase(line.product.id)"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          [attr.aria-label]="'Decrease ' + line.product.name"
+          (click)="decrease(line.product.id)"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          [attr.aria-label]="'Remove ' + line.product.name"
+          (click)="remove(line.product.id)"
+        >
+          Remove
+        </button>
       </li>
     } @empty {
       <li class="muted">Your cart is empty</li>

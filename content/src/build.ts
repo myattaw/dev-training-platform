@@ -23,6 +23,12 @@ import {
   type TaxonomyTerm,
   type ValidationIssue,
   type SqlDialect,
+  type Lesson,
+  lessonFile,
+  type LessonSource,
+  type LessonSummary,
+  readingMinutes,
+  validateLessons,
   type SqlResultSet,
   type SplitQuestion,
   SCENARIOS_FILE,
@@ -42,6 +48,8 @@ import { checkSqlQuestions, questionKey } from './checks/sql-questions';
 import { checkAngularSnippets } from './checks/angular-snippets';
 import { checkTypeScriptSnippets } from './checks/typescript-snippets';
 import { TRACKS } from './skill-mastery';
+import { LESSONS } from './lessons';
+import { lessonCodeTracks, lessonIssuePaths } from './checks/lesson-code';
 import { buildCompanies } from './companies/build-companies';
 import { PLANNED_CHALLENGES } from './companies/planned';
 import { ROLES } from './roles/roles';
@@ -80,12 +88,20 @@ export interface BuildOptions {
   readonly taxonomy?: readonly TaxonomyTerm[];
   readonly scenarios?: readonly ScenarioSource[];
   readonly webChallenges?: readonly WebChallengeEntry[];
+  /** Lessons (default: the real ones). */
+  readonly lessons?: readonly LessonSource[];
 }
 
 /** Validates all content (including running code and SQL) and produces the output files. */
 export async function buildContent(options: BuildOptions = {}): Promise<ContentBuild> {
   const challenges = options.challenges ?? CHALLENGES;
   const tracks = options.tracks ?? TRACKS;
+  const lessons = options.lessons ?? (options.tracks ? [] : LESSONS);
+  const technologyOf = new Map(
+    tracks.flatMap((t) => t.topics.flatMap((x) => x.skills.map((s) => [s.id, t.id] as const))),
+  );
+  // Lesson samples are checked by the question checkers, through synthetic tracks.
+  const lessonTracks = lessonCodeTracks(lessons, (id) => technologyOf.get(id));
   const sources = challenges.map((c) => c.source);
   const engine = options.sqlEngine ?? new SqlCheckPool();
   let sqlIssues: ValidationIssue[];
@@ -105,7 +121,10 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
     ...validateTracks(tracks),
     ...checkReferenceSolutions(challenges),
     ...checkTypeScriptSnippets(tracks),
-    ...(await checkAngularSnippets(tracks)),
+    // One call for questions and lesson samples: the checker caches only the snippets of its last call.
+    ...lessonIssuePaths(await checkAngularSnippets([...tracks, ...lessonTracks]), lessons),
+    ...validateLessons(lessons, tracks),
+    ...lessonIssuePaths(checkTypeScriptSnippets(lessonTracks), lessons),
     ...sqlIssues,
   ];
 
@@ -168,9 +187,22 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
   issues.push(...companies.issues);
   for (const [path, value] of companies.files) privateFiles.set(path, value);
 
+  // Lessons: public, versioned files; the catalog lists which skills have one.
+  const lessonSummaries = new Map<string, LessonSummary>();
+  for (const source of lessons) {
+    const technologyId = technologyOf.get(source.skillId);
+    if (!technologyId) continue; // reported by validateLessons
+    const lesson = publishLesson(source, technologyId, tracks);
+    lessonSummaries.set(lesson.skillId, {
+      version: lesson.version,
+      readingMinutes: lesson.readingMinutes,
+    });
+    publicFiles.set(lessonFile(lesson.skillId, lesson.version), lesson);
+  }
+
   const technologies: (Technology & { skillCount: number })[] = [];
   for (const track of tracks) {
-    const { catalog, questionsBySkill } = splitTrack(track);
+    const { catalog, questionsBySkill } = splitTrack(track, lessonSummaries);
     technologies.push({ ...catalog.technology, skillCount: catalog.skills.length });
     publicFiles.set(trackFile(track.id), catalog);
     for (const [skillId, questions] of Object.entries(questionsBySkill)) {
@@ -211,6 +243,35 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
   });
 
   return { issues, contentVersion, publicFiles, privateFiles };
+}
+
+/** The published lesson: the source plus objectives and reading time. Field by field (a whitelist). */
+function publishLesson(
+  source: LessonSource,
+  technologyId: string,
+  tracks: readonly TrackSource[],
+): Lesson {
+  const skill = tracks
+    .flatMap((t) => t.topics.flatMap((x) => x.skills))
+    .find((s) => s.id === source.skillId);
+  const objectives = skill?.objectives?.length ? skill.objectives : (source.objectives ?? []);
+  return {
+    skillId: source.skillId,
+    technologyId,
+    version: source.version,
+    versions: source.versions,
+    summary: source.summary,
+    objectives: [...objectives],
+    readingMinutes: readingMinutes(source),
+    introduction: source.introduction,
+    concepts: source.concepts,
+    ...(source.syntax ? { syntax: source.syntax } : {}),
+    examples: source.examples,
+    mistakes: source.mistakes,
+    ...(source.api ? { api: source.api } : {}),
+    ...(source.patterns ? { patterns: source.patterns } : {}),
+    docs: source.docs,
+  };
 }
 
 /** Adds the recorded reference results to a SQL question's answer key. */

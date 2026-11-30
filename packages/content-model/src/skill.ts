@@ -1,4 +1,5 @@
 import type { InstructionBlock } from './instruction';
+import type { LessonSummary } from './lesson';
 import type { SqlDatabase, SqlResultSet, SqlTable } from './sql';
 
 /**
@@ -384,8 +385,15 @@ export interface TrackSource extends Technology {
 export interface TrackCatalog {
   readonly technology: Technology;
   readonly topics: readonly Topic[];
-  readonly skills: readonly (Skill & { readonly questionCount: number })[];
+  readonly skills: readonly CatalogSkill[];
 }
+
+/** A skill in the public catalog. */
+export type CatalogSkill = Skill & {
+  readonly questionCount: number;
+  /** Present only when the skill has a finished lesson (lessons/<skill>@<version>.json). */
+  readonly lesson?: LessonSummary;
+};
 
 export const BLANK_PATTERN = /\{\{blank:([a-z0-9-]+)\}\}/g;
 
