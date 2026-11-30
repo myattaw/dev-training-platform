@@ -1202,6 +1202,47 @@ describe('private staging options', () => {
       expect(() => spaRewriteSource("evil.com'; alert(1)//")).toThrow();
     });
 
+    it('serves the GitHub sign-in bridge on the domain (issuer, token audience), never cached', () => {
+      const withBridge = synth(false, {
+        customDomain,
+        github: {
+          clientId: 'Ov23liAbCdEfGhIjKlMn',
+          clientSecretName: 'pracstack/test/github-client-secret',
+          signingKeyParameter: '/pracstack/test/github-oidc-signing-key',
+        },
+      }).template;
+      const provider = Object.values(
+        withBridge.findResources('AWS::Cognito::UserPoolIdentityProvider'),
+      ).find((r) => (r as Json).Properties.ProviderName === 'GitHub') as Json;
+      const details = provider.Properties.ProviderDetails;
+      expect(details.oidc_issuer).toBe('https://pracstack.com/oidc/github');
+      expect(details.authorize_url).toBe('https://pracstack.com/oidc/github/authorize');
+      expect(details.token_url).toBe('https://pracstack.com/oidc/github/token');
+      expect(details.jwks_uri).toBe('https://pracstack.com/oidc/github/jwks.json');
+      expect(JSON.stringify(details)).not.toContain('execute-api');
+      // The bridge signs its tokens with the same issuer.
+      const fn = Object.values(withBridge.findResources('AWS::Lambda::Function')).find((r) =>
+        JSON.stringify((r as Json).Properties.Environment ?? {}).includes('SIGNING_KEY_PARAMETER'),
+      ) as Json;
+      expect(fn.Properties.Environment.Variables.OIDC_ISSUER).toBe(
+        'https://pracstack.com/oidc/github',
+      );
+      // CloudFront sends /oidc/github/* to the API, uncached, with every method and Authorization.
+      const dist = Object.values(
+        withBridge.findResources('AWS::CloudFront::Distribution'),
+      )[0] as Json;
+      const behaviors = dist.Properties.DistributionConfig.CacheBehaviors as Json[];
+      const bridge = behaviors.find((b) => b.PathPattern === '/oidc/github/*')!;
+      const api = behaviors.find((b) => b.PathPattern === '/api/*')!;
+      expect(bridge).toBeDefined();
+      expect(bridge.TargetOriginId).toEqual(api.TargetOriginId);
+      expect(bridge.CachePolicyId).toEqual(api.CachePolicyId);
+      expect(bridge.OriginRequestPolicyId).toEqual(api.OriginRequestPolicyId);
+      expect(bridge.AllowedMethods).toContain('POST');
+      expect(bridge.ViewerProtocolPolicy).toBe('https-only');
+      expect(bridge.FunctionAssociations).toBeUndefined();
+    });
+
     it('adds sign-in at auth.<domain> when asked, and accepts both Cognito redirect URIs for GitHub', () => {
       const t = withAuth.template;
       t.hasResourceProperties('AWS::Cognito::UserPoolDomain', {

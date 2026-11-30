@@ -55,7 +55,11 @@ session system, a managed identity provider such as Auth0, or deferring), PracSt
 
 `services/api/src/github-oidc/bridge.ts` is a minimal OpenID Connect provider in its own Lambda
 function (`GithubOidcFunction`), routed by API Gateway at `/oidc/github/*` without an authorizer.
-Cognito has it as the OIDC provider **GitHub**.
+Cognito has it as the OIDC provider **GitHub**. With a custom domain the bridge is reached through
+CloudFront on that domain (`https://pracstack.com/oidc/github` is its issuer), so a GitHub sign-in
+only passes through PracStack's domains, Cognito's and GitHub's. Before 2026-11-30 the issuer was the
+shared `…execute-api.us-east-2.amazonaws.com` host, which Chrome may have treated as suspicious in a
+login flow. Changing the issuer keeps existing users: Cognito names them `GitHub_<GitHub user id>`.
 
 1. "Continue with GitHub" sends the browser to Cognito with `identity_provider=GitHub`; Cognito
    calls the bridge's `/authorize`, which redirects to GitHub with scopes `read:user user:email`
