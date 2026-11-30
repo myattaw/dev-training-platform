@@ -44,7 +44,7 @@ function checkVersion(issues: Issues, path: string, version: number): void {
 }
 
 /** Zero-width and other invisible characters that render as nothing. */
-const INVISIBLE = /[​-‍⁠﻿­]/;
+const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF\u00AD]/;
 
 /** What a learner actually sees of inline text: backticks removed, whitespace collapsed. */
 export function visibleText(text: string): string {

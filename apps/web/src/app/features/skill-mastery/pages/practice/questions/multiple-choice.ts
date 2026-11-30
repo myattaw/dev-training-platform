@@ -137,7 +137,7 @@ export class MultipleChoice {
 
   /** Whether the text shows anything once backticks and whitespace are removed. */
   protected hasVisibleText(text: string): boolean {
-    return text.replace(/[`\s​-‍⁠﻿]/g, '') !== '';
+    return text.replace(/[`\s\u200B-\u200D\u2060\uFEFF]/g, '') !== '';
   }
 
   /** After grading: which options to mark. */

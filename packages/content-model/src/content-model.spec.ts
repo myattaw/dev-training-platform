@@ -231,7 +231,7 @@ describe('validateTracks', () => {
           answer: { correct: ['o0'] },
         }),
         mcq({ id: 'x2', options: options('A', '   '), answer: { correct: ['o0'] } }),
-        mcq({ id: 'x3', options: options('A', 'B​'), answer: { correct: ['o0'] } }),
+        mcq({ id: 'x3', options: options('A', 'B\u200B'), answer: { correct: ['o0'] } }),
         mcq({
           id: 'x4',
           options: options('`Map<string, number>`', 'Map<string,  number>'),
