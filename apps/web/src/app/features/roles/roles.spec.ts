@@ -137,7 +137,13 @@ describe('RoleDetail', () => {
       '4Testing',
     ]);
     const basics = competencies[0];
-    const links = [...(basics?.querySelectorAll('a') ?? [])];
+    // Each skill also links its preparation steps: learn, practice, check.
+    expect(
+      [...(basics?.querySelectorAll('.steps a') ?? [])]
+        .slice(0, 3)
+        .map((a) => a.textContent?.trim()),
+    ).toEqual(['1. Lesson (4 min)', '2. Practice', '3. Knowledge Check']);
+    const links = [...(basics?.querySelectorAll('a:not(.steps a)') ?? [])];
     expect(links.map((a) => [text(a), a.getAttribute('href')])).toEqual([
       ['Primitive types', '/skills/typescript/primitives'],
       ['Union types', '/skills/typescript/unions'],
@@ -206,10 +212,9 @@ describe('RoleDetail', () => {
     expect(text(el.querySelector('h1'))).toBe('SQL Server Developer');
     expect(text(el)).toContain('There is no preparation path for this role yet');
     expect(text(el)).toContain('Related practice available now');
-    expect([...el.querySelectorAll('app-activity-list a')].map((a) => text(a))).toEqual([
-      'Primitive types',
-      'Union types',
-    ]);
+    expect(
+      [...el.querySelectorAll('app-activity-list a:not(.steps a)')].map((a) => text(a)),
+    ).toEqual(['Primitive types', 'Union types']);
     expect(el.querySelector('.competency')).toBeNull();
     expect([...el.querySelectorAll('button')].map((b) => text(b))).not.toContain(
       'Set as my target role',

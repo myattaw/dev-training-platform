@@ -25,13 +25,30 @@ export interface ActivityView {
   readonly link?: readonly string[];
   /** For challenges: the language to open the workspace in. */
   readonly language?: LanguageId;
+  /**
+   * For skills: the preparation sequence, learn → practice → check (the lesson
+   * only when the skill has one). Applying it is the path's assignments.
+   */
+  readonly steps?: readonly ActivityStep[];
+}
+
+export interface ActivityStep {
+  readonly label: string;
+  readonly link: readonly string[];
+  readonly queryParams?: Readonly<Record<string, string>>;
 }
 
 /** Skills and challenges by id, from the public catalogs. */
 export interface ActivityIndex {
   readonly skills: ReadonlyMap<
     string,
-    { readonly name: string; readonly technologyId: string; readonly technologyName: string }
+    {
+      readonly name: string;
+      readonly technologyId: string;
+      readonly technologyName: string;
+      /** Reading minutes of the skill's lesson, when it has one. */
+      readonly lessonMinutes?: number;
+    }
   >;
   readonly challenges: ReadonlyMap<string, ChallengeSummary>;
   readonly technologies: ReadonlyMap<string, string>;
@@ -65,6 +82,22 @@ export function termPathSteps(termIds: readonly string[], data: RoleData): TermP
   }));
 }
 
+/** Learn, practice, check: the steps for one skill of a preparation path. */
+function skillSteps(
+  technologyId: string,
+  skillId: string,
+  lessonMinutes: number | undefined,
+): ActivityStep[] {
+  const base = ['/skills', technologyId, skillId];
+  return [
+    ...(lessonMinutes !== undefined
+      ? [{ label: `Lesson (${lessonMinutes} min)`, link: [...base, 'lesson'] }]
+      : []),
+    { label: 'Practice', link: [...base, 'practice'] },
+    { label: 'Knowledge Check', link: [...base, 'practice'], queryParams: { mode: 'check' } },
+  ];
+}
+
 /** Turns a reference into something to show; unknown content is shown as unavailable. */
 export function resolveActivity(ref: ActivityRef, index: ActivityIndex): ActivityView {
   const key = activityKey(ref);
@@ -78,6 +111,7 @@ export function resolveActivity(ref: ActivityRef, index: ActivityIndex): Activit
             title: skill.name,
             detail: `${skill.technologyName} skill`,
             link: ['/skills', skill.technologyId, ref.skillId],
+            steps: skillSteps(skill.technologyId, ref.skillId, skill.lessonMinutes),
           }
         : { key, ref, title: ref.skillId, detail: 'Skill (not available)' };
     }
@@ -152,7 +186,7 @@ export class RoleContent {
     const tracks = await Promise.all(manifest.technologies.map((t) => this.repository.track(t.id)));
     const skills = new Map<
       string,
-      { name: string; technologyId: string; technologyName: string }
+      { name: string; technologyId: string; technologyName: string; lessonMinutes?: number }
     >();
     for (const track of tracks) {
       for (const skill of track.skills) {
@@ -160,6 +194,7 @@ export class RoleContent {
           name: skill.name,
           technologyId: track.technology.id,
           technologyName: track.technology.name,
+          ...(skill.lesson ? { lessonMinutes: skill.lesson.readingMinutes } : {}),
         });
       }
     }

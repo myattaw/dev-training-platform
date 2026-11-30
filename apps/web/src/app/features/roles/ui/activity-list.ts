@@ -58,6 +58,15 @@ export class ActivityStatusView {
               <span>{{ a.title }}</span>
             }
             <span class="detail text-secondary">{{ a.detail }}</span>
+            @if (a.steps?.length) {
+              <span class="steps" aria-label="Steps">
+                @for (step of a.steps; track step.label; let i = $index) {
+                  <a [routerLink]="step.link" [queryParams]="step.queryParams ?? null"
+                    >{{ i + 1 }}. {{ step.label }}</a
+                  >
+                }
+              </span>
+            }
           </span>
           <app-activity-status [status]="statusOf()(a)" />
         </li>
@@ -71,6 +80,12 @@ export class ActivityStatusView {
     }
     .activity {
       padding: var(--space-1) 0;
+    }
+    .steps {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      font-size: var(--font-size-sm);
     }
     .activity > * {
       vertical-align: top;
