@@ -451,6 +451,16 @@ export class PracStackStack extends Stack {
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
           responseHeadersPolicy: appHeaders,
         },
+        // The GitHub sign-in bridge, on PracStack's own domain (see the issuer below).
+        // Like /api/*: never cached, Authorization forwarded (/token, /userinfo).
+        '/oidc/github/*': {
+          origin: apiOrigin,
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+          cachePolicy: apiCachePolicy,
+          originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          responseHeadersPolicy: appHeaders,
+        },
       },
     });
     const siteUrl = custom
@@ -476,7 +486,12 @@ export class PracStackStack extends Stack {
 
     // GitHub through the OIDC bridge: a function of its own (internet access to
     // GitHub, nothing else), routed at /oidc/github/* without an authorizer.
-    const githubBridgeIssuer = `https://${httpApi.apiId}.execute-api.${this.region}.amazonaws.com/oidc/github`;
+    // With a custom domain, the bridge is reached through it (CloudFront, /oidc/github/*),
+    // so signing in with GitHub only passes through PracStack's own domain, Cognito's and
+    // GitHub's, never a shared execute-api.amazonaws.com host. Without one, API Gateway's URL.
+    const githubBridgeIssuer = custom
+      ? `${siteUrl}/oidc/github`
+      : `https://${httpApi.apiId}.execute-api.${this.region}.amazonaws.com/oidc/github`;
     const github = props.github
       ? this.githubSignIn(
           userPool,
