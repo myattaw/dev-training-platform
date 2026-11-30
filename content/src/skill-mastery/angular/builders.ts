@@ -1,8 +1,9 @@
-import type {
-  CodeSnippet,
-  QuestionDifficulty,
-  QuestionSource,
-  RenderAction,
+import {
+  type CodeSnippet,
+  EMPTY_RESULT_OPTIONS,
+  type QuestionDifficulty,
+  type QuestionSource,
+  type RenderAction,
 } from '@pracstack/content-model';
 import { choice, family, type FamilyQuestion } from '../family';
 import { text, ts } from '../helpers';
@@ -123,7 +124,14 @@ function runQuestion(
   };
 }
 
-const code = (s: string) => `\`${s}\``;
+/**
+ * A result as inline code, or an explicit label when the result is empty: an
+ * empty code span would show the learner a blank option.
+ */
+const resultCode =
+  (empty: string) =>
+  (s: string): string =>
+    s === '' ? empty : `\`${s}\``;
 
 /**
  * "What does the component show?" The component is rendered with the real
@@ -147,7 +155,7 @@ export const renderFamily = (
         ...(v.component ? { component: v.component } : {}),
         ...(v.actions ? { actions: v.actions } : {}),
       },
-      code,
+      resultCode(EMPTY_RESULT_OPTIONS.renders),
     ),
   );
 
@@ -172,7 +180,7 @@ export const logsFamily = (
         ...(v.component ? { component: v.component } : {}),
         ...(v.actions ? { actions: v.actions } : {}),
       },
-      code,
+      resultCode(EMPTY_RESULT_OPTIONS.logs),
     ),
   );
 

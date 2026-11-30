@@ -1,5 +1,6 @@
 import {
   BLANK_PATTERN,
+  optionValue,
   normalizeOutput,
   type CodeLanguage,
   type TrackSource,
@@ -191,7 +192,7 @@ export async function checkProgramSnippets(
 const JAVA_MAIN = /static\s+void\s+main\s*\(/;
 
 /** Strips the inline-code backticks an option's text is written with. */
-const optionCode = (text: string): string => text.trim().replace(/^`([\s\S]*)`$/, '$1');
+const optionCode = optionValue;
 
 export function collectProgramSnippets(tracks: readonly TrackSource[]): ProgramSnippet[] {
   const snippets: ProgramSnippet[] = [];

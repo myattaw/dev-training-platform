@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type ChallengeSource, callTests, operationTests } from './challenge';
-import type { QuestionSource, TrackSource } from './skill';
+import {
+  EMPTY_RESULT_OPTIONS,
+  isEmptyResultOption,
+  optionValue,
+  type QuestionSource,
+  type TrackSource,
+} from './skill';
 import { splitChallenge, splitTrack } from './split';
 import { validateChallenges, validateTracks } from './validate';
 
@@ -211,6 +217,68 @@ describe('validateTracks', () => {
         'duplicate option id "a"',
       ]),
     );
+  });
+
+  // Regression: an Angular "what does it render?" question showed a blank fourth option,
+  // because an empty result was written as an empty inline-code span (two backticks).
+  it('rejects options a learner would see as blank, invisible or identical', () => {
+    const options = (...texts: string[]) => texts.map((text, i) => ({ id: `o${i}`, text }));
+    const issues = validateTracks([
+      track([
+        mcq({
+          id: 'x1',
+          options: options('`Corner Books`', '`SHOP_NAME`', '``'),
+          answer: { correct: ['o0'] },
+        }),
+        mcq({ id: 'x2', options: options('A', '   '), answer: { correct: ['o0'] } }),
+        mcq({ id: 'x3', options: options('A', 'B​'), answer: { correct: ['o0'] } }),
+        mcq({
+          id: 'x4',
+          options: options('`Map<string, number>`', 'Map<string,  number>'),
+          answer: { correct: ['o0'] },
+        }),
+      ]),
+    ]);
+    expect(errors(issues)).toEqual(
+      expect.arrayContaining([
+        'empty `code` span renders as nothing',
+        'option has no visible text; write an explicit label (EMPTY_RESULT_OPTIONS) for an empty result',
+        'contains invisible (zero-width) characters',
+        'options look identical: "Map<string, number>"',
+      ]),
+    );
+  });
+
+  it('accepts the explicit empty-result labels, and checks read them as the empty string', () => {
+    const issues = validateTracks([
+      track([
+        mcq({
+          id: 'x1',
+          options: [
+            { id: 'a', text: '`Hi`' },
+            { id: 'b', text: EMPTY_RESULT_OPTIONS.renders },
+          ],
+        }),
+        mcq({
+          id: 'x2',
+          options: [
+            { id: 'a', text: '`1`' },
+            { id: 'b', text: EMPTY_RESULT_OPTIONS.logs },
+          ],
+        }),
+        mcq({
+          id: 'x3',
+          options: [
+            { id: 'a', text: '`1`' },
+            { id: 'b', text: EMPTY_RESULT_OPTIONS.output },
+          ],
+        }),
+      ]),
+    ]);
+    expect(errors(issues)).toEqual([]);
+    expect(optionValue(EMPTY_RESULT_OPTIONS.renders)).toBe('');
+    expect(optionValue('`a <b>`')).toBe('a <b>');
+    expect(isEmptyResultOption('Nothing')).toBe(false);
   });
 
   it('checks that fill-in-blank answers match the template', () => {

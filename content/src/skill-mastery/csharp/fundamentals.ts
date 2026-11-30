@@ -842,7 +842,12 @@ foreach (var v in values)
         output: 'one: 7',
         why: 'Exactly one element matches `[var only]`. (It is checked before `[var first, .., var last]`, which would otherwise match a single element too, with `first` and `last` both `7`.)',
       },
-      { key: 'empty', input: '[]', output: 'empty', why: 'An empty array matches `[]`.' },
+      {
+        key: 'empty',
+        input: '[]',
+        output: 'empty',
+        why: 'List patterns are tested from top to bottom. An empty array matches the `[]` pattern, which is listed first, so the result is `"empty"`. A one-element array would match `[var only]`, and longer arrays fall through to the patterns with a slice `..`.',
+      },
     ].map((v) => ({
       key: v.key,
       code: `Console.WriteLine(Classify(${v.input}));

@@ -1010,7 +1010,7 @@ export const functionFamilies: readonly QuestionSource[] = [
         question: "What does `length('SQL')` return?",
         correct: '`3`',
         wrong: ["`'SQL'`", '`0`', '`NULL`'],
-        why: '`length` returns the number of characters.',
+        why: "`length('SQL')` counts characters, so it returns `3`. In PostgreSQL `length` counts characters, not bytes (use `octet_length` for bytes), and `length(NULL)` is `NULL`, like most functions given a `NULL` argument.",
       },
       {
         key: 'concat-null',

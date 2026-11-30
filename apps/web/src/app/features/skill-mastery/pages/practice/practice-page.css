@@ -245,3 +245,16 @@
     display: none;
   }
 }
+
+.score-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.tier-move {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.tier-move.up {
+  color: var(--color-success);
+}

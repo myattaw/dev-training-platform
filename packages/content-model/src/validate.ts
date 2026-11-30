@@ -43,9 +43,24 @@ function checkVersion(issues: Issues, path: string, version: number): void {
   }
 }
 
+/** Zero-width and other invisible characters that render as nothing. */
+const INVISIBLE = /[​-‍⁠﻿­]/;
+
+/** What a learner actually sees of inline text: backticks removed, whitespace collapsed. */
+export function visibleText(text: string): string {
+  return text
+    .replaceAll('`', '')
+    .replace(new RegExp(INVISIBLE.source, 'g'), '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Inline text supports `code` spans only: no Markdown emphasis or links. */
 function checkInlineText(issues: Issues, path: string, text: string): void {
   if ((text.split('`').length - 1) % 2 !== 0) issues.error(path, 'unbalanced backticks');
+  // `` renders as nothing: an empty answer needs an explicit label (EMPTY_RESULT_OPTIONS).
+  if (/(^|[^`])``($|[^`])/.test(text)) issues.error(path, 'empty `code` span renders as nothing');
+  if (INVISIBLE.test(text)) issues.error(path, 'contains invisible (zero-width) characters');
   const outsideCode = text
     .split('`')
     .filter((_, i) => i % 2 === 0)
@@ -265,7 +280,20 @@ function validateQuestion(issues: Issues, path: string, q: QuestionSource): void
       for (const dupe of findDuplicates(q.options.map((o) => o.text.trim()))) {
         issues.error(path, `duplicate option text "${dupe}"`);
       }
-      q.options.forEach((o) => checkInlineText(issues, `${path}/options/${o.id}`, o.text));
+      // Options that look the same to the learner (only backticks or spacing differ).
+      for (const dupe of findDuplicates(q.options.map((o) => visibleText(o.text)))) {
+        if (dupe !== '') issues.error(path, `options look identical: "${dupe}"`);
+      }
+      q.options.forEach((o) => {
+        const where = `${path}/options/${o.id}`;
+        checkInlineText(issues, where, o.text);
+        if (visibleText(o.text) === '') {
+          issues.error(
+            where,
+            'option has no visible text; write an explicit label (EMPTY_RESULT_OPTIONS) for an empty result',
+          );
+        }
+      });
       for (const id of q.answer.correct) {
         if (!optionIds.includes(id)) issues.error(path, `correct answer "${id}" is not an option`);
       }
@@ -279,7 +307,7 @@ function validateQuestion(issues: Issues, path: string, q: QuestionSource): void
     }
     case 'predict-output':
       if (q.code.source.trim() === '') issues.error(path, 'code is required');
-      if (q.answer.output === '') issues.error(path, 'expected output must not be empty');
+      if (q.answer.output.trim() === '') issues.error(path, 'expected output must not be empty');
       break;
     case 'sql-query':
       if (q.answer.referenceQuery.trim() === '') issues.error(path, 'referenceQuery is required');

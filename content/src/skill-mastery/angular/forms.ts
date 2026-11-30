@@ -754,7 +754,7 @@ export const reactiveForms: readonly QuestionSource[] = [
         code: `${FC}\nconst form = new FormGroup({\n  name: new FormControl('Ada'),\n  city: new FormControl('Paris'),\n});\nform.patchValue({ city: 'Rome' });\nconsole.log(form.value.name, form.value.city);`,
         correct: 'Ada Rome',
         wrong: ['null Rome', 'undefined Rome', 'Ada Paris'],
-        why: '`patchValue` updates `city` and leaves `name` untouched.',
+        why: '`patchValue` updates only the controls you name and leaves the others as they were, so `name` stays `Ada` and `city` becomes `Rome`. `setValue` would instead require a value for every control and throw if one were missing.',
       },
       {
         key: 'nested-patch',
@@ -1922,7 +1922,7 @@ export const formArrays: readonly QuestionSource[] = [
         code: `${FA}\nconst tags = new FormArray([new FormControl('a'), new FormControl('b')]);\ntags.push(new FormControl('c'));\ntags.removeAt(0);\nconsole.log(tags.length, tags.value.join('+'));`,
         correct: '2 b+c',
         wrong: ['3 a+b+c', '2 a+c', '2 a+b'],
-        why: '`push` appends `c`, then `removeAt(0)` drops `a`.',
+        why: "`FormArray` works like a list of controls: `push` adds `c` at the end (`a, b, c`), then `removeAt(0)` removes the first control, leaving `b` and `c`. `length` is 2 and `value` is `['b', 'c']`.",
       },
       {
         key: 'insert-at',

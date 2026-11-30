@@ -105,7 +105,7 @@ export const signalFamilies: readonly QuestionSource[] = [
         prompt: 'Complete the code to reset the value to 0.',
         template: `${SIGNALS}\nconst count = signal(10);\ncount.{{blank:method}}(0);`,
         blanks: { method: ['set'] },
-        why: '`set` stores a new value directly.',
+        why: "`set(value)` replaces a writable signal's value and notifies everything that reads it. Use `update(fn)` instead when the new value is computed from the current one, such as incrementing a counter.",
       },
       {
         key: 'readonly',
@@ -356,7 +356,7 @@ export const componentFamilies: readonly QuestionSource[] = [
         checkExpression: 'Editor.prototype.saved',
         correct: 'OutputEmitterRef<string>',
         wrong: ['EventEmitter<string>', 'Signal<string>', 'Observable<string>'],
-        why: '`output()` returns an `OutputEmitterRef`, with `emit(value)`.',
+        why: '`output<string>()` returns an `OutputEmitterRef<string>`: you call `emit(value)` on it, and parents bind to it with `(saved)="..."`. Knowing the type matters less than its use: unlike `EventEmitter` it is not an RxJS `Observable`, so it has no `pipe` (use `outputToObservable` from `@angular/core/rxjs-interop` when you need operators).',
       },
       {
         key: 'model',
@@ -398,7 +398,7 @@ export const componentFamilies: readonly QuestionSource[] = [
         version: 2,
         code: "import { Component, output } from '@angular/core';\n@Component({ selector: 'app-editor', template: '' })\nexport class Editor {\n  readonly saved = output<string>();\n  save(): void {\n    this.saved.emit('done');\n  }\n}",
         compiles: true,
-        why: 'The emitted value matches the declared type.',
+        why: "`output<string>()` only accepts strings in `emit`, and `'done'` is a string, so this compiles. Emitting a number, or calling `emit()` without a value, would be a compile error: outputs are type-checked like any other function call.",
       },
       {
         key: 'set-input',

@@ -2,6 +2,7 @@ import { format } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import {
   BLANK_PATTERN,
+  isEmptyResultOption,
   normalizeOutput,
   type RenderAction,
   type TrackSource,
@@ -80,7 +81,8 @@ export interface Snippet {
 }
 
 /** Option text as code: the text without surrounding backticks. */
-export const optionCode = (text: string): string => text.trim().replace(/^`+|`+$/g, '');
+export const optionCode = (text: string): string =>
+  isEmptyResultOption(text) ? '' : text.trim().replace(/^`+|`+$/g, '');
 
 /** Plain TypeScript snippets (Angular and RxJS ones: see checkAngularSnippets). */
 export function checkTypeScriptSnippets(tracks: readonly TrackSource[]): ValidationIssue[] {

@@ -1,4 +1,9 @@
-import type { CodeSnippet, QuestionDifficulty, QuestionSource } from '@pracstack/content-model';
+import {
+  type CodeSnippet,
+  EMPTY_RESULT_OPTIONS,
+  type QuestionDifficulty,
+  type QuestionSource,
+} from '@pracstack/content-model';
 import type { ProgramLanguage } from '../checks/program-snippets';
 import { choice, family, type FamilyQuestion } from './family';
 import { text } from './helpers';
@@ -27,6 +32,9 @@ export const code = (language: ProgramLanguage, source: string): CodeSnippet => 
   language,
   source,
 });
+
+/** An output as inline code; an empty output gets an explicit label, never a blank option. */
+const quoteOutput = (s: string): string => (s === '' ? EMPTY_RESULT_OPTIONS.output : `\`${s}\``);
 
 export interface OutputVariant {
   readonly key: string;
@@ -160,11 +168,7 @@ export function programBuilders(language: ProgramLanguage) {
         format: 'multiple-choice',
         prompt: text(v.question ?? 'What does this program print?'),
         code: snippet(v.code),
-        ...choice(
-          `${id}-${v.key}`,
-          `\`${v.correct}\``,
-          v.wrong.map((w) => `\`${w}\``),
-        ),
+        ...choice(`${id}-${v.key}`, quoteOutput(v.correct), v.wrong.map(quoteOutput)),
         codeCheck: { kind: 'output' },
         hints: [hint],
         explanation: text(v.why),

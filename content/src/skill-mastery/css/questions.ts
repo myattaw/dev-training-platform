@@ -124,7 +124,7 @@ export const selectorsQuestions: readonly QuestionSource[] = [
         question: 'Which selector matches only checkboxes?',
         correct: '`input[type="checkbox"]`',
         wrong: ['`input.checkbox`', '`input:checkbox`', '`checkbox[input]`'],
-        why: '`[type="checkbox"]` matches the attribute value exactly.',
+        why: 'An attribute selector `[type="checkbox"]` matches elements whose `type` attribute is exactly `checkbox`. `input.checkbox` would need a class, `input:checkbox` is jQuery syntax rather than CSS, and `checkbox[input]` looks for a `<checkbox>` element.',
       },
       {
         key: 'prefix',

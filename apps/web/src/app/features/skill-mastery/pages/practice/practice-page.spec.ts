@@ -78,7 +78,8 @@ describe('PracticePage', () => {
     // Difficulty is a named tier, separate from mastery; no "Level X of 5".
     expect(el.querySelector('.question-meta')?.textContent).toContain('Elementary');
     expect(el.querySelector('.progress-bar')?.textContent).toContain('Elementary');
-    expect(el.querySelector('.progress-bar')?.textContent).toContain('tier 2 of 5');
+    expect(el.querySelector('[data-testid="learner-tier"]')?.textContent).toContain('Elementary');
+    expect(el.querySelector('[data-testid="mastery-score"]')?.textContent).toContain('20/100');
     expect(el.textContent).not.toContain('Level 2 of 5');
     expect(el.querySelectorAll('input[type="radio"]')).toHaveLength(2);
     expect(api.calls[1]).toEqual({
@@ -116,6 +117,40 @@ describe('PracticePage', () => {
     expect(button('Next question')).toBeDefined();
     // XP in the header is refreshed after answering.
     expect(api.calls.at(-1)?.route).toBe('GET /me');
+  });
+
+  // Reported: after a miss the header said Elementary while the question still said
+  // Intermediate. The header is the learner's level for the NEXT questions; the question
+  // keeps the difficulty it was written at. Both are now labelled as such.
+  it('labels the question difficulty and the next-question level separately after a tier change', async () => {
+    const api = new FakeApiClient()
+      .on('POST /skill-mastery/practice/next', () =>
+        served({
+          question: { ...served().question, difficulty: 3 },
+          skill: { ...served().skill, tier: 3 },
+        }),
+      )
+      .on('POST /skill-mastery/practice/answer', () => ({
+        ...answered,
+        result: 'incorrect',
+        scoreAfter: 18,
+        tierBefore: 3,
+        tierAfter: 2,
+        skill: { ...answered.skill, score: 18, tier: 2 },
+      }));
+    const { el, button, settle } = await setup(api);
+    const text = (id: string) => el.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+    expect(text('question-difficulty')).toContain('Intermediate');
+    expect(el.querySelector('#difficulty-label')?.textContent).toContain('Your level');
+    el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    await settle();
+    button('Submit answer')!.click();
+    await settle();
+    expect(text('question-difficulty')).toContain('Intermediate');
+    expect(el.querySelector('.question-meta')?.textContent).toContain('Intermediate');
+    expect(el.querySelector('#difficulty-label')?.textContent).toContain('Next questions');
+    expect(text('learner-tier')).toContain('Elementary');
+    expect(text('learner-tier')).toContain('down from Intermediate');
   });
 
   it('announces a tier change and counts the session streak', async () => {

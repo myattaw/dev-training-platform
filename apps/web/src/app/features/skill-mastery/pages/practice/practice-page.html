@@ -22,17 +22,39 @@
     <div class="stat mastery">
       <span class="stat-label">Mastery</span>
       <app-mastery-meter class="meter" [score]="score()" [compact]="true" />
+      <strong class="score-value" data-testid="mastery-score"
+        >{{ score() }}<span class="text-secondary">/100</span></strong
+      >
     </div>
+    @if (served(); as s) {
+      <div class="stat">
+        <span class="stat-label">This question</span>
+        <strong data-testid="question-difficulty">{{
+          difficultyName(s.question.difficulty)
+        }}</strong>
+      </div>
+    }
     <div class="stat">
-      <span class="stat-label" id="difficulty-label">Difficulty</span>
-      <span class="tier" aria-labelledby="difficulty-label">
+      <!-- The learner's tier: the difficulty of the questions they get next. It can move after
+           an answer, while the question on screen keeps the difficulty it was written at. -->
+      <span class="stat-label" id="difficulty-label">{{
+        feedback() ? 'Next questions' : 'Your level'
+      }}</span>
+      <span class="tier" aria-labelledby="difficulty-label" data-testid="learner-tier">
         <span class="tier-steps" aria-hidden="true">
           @for (t of tierSteps; track t) {
             <span class="tier-step" [class.on]="t <= tier()"></span>
           }
         </span>
         <strong>{{ tierName() }}</strong>
-        <span class="text-secondary">(tier {{ tier() }} of 5)</span>
+        @if (feedback(); as f) {
+          @if (f.tierAfter !== f.tierBefore) {
+            <span class="tier-move" [class.up]="f.tierAfter > f.tierBefore">
+              {{ f.tierAfter > f.tierBefore ? '↑ up' : '↓ down' }} from
+              {{ difficultyName(f.tierBefore) }}
+            </span>
+          }
+        }
       </span>
       <button
         type="button"
@@ -71,9 +93,12 @@
   @if (explainOpen()) {
     <div id="difficulty-explainer" class="explainer">
       <p>
-        <strong>Difficulty</strong> is the tier of the questions you get: Beginner, Elementary,
-        Intermediate, Advanced, Expert. Two first-time correct answers in a row without hints move
-        you up a tier; two misses in a row move you down. It changes one tier at a time.
+        <strong>This question</strong> is the difficulty the question was written at; it never
+        changes. <strong>Your level</strong> is the tier of the questions you get: Beginner,
+        Elementary, Intermediate, Advanced, Expert. Two first-time correct answers in a row without
+        hints move you up a tier; two misses in a row move you down, one tier at a time. After an
+        answer it shows the level of your <strong>next</strong> questions, so it can differ from the
+        question on screen.
       </p>
       <p>
         <strong>Mastery</strong> (0–100) is how much you have shown you know. Each tier can only
