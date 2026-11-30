@@ -1,11 +1,19 @@
 import { inject, Injectable } from '@angular/core';
-import type { Skill, Technology, Topic, TrackCatalog } from '@pracstack/content-model';
+import type {
+  CatalogSkill,
+  Lesson,
+  Technology,
+  Topic,
+  TrackCatalog,
+} from '@pracstack/content-model';
 import { ContentRepository } from '../../../core/content/content-repository';
 
 export interface SkillLocation {
   readonly technology: Technology;
   readonly topic: Topic;
-  readonly skill: Skill & { readonly questionCount: number };
+  readonly skill: CatalogSkill;
+  /** The skill's prerequisites, resolved to catalog skills (same track). */
+  readonly prerequisites: readonly CatalogSkill[];
 }
 
 /** Public Skill Mastery catalog: technologies → topics → skills. No questions. */
@@ -30,6 +38,16 @@ export class SkillCatalog {
     const track = await this.track(technologyId);
     const skill = track?.skills.find((s) => s.id === skillId);
     const topic = track?.topics.find((t) => t.id === skill?.topicId);
-    return track && skill && topic ? { technology: track.technology, topic, skill } : undefined;
+    if (!track || !skill || !topic) return undefined;
+    const prerequisites = (skill.prerequisites ?? []).flatMap((id) => {
+      const found = track.skills.find((s) => s.id === id);
+      return found ? [found] : [];
+    });
+    return { technology: track.technology, topic, skill, prerequisites };
+  }
+
+  /** The skill's lesson, or `undefined` when it has none (never a placeholder). */
+  async lesson(skill: CatalogSkill): Promise<Lesson | undefined> {
+    return skill.lesson ? this.repository.lesson(skill.id, skill.lesson.version) : undefined;
   }
 }

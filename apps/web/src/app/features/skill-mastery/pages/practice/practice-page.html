@@ -12,20 +12,53 @@
     [description]="loc.status === 'ready' && loc.value ? loc.value.topic.name : undefined"
     [breadcrumbs]="breadcrumbs()"
   >
-    <a headerActions class="btn" [routerLink]="['/skills', technologyId(), skillId()]"
-      >End practice</a
-    >
+    @if (hasReference()) {
+      <button
+        headerActions
+        type="button"
+        class="btn"
+        data-testid="reference-toggle"
+        [attr.aria-expanded]="referenceVisible()"
+        [attr.aria-controls]="referenceInline() ? 'skill-reference' : 'skill-reference-drawer'"
+        (click)="toggleReference()"
+      >
+        <app-icon name="bookmark" [size]="14" />
+        {{ referenceVisible() ? 'Hide reference' : 'Show reference' }}
+      </button>
+    }
+    <a headerActions class="btn" [routerLink]="['/skills', technologyId(), skillId()]">{{
+      checking() ? 'Leave check' : 'End practice'
+    }}</a>
   </app-page-header>
+
+  @if (checking()) {
+    <div class="check-banner" role="note" data-testid="check-banner">
+      <app-icon name="target" [size]="16" />
+      <p>
+        <strong>Knowledge Check</strong>
+        @if (checkProgress(); as c) {
+          · Question {{ c.answered + 1 }} of {{ c.length }}
+        }
+        <span class="text-secondary">
+          · Answer on your own: no hints or reference here, and results appear at the end. This is a
+          self-assessment, not a proctored exam.</span
+        >
+      </p>
+    </div>
+  }
+  <p class="sr-only" aria-live="polite">{{ recorded() }}</p>
 
   <!-- Mastery, difficulty and this session, at a glance. -->
   <section class="progress-bar" aria-label="Progress">
-    <div class="stat mastery">
-      <span class="stat-label">Mastery</span>
-      <app-mastery-meter class="meter" [score]="score()" [compact]="true" />
-      <strong class="score-value" data-testid="mastery-score"
-        >{{ score() }}<span class="text-secondary">/100</span></strong
-      >
-    </div>
+    @if (!checking()) {
+      <div class="stat mastery">
+        <span class="stat-label">Mastery</span>
+        <app-mastery-meter class="meter" [score]="score()" [compact]="true" />
+        <strong class="score-value" data-testid="mastery-score"
+          >{{ score() }}<span class="text-secondary">/100</span></strong
+        >
+      </div>
+    }
     @if (served(); as s) {
       <div class="stat">
         <span class="stat-label">This question</span>
@@ -34,61 +67,63 @@
         }}</strong>
       </div>
     }
-    <div class="stat">
-      <!-- The learner's tier: the difficulty of the questions they get next. It can move after
+    @if (!checking()) {
+      <div class="stat">
+        <!-- The learner's tier: the difficulty of the questions they get next. It can move after
            an answer, while the question on screen keeps the difficulty it was written at. -->
-      <span class="stat-label" id="difficulty-label">{{
-        feedback() ? 'Next questions' : 'Your level'
-      }}</span>
-      <span class="tier" aria-labelledby="difficulty-label" data-testid="learner-tier">
-        <span class="tier-steps" aria-hidden="true">
-          @for (t of tierSteps; track t) {
-            <span class="tier-step" [class.on]="t <= tier()"></span>
+        <span class="stat-label" id="difficulty-label">{{
+          feedback() ? 'Next questions' : 'Your level'
+        }}</span>
+        <span class="tier" aria-labelledby="difficulty-label" data-testid="learner-tier">
+          <span class="tier-steps" aria-hidden="true">
+            @for (t of tierSteps; track t) {
+              <span class="tier-step" [class.on]="t <= tier()"></span>
+            }
+          </span>
+          <strong>{{ tierName() }}</strong>
+          @if (feedback(); as f) {
+            @if (f.tierAfter !== f.tierBefore) {
+              <span class="tier-move" [class.up]="f.tierAfter > f.tierBefore">
+                {{ f.tierAfter > f.tierBefore ? '↑ up' : '↓ down' }} from
+                {{ difficultyName(f.tierBefore) }}
+              </span>
+            }
           }
         </span>
-        <strong>{{ tierName() }}</strong>
-        @if (feedback(); as f) {
-          @if (f.tierAfter !== f.tierBefore) {
-            <span class="tier-move" [class.up]="f.tierAfter > f.tierBefore">
-              {{ f.tierAfter > f.tierBefore ? '↑ up' : '↓ down' }} from
-              {{ difficultyName(f.tierBefore) }}
-            </span>
-          }
-        }
-      </span>
-      <button
-        type="button"
-        class="btn btn--icon btn--sm explain"
-        [attr.aria-expanded]="explainOpen()"
-        aria-controls="difficulty-explainer"
-        aria-label="How difficulty works"
-        (click)="explainOpen.set(!explainOpen())"
-      >
-        <app-icon name="info" [size]="14" />
-      </button>
-    </div>
-    <dl class="session" aria-label="This session">
-      <div>
-        <dt>Answered</dt>
-        <dd>{{ session().answered }}</dd>
+        <button
+          type="button"
+          class="btn btn--icon btn--sm explain"
+          [attr.aria-expanded]="explainOpen()"
+          aria-controls="difficulty-explainer"
+          aria-label="How difficulty works"
+          (click)="explainOpen.set(!explainOpen())"
+        >
+          <app-icon name="info" [size]="14" />
+        </button>
       </div>
-      <div>
-        <dt>Correct</dt>
-        <dd>{{ session().correct }}</dd>
-      </div>
-      <div>
-        <dt>Streak</dt>
-        <dd>{{ session().streak }}</dd>
-      </div>
-      <div>
-        <dt>XP</dt>
-        <dd>+{{ session().xp }}</dd>
-      </div>
-      <div>
-        <dt>Mastery</dt>
-        <dd>{{ scoreChange() >= 0 ? '+' : '' }}{{ scoreChange() }}</dd>
-      </div>
-    </dl>
+      <dl class="session" aria-label="This session">
+        <div>
+          <dt>Answered</dt>
+          <dd>{{ session().answered }}</dd>
+        </div>
+        <div>
+          <dt>Correct</dt>
+          <dd>{{ session().correct }}</dd>
+        </div>
+        <div>
+          <dt>Streak</dt>
+          <dd>{{ session().streak }}</dd>
+        </div>
+        <div>
+          <dt>XP</dt>
+          <dd>+{{ session().xp }}</dd>
+        </div>
+        <div>
+          <dt>Mastery</dt>
+          <dd>{{ scoreChange() >= 0 ? '+' : '' }}{{ scoreChange() }}</dd>
+        </div>
+      </dl>
+    }
   </section>
   @if (explainOpen()) {
     <div id="difficulty-explainer" class="explainer">
@@ -109,104 +144,165 @@
     </div>
   }
 
-  @switch (phase().kind) {
-    @case ('loading') {
-      <app-panel><app-loading-state label="Loading a question…" /></app-panel>
-    }
-    @case ('error') {
-      @let error = phase();
-      <app-alert type="error" heading="Practice could not continue">
-        {{ error.kind === 'error' ? error.message : '' }}
-        <button alertAction type="button" class="btn btn--sm" (click)="loadNext()">
-          Try again
-        </button>
-      </app-alert>
-    }
-    @default {
-      @if (served(); as s) {
-        @if (s.question.format === 'sql-query') {
-          <!-- SQL: an IDE-style workspace; question, database, editor and results side by side. -->
-          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-          <div class="sql-host" (keydown)="onKeydown($event)">
-            <app-sql-query
-              [question]="s.question"
-              [(answer)]="draft"
-              [revealed]="revealed()"
-              [runState]="sqlRun()"
-              [hasFeedback]="!!feedback()"
-              (run)="runSql($event)"
-            >
-              <div prompt>
-                <ng-container *ngTemplateOutlet="promptTpl; context: { $implicit: s }" />
-                <ng-container *ngTemplateOutlet="hintsTpl" />
-              </div>
-              <div actions class="sql-actions">
-                <ng-container *ngTemplateOutlet="actionsTpl; context: { $implicit: s }" />
-              </div>
-              <div feedback>
-                @if (feedback(); as f) {
-                  <ng-container *ngTemplateOutlet="feedbackTpl; context: { $implicit: f }" />
-                } @else {
-                  <p class="text-secondary">Submit your answer to see whether it is correct.</p>
-                }
-              </div>
-            </app-sql-query>
-          </div>
-        } @else {
-          <div class="classic">
-            <app-panel>
+  <div class="workspace" [class.with-reference]="referenceColumnOpen()">
+    <div class="main">
+      @switch (phase().kind) {
+        @case ('loading') {
+          <app-panel><app-loading-state label="Loading a question…" /></app-panel>
+        }
+        @case ('error') {
+          @let error = phase();
+          <app-alert type="error" heading="Practice could not continue">
+            {{ error.kind === 'error' ? error.message : '' }}
+            <button alertAction type="button" class="btn btn--sm" (click)="loadNext()">
+              Try again
+            </button>
+          </app-alert>
+        }
+        @default {
+          @if (served(); as s) {
+            @if (s.question.format === 'sql-query') {
+              <!-- SQL: an IDE-style workspace; question, database, editor and results side by side. -->
               <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-              <div class="question" (keydown)="onKeydown($event)">
-                <ng-container *ngTemplateOutlet="promptTpl; context: { $implicit: s }" />
-                @switch (s.question.format) {
-                  @case ('multiple-choice') {
-                    @if (s.question.format === 'multiple-choice') {
-                      @if (s.question.code; as code) {
-                        <pre class="code"><code>{{ code.source }}</code></pre>
-                      }
-                      <app-multiple-choice
-                        [question]="s.question"
-                        [(answer)]="draft"
-                        [revealed]="revealed()"
-                      />
+              <div class="sql-host" (keydown)="onKeydown($event)">
+                <app-sql-query
+                  [question]="s.question"
+                  [(answer)]="draft"
+                  [revealed]="revealed()"
+                  [runState]="sqlRun()"
+                  [hasFeedback]="!!feedback()"
+                  (run)="runSql($event)"
+                >
+                  <div prompt>
+                    <ng-container *ngTemplateOutlet="promptTpl; context: { $implicit: s }" />
+                    <ng-container *ngTemplateOutlet="hintsTpl" />
+                  </div>
+                  <div actions class="sql-actions">
+                    <ng-container *ngTemplateOutlet="actionsTpl; context: { $implicit: s }" />
+                  </div>
+                  <div feedback>
+                    @if (feedback(); as f) {
+                      <ng-container *ngTemplateOutlet="feedbackTpl; context: { $implicit: f }" />
+                    } @else {
+                      <p class="text-secondary">Submit your answer to see whether it is correct.</p>
                     }
-                  }
-                  @case ('predict-output') {
-                    @if (s.question.format === 'predict-output') {
-                      <app-predict-output
-                        [question]="s.question"
-                        [(answer)]="draft"
-                        [revealed]="revealed()"
-                      />
-                    }
-                  }
-                  @case ('fill-in-blank') {
-                    @if (s.question.format === 'fill-in-blank') {
-                      <app-fill-in-blank
-                        [question]="s.question"
-                        [(answer)]="draft"
-                        [revealed]="revealed()"
-                      />
-                    }
-                  }
-                }
-                <ng-container *ngTemplateOutlet="hintsTpl" />
-                <ng-container *ngTemplateOutlet="actionsTpl; context: { $implicit: s }" />
+                  </div>
+                </app-sql-query>
               </div>
-            </app-panel>
-            @if (feedback(); as f) {
-              <app-panel class="feedback">
-                <ng-container *ngTemplateOutlet="feedbackTpl; context: { $implicit: f }" />
-              </app-panel>
+            } @else {
+              <div class="classic">
+                <app-panel>
+                  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+                  <div class="question" (keydown)="onKeydown($event)">
+                    <ng-container *ngTemplateOutlet="promptTpl; context: { $implicit: s }" />
+                    @switch (s.question.format) {
+                      @case ('multiple-choice') {
+                        @if (s.question.format === 'multiple-choice') {
+                          @if (s.question.code; as code) {
+                            <pre class="code"><code>{{ code.source }}</code></pre>
+                          }
+                          <app-multiple-choice
+                            [question]="s.question"
+                            [(answer)]="draft"
+                            [revealed]="revealed()"
+                          />
+                        }
+                      }
+                      @case ('predict-output') {
+                        @if (s.question.format === 'predict-output') {
+                          <app-predict-output
+                            [question]="s.question"
+                            [(answer)]="draft"
+                            [revealed]="revealed()"
+                          />
+                        }
+                      }
+                      @case ('fill-in-blank') {
+                        @if (s.question.format === 'fill-in-blank') {
+                          <app-fill-in-blank
+                            [question]="s.question"
+                            [(answer)]="draft"
+                            [revealed]="revealed()"
+                          />
+                        }
+                      }
+                    }
+                    <ng-container *ngTemplateOutlet="hintsTpl" />
+                    <ng-container *ngTemplateOutlet="actionsTpl; context: { $implicit: s }" />
+                  </div>
+                </app-panel>
+                @if (feedback(); as f) {
+                  <app-panel class="feedback">
+                    <ng-container *ngTemplateOutlet="feedbackTpl; context: { $implicit: f }" />
+                  </app-panel>
+                }
+              </div>
             }
-          </div>
+          }
         }
       }
+    </div>
+    @if (referenceColumnOpen()) {
+      <aside id="skill-reference" class="reference" aria-labelledby="reference-heading">
+        <ng-container
+          *ngTemplateOutlet="referenceTpl; context: { $implicit: 'reference-heading' }"
+        />
+      </aside>
     }
+  </div>
+
+  @if (drawerOpen() && hasReference() && !referenceInline()) {
+    <div class="drawer-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
+    <aside
+      id="skill-reference-drawer"
+      class="drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reference-drawer-heading"
+    >
+      <ng-container
+        *ngTemplateOutlet="referenceTpl; context: { $implicit: 'reference-drawer-heading' }"
+      />
+    </aside>
   }
 }
 
 <!-- ---------------------------------------------------------------- shared pieces -->
+
+<ng-template #referenceTpl let-headingId>
+  <div class="reference-head">
+    <h2 [id]="headingId">Reference</h2>
+    <a class="btn btn--link btn--sm" [routerLink]="['/skills', technologyId(), skillId(), 'lesson']"
+      >Full lesson</a
+    >
+    @if (referenceInline()) {
+      <button
+        type="button"
+        class="btn btn--icon btn--sm"
+        aria-label="Hide reference"
+        (click)="toggleReference()"
+      >
+        <app-icon name="close" [size]="14" />
+      </button>
+    } @else {
+      <button
+        #drawerClose
+        type="button"
+        class="btn btn--icon btn--sm"
+        aria-label="Close reference"
+        (click)="closeDrawer()"
+      >
+        <app-icon name="close" [size]="14" />
+      </button>
+    }
+  </div>
+  <p class="reference-note text-secondary">
+    General material for this skill. Reading it does not affect your score; hints do.
+  </p>
+  @if (lessonValue(); as l) {
+    <app-skill-reference [lesson]="l" />
+  }
+</ng-template>
 
 <ng-template #promptTpl let-s>
   <div class="question-meta">
@@ -255,9 +351,11 @@
         [disabled]="!draft() || busy() !== null"
         (click)="submit()"
       >
-        {{ busy() === 'submit' ? 'Checking…' : 'Submit answer' }}
+        {{
+          busy() === 'submit' ? 'Checking…' : checking() ? 'Submit and continue' : 'Submit answer'
+        }}
       </button>
-      @if (s.question.hintCount > 0) {
+      @if (s.question.hintCount > 0 && !checking()) {
         <button
           type="button"
           class="btn"
@@ -333,6 +431,42 @@
 
   <h3 class="explanation-title">Explanation</h3>
   <app-instruction-blocks [blocks]="f.explanation" />
+
+  @if (f.result !== 'correct' && (lessonValue() || prerequisites().length > 0)) {
+    <div class="review" data-testid="review-suggestions">
+      <h3 class="explanation-title">Review before the next one</h3>
+      <ul>
+        @if (lessonValue()) {
+          <li>
+            The lesson's
+            <a
+              [routerLink]="['/skills', technologyId(), skillId(), 'lesson']"
+              fragment="lesson-concepts"
+              >key concepts</a
+            >
+            and
+            <a
+              [routerLink]="['/skills', technologyId(), skillId(), 'lesson']"
+              fragment="lesson-mistakes"
+              >common mistakes</a
+            >
+            @if (hasReference() && !referenceVisible()) {
+              , or
+              <button type="button" class="btn btn--link btn--sm" (click)="toggleReference()">
+                open the reference
+              </button>
+            }
+          </li>
+        }
+        @for (p of prerequisites(); track p.id) {
+          <li>
+            Prerequisite:
+            <a [routerLink]="['/skills', technologyId(), p.id]">{{ p.name }}</a>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 
   <div class="actions">
     <button type="button" class="btn btn--primary" (click)="loadNext()">Next question</button>

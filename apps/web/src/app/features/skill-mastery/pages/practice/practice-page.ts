@@ -13,10 +13,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import type { AnswerPayload, AnswerResponse, NextQuestionResponse } from '@pracstack/api-contracts';
+import { Router, RouterLink } from '@angular/router';
+import type {
+  AnswerPayload,
+  AnswerResponse,
+  CheckAnswerResponse,
+  NextQuestionResponse,
+  PracticeMode,
+} from '@pracstack/api-contracts';
 import { tierLabel } from '@pracstack/scoring';
 import { ApiClientError } from '../../../../core/api/api-client';
+import { readString, writeString } from '../../../../core/browser/browser-storage';
+import { mediaQuery } from '../../../../core/browser/media-query';
 import { NotFound } from '../../../../core/not-found/not-found';
 import { asyncResource, errorMessage } from '../../../../shared/async/async-state';
 import { InstructionBlocks } from '../../../../shared/content/instruction-blocks/instruction-blocks';
@@ -30,6 +38,7 @@ import { Panel } from '../../../../shared/ui/panel/panel';
 import { PracticeApi } from '../../data-access/practice-api';
 import { SkillCatalog } from '../../data-access/skill-catalog';
 import { MasteryMeter } from '../../ui/mastery-meter';
+import { SkillReference } from '../../ui/skill-reference';
 import { FillInBlank } from './questions/fill-in-blank';
 import { MultipleChoice } from './questions/multiple-choice';
 import { PredictOutput } from './questions/predict-output';
@@ -62,6 +71,24 @@ const RESULT_DISPLAY: Readonly<
   incorrect: { type: 'error', heading: 'Not quite' },
 };
 
+/** Saved reference panel preference (desktop): `open` or `closed`. */
+export const REFERENCE_PREFERENCE_KEY = 'practice-reference';
+/** Below this width the reference is a drawer instead of a column. */
+const WIDE_LAYOUT = '(min-width: 1100px)';
+
+const isCheckReply = (r: AnswerResponse | CheckAnswerResponse): r is CheckAnswerResponse =>
+  'mode' in r && r.mode === 'check';
+
+/**
+ * Skill Mastery practice, in two modes:
+ *
+ * - Learn & Practice (default): question on the left, the skill's reference
+ *   on the right (a drawer on small screens and for SQL questions, whose
+ *   workspace needs the full width). Hints, detailed feedback and review
+ *   suggestions. Opening the reference costs nothing; hints reduce the gain.
+ * - Knowledge Check (`?mode=check`): a short independent assessment. No
+ *   reference, no hints, no result until the end; then the review page.
+ */
 @Component({
   selector: 'app-practice-page',
   imports: [
@@ -77,6 +104,7 @@ const RESULT_DISPLAY: Readonly<
     PageHeader,
     Panel,
     MasteryMeter,
+    SkillReference,
     MultipleChoice,
     PredictOutput,
     FillInBlank,
@@ -85,21 +113,48 @@ const RESULT_DISPLAY: Readonly<
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './practice-page.html',
   styleUrl: './practice-page.css',
+  host: { '(document:keydown.escape)': 'closeDrawer()' },
 })
 export class PracticePage {
   /** Route params. */
   readonly technologyId = input.required<string>();
   readonly skillId = input.required<string>();
+  /** Query params: `?mode=check` starts or continues a Knowledge Check (`&check=<id>`). */
+  readonly modeParam = input<string | undefined>(undefined, { alias: 'mode' });
+  readonly checkParam = input<string | undefined>(undefined, { alias: 'check' });
 
   private readonly api = inject(PracticeApi);
   private readonly catalog = inject(SkillCatalog);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly feedbackHeading = viewChild<ElementRef<HTMLElement>>('feedbackHeading');
+  private readonly drawerClose = viewChild<ElementRef<HTMLButtonElement>>('drawerClose');
+
+  protected readonly mode = computed<PracticeMode>(() =>
+    this.modeParam() === 'check' ? 'check' : 'practice',
+  );
+  protected readonly checking = computed(() => this.mode() === 'check');
 
   protected readonly location = asyncResource(
     () => ({ technologyId: this.technologyId(), skillId: this.skillId() }),
     ({ technologyId, skillId }) => this.catalog.locate(technologyId, skillId),
   );
+  /** The skill's lesson, when it has one (the reference panel). Never in a Knowledge Check. */
+  protected readonly lesson = asyncResource(
+    () => {
+      const state = this.location.state();
+      return state.status === 'ready' && state.value ? state.value.skill : undefined;
+    },
+    (skill) => (skill ? this.catalog.lesson(skill) : Promise.resolve(undefined)),
+  );
+  protected readonly lessonValue = computed(() => {
+    const state = this.lesson.state();
+    return state.status === 'ready' ? state.value : undefined;
+  });
+  protected readonly prerequisites = computed(() => {
+    const state = this.location.state();
+    return state.status === 'ready' && state.value ? state.value.prerequisites : [];
+  });
 
   protected readonly phase = signal<Phase>({ kind: 'loading' });
   protected readonly draft = signal<AnswerPayload | null>(null);
@@ -122,7 +177,52 @@ export class PracticePage {
     startScore: undefined,
   });
   protected readonly explainOpen = signal(false);
+  /** Announced after a Knowledge Check answer is recorded. */
+  protected readonly recorded = signal('');
   protected readonly tierSteps = [1, 2, 3, 4, 5] as const;
+
+  /* ---------------------------------------------------------- reference panel */
+
+  protected readonly wide = mediaQuery(WIDE_LAYOUT);
+  /** Desktop preference, persisted: the column is shown unless the learner hid it. */
+  protected readonly referencePinned = signal(readString(REFERENCE_PREFERENCE_KEY) !== 'closed');
+  /** Drawer (small screens and SQL questions): opened on request only. */
+  protected readonly drawerOpen = signal(false);
+
+  protected readonly hasReference = computed(() => !this.checking() && !!this.lessonValue());
+  private readonly sqlQuestion = computed(() => this.served()?.question.format === 'sql-query');
+  /** The reference is a column beside the question (wide screens, non-SQL questions). */
+  protected readonly referenceInline = computed(
+    () => this.hasReference() && this.wide() && !this.sqlQuestion(),
+  );
+  protected readonly referenceColumnOpen = computed(
+    () => this.referenceInline() && this.referencePinned(),
+  );
+
+  protected toggleReference(): void {
+    if (this.referenceInline()) {
+      const open = !this.referencePinned();
+      this.referencePinned.set(open);
+      writeString(REFERENCE_PREFERENCE_KEY, open ? 'open' : 'closed');
+    } else {
+      this.drawerOpen.update((open) => !open);
+      if (this.drawerOpen()) {
+        afterNextRender(() => this.drawerClose()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
+      }
+    }
+  }
+
+  protected closeDrawer(): void {
+    if (this.drawerOpen()) this.drawerOpen.set(false);
+  }
+
+  protected readonly referenceVisible = computed(() =>
+    this.referenceInline() ? this.referencePinned() : this.drawerOpen(),
+  );
+
+  /* ---------------------------------------------------------- question state */
 
   protected readonly served = computed(() => {
     const phase = this.phase();
@@ -157,6 +257,7 @@ export class PracticePage {
   protected readonly hintsLeft = computed(
     () => (this.served()?.question.hintCount ?? 0) - this.hints().length,
   );
+  protected readonly checkProgress = computed(() => this.served()?.check);
   protected readonly breadcrumbs = computed(() => {
     const state = this.location.state();
     const loc = state.status === 'ready' ? state.value : undefined;
@@ -164,16 +265,18 @@ export class PracticePage {
       { label: 'Skill Mastery', link: '/skills' },
       { label: loc?.technology.name ?? '…', link: ['/skills', this.technologyId()] },
       { label: loc?.skill.name ?? '…', link: ['/skills', this.technologyId(), this.skillId()] },
-      { label: 'Practice' },
+      { label: this.checking() ? 'Knowledge Check' : 'Learn & Practice' },
     ];
   });
 
   constructor() {
-    // Start (or restart) practice whenever the skill in the URL changes.
+    // Start (or restart) whenever the skill or the mode in the URL changes.
     effect(() => {
       this.skillId();
+      this.mode();
       untracked(() => {
         this.session.set({ answered: 0, correct: 0, xp: 0, streak: 0, startScore: undefined });
+        this.drawerOpen.set(false);
         void this.loadNext();
       });
     });
@@ -186,10 +289,21 @@ export class PracticePage {
     this.actionError.set(null);
     this.sqlRun.set({ status: 'idle' });
     try {
-      const served = await this.api.next(this.skillId());
+      const served = await this.api.next(this.skillId(), {
+        mode: this.mode(),
+        ...(this.checking() && this.checkParam() ? { checkId: this.checkParam() } : {}),
+      });
       this.hints.set(served.hintsRevealed);
       this.session.update((s) => ({ ...s, startScore: s.startScore ?? served.skill.score }));
       this.phase.set({ kind: 'answering', served });
+      // Keep the check id in the URL, so a reload continues the same check.
+      const checkId = served.check?.checkId;
+      if (checkId && checkId !== this.checkParam()) {
+        void this.router.navigate([], {
+          queryParams: { mode: 'check', check: checkId },
+          replaceUrl: true,
+        });
+      }
     } catch (err) {
       this.phase.set({ kind: 'error', message: errorMessage(err) });
     }
@@ -204,6 +318,24 @@ export class PracticePage {
     this.actionError.set(null);
     try {
       const response = await this.api.answer({ token: served.token, answer });
+      if (isCheckReply(response)) {
+        this.session.update((s) => ({ ...s, answered: s.answered + 1 }));
+        if (response.check.complete) {
+          void this.router.navigate([
+            '/skills',
+            this.technologyId(),
+            this.skillId(),
+            'check',
+            response.check.checkId,
+          ]);
+          return;
+        }
+        this.recorded.set(
+          `Answer recorded (${response.check.answered} of ${response.check.length}).`,
+        );
+        await this.loadNext();
+        return;
+      }
       this.phase.set({ kind: 'feedback', served, response });
       this.session.update((s) => ({
         ...s,
@@ -224,7 +356,7 @@ export class PracticePage {
 
   protected async requestHint(): Promise<void> {
     const served = this.served();
-    if (!served || this.busy() || this.hintsLeft() <= 0) return;
+    if (!served || this.checking() || this.busy() || this.hintsLeft() <= 0) return;
     this.busy.set('hint');
     this.actionError.set(null);
     try {

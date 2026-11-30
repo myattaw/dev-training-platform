@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { AnswerResult } from '@pracstack/api-contracts';
+import { type AnswerResult, KNOWLEDGE_CHECK_LENGTH } from '@pracstack/api-contracts';
 import { tierLabel } from '@pracstack/scoring';
 import { NotFound } from '../../../../core/not-found/not-found';
 import { asyncResource } from '../../../../shared/async/async-state';
@@ -61,6 +61,43 @@ export class SkillOverview {
     () => ({ skillId: this.skillId(), v: this.api.progressVersion() }),
     ({ skillId }) => this.api.history(skillId),
   );
+
+  /** The lesson (for its objectives), when the skill has one. */
+  protected readonly lesson = asyncResource(
+    () => {
+      const state = this.location.state();
+      return state.status === 'ready' && state.value ? state.value.skill : undefined;
+    },
+    (skill) => (skill ? this.catalog.lesson(skill) : Promise.resolve(undefined)),
+  );
+  /** Mastery of the prerequisites, from the technology's progress. */
+  protected readonly progress = asyncResource(
+    () => ({ technologyId: this.technologyId(), v: this.api.progressVersion() }),
+    ({ technologyId }) => this.api.progress(technologyId),
+  );
+  protected readonly checkLength = KNOWLEDGE_CHECK_LENGTH;
+
+  protected readonly objectives = computed(() => {
+    const loc = this.location.state();
+    const fromSkill = loc.status === 'ready' ? (loc.value?.skill.objectives ?? []) : [];
+    if (fromSkill.length) return fromSkill;
+    const lesson = this.lesson.state();
+    return lesson.status === 'ready' ? (lesson.value?.objectives ?? []) : [];
+  });
+
+  protected readonly started = computed(() => {
+    const h = this.history.state();
+    return h.status === 'ready' && h.value.skill.attempts > 0;
+  });
+
+  protected prerequisiteScore(skillId: string): number {
+    const state = this.progress.state();
+    if (state.status !== 'ready') return 0;
+    return state.value.skills.find((s) => s.skillId === skillId)?.score ?? 0;
+  }
+
+  /** Recent answers that used hints (answer-revealing help), tracked apart from reading. */
+  protected readonly assisted = computed(() => this.rows().filter((r) => r.hintsUsed > 0).length);
 
   protected readonly rows = computed(() => {
     const state = this.history.state();

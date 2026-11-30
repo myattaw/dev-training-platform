@@ -258,3 +258,109 @@
 .tier-move.up {
   color: var(--color-success);
 }
+
+/* ------------------------------------------------ workspace: question + reference */
+
+.workspace {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* About 65 / 35: the question keeps a readable width, the reference gets the rest. */
+.workspace.with-reference {
+  grid-template-columns: minmax(0, 65fr) minmax(300px, 35fr);
+  align-items: start;
+}
+
+.workspace.with-reference .classic {
+  max-width: none;
+}
+
+.reference {
+  position: sticky;
+  top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 120px);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.reference app-skill-reference {
+  flex: 1;
+  min-height: 0;
+}
+
+.reference-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 2px;
+}
+
+.reference-head h2 {
+  margin: 0 auto 0 0;
+  font-size: var(--font-size-base);
+}
+
+.reference-note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+/* Small screens and SQL questions: the reference slides in over the page. */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 25%);
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100vw);
+  padding: var(--space-3);
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: -4px 0 16px rgb(0 0 0 / 12%);
+}
+
+.drawer app-skill-reference {
+  flex: 1;
+  min-height: 0;
+}
+
+.check-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-surface-selected);
+  font-size: var(--font-size-sm);
+}
+
+.check-banner p {
+  margin: 0;
+}
+
+.review ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}

@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import type { AnswerResponse, NextQuestionResponse } from '@pracstack/api-contracts';
 import { ApiClientError } from '../../../../core/api/api-client';
 import { provideTestContent } from '../../../../../testing/content-fixtures';
 import { FakeApiClient, provideFakeApi } from '../../../../../testing/fake-api';
-import { PracticePage } from './practice-page';
+import { PracticePage, REFERENCE_PREFERENCE_KEY } from './practice-page';
 
 const TOKEN = '11111111-1111-1111-1111-111111111111';
 
@@ -253,5 +253,127 @@ describe('PracticePage', () => {
     expect(el.textContent).toContain('Which type is');
     expect(el.querySelector('.action-error')?.textContent).toContain('This question has expired.');
     expect(button('Load a new question')).toBeDefined();
+  });
+});
+
+describe('PracticePage: reference and Knowledge Check', () => {
+  afterEach(() => localStorage.clear());
+
+  async function setupMode(api: FakeApiClient, mode?: string) {
+    await TestBed.configureTestingModule({
+      imports: [PracticePage],
+      providers: [provideRouter([]), provideTestContent(), provideFakeApi(api)],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PracticePage);
+    fixture.componentRef.setInput('technologyId', 'typescript');
+    fixture.componentRef.setInput('skillId', 'primitives');
+    if (mode) fixture.componentRef.setInput('mode', mode);
+    const settle = async () => {
+      for (let i = 0; i < 3; i++) {
+        await new Promise((r) => setTimeout(r));
+        await fixture.whenStable();
+      }
+    };
+    await settle();
+    const el = fixture.nativeElement as HTMLElement;
+    const button = (text: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.includes(text),
+      );
+    return { fixture, el, button, settle };
+  }
+
+  it('offers the skill reference, which opens with concepts, examples and docs', async () => {
+    const api = new FakeApiClient().on('POST /skill-mastery/practice/next', () => served());
+    const { el, settle } = await setupMode(api);
+    const toggle = el.querySelector<HTMLButtonElement>('[data-testid="reference-toggle"]');
+    expect(toggle).not.toBeNull();
+    // Narrow test viewport: a drawer, closed until asked for.
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    toggle!.click();
+    await settle();
+    const drawer = el.querySelector('[role="dialog"]');
+    expect(drawer?.textContent).toContain('Type annotation');
+    expect(drawer?.textContent).toContain('does not affect your score');
+    const tabs = [...el.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
+    expect(tabs).toEqual(['Concepts', 'Examples', 'Mistakes', 'API', 'Docs']);
+    // Keyboard: arrow keys move between tabs.
+    el.querySelector<HTMLElement>('[role="tablist"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await settle();
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
+      'Examples',
+    );
+    expect(el.querySelector('[role="tabpanel"]')?.textContent).toContain('Counting items');
+  });
+
+  it('suggests the lesson after a wrong answer', async () => {
+    const api = new FakeApiClient()
+      .on('POST /skill-mastery/practice/next', () => served())
+      .on('POST /skill-mastery/practice/answer', () => ({ ...answered, result: 'incorrect' }));
+    const { el, button, settle } = await setupMode(api);
+    el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    await settle();
+    button('Submit answer')!.click();
+    await settle();
+    expect(el.querySelector('[data-testid="review-suggestions"]')?.textContent).toContain(
+      'key concepts',
+    );
+  });
+
+  it('runs a Knowledge Check: no hints, no reference, no results until the review', async () => {
+    let answeredSoFar = 0;
+    const api = new FakeApiClient()
+      .on('POST /skill-mastery/practice/next', () =>
+        served({ check: { checkId: TOKEN, answered: answeredSoFar, length: 2 } }),
+      )
+      .on('POST /skill-mastery/practice/answer', () => {
+        answeredSoFar++;
+        return {
+          mode: 'check',
+          check: {
+            checkId: TOKEN,
+            answered: answeredSoFar,
+            length: 2,
+            complete: answeredSoFar === 2,
+          },
+        };
+      });
+    const { el, button, settle, fixture } = await setupMode(api, 'check');
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    expect(api.calls.find((c) => c.route.endsWith('/next'))?.input).toEqual({
+      skillId: 'primitives',
+      mode: 'check',
+    });
+    expect(el.querySelector('[data-testid="check-banner"]')?.textContent).toContain(
+      'Question 1 of 2',
+    );
+    expect(el.querySelector('[data-testid="reference-toggle"]')).toBeNull();
+    expect(button('Hint')).toBeUndefined();
+    expect(el.querySelector('[data-testid="mastery-score"]')).toBeNull();
+
+    el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    await settle();
+    button('Submit and continue')!.click();
+    await settle();
+    expect(el.querySelector('.feedback-title')).toBeNull();
+    expect(el.textContent).toContain('Answer recorded (1 of 2)');
+    expect(el.querySelector('[data-testid="check-banner"]')?.textContent).toContain(
+      'Question 2 of 2',
+    );
+
+    el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    await settle();
+    button('Submit and continue')!.click();
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(['/skills', 'typescript', 'primitives', 'check', TOKEN]);
+    void fixture;
+  });
+
+  it('remembers a hidden reference column', () => {
+    expect(REFERENCE_PREFERENCE_KEY).toBe('practice-reference');
   });
 });
