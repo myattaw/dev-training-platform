@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { SkillProgress } from '@pracstack/api-contracts';
-import type { Skill } from '@pracstack/content-model';
+import type { CatalogSkill } from '@pracstack/content-model';
 import { InlineText } from '../../../shared/content/inline-text/inline-text';
 import { MasteryMeter } from './mastery-meter';
 import { SkillStatus } from './skill-status';
 
 export interface SkillRow {
-  readonly skill: Skill & { readonly questionCount: number };
+  readonly skill: CatalogSkill;
   readonly progress: SkillProgress | undefined;
   /** The learner's difficulty tier, once they have practiced. */
   readonly tierName: string | undefined;
@@ -64,6 +64,15 @@ export interface SkillRow {
                 }
               </td>
               <td class="action">
+                @if (row.skill.lesson; as lesson) {
+                  <a
+                    class="btn btn--sm btn--link lesson-link"
+                    [routerLink]="[row.skill.id, 'lesson']"
+                    [title]="'Lesson, about ' + lesson.readingMinutes + ' min'"
+                  >
+                    Lesson <span class="sr-only">{{ row.skill.name }}</span>
+                  </a>
+                }
                 <a
                   class="btn btn--sm"
                   [class.btn--primary]="row.skill.id === highlight()"
@@ -114,7 +123,7 @@ export interface SkillRow {
         width: 170px;
       }
       .action-col {
-        width: 130px;
+        width: 190px;
       }
     }
     .action {

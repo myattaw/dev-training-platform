@@ -36,7 +36,7 @@ const rowsOf = (el: HTMLElement) =>
     name: tr.querySelector('.name a')?.textContent?.trim(),
     score: tr.querySelector('[role="meter"]')?.getAttribute('aria-valuenow'),
     status: tr.querySelector('app-skill-status')?.textContent?.trim(),
-    action: tr.querySelector('.action a')?.textContent?.trim().split(/\s+/)[0],
+    action: tr.querySelector('.action a:not(.lesson-link)')?.textContent?.trim().split(/\s+/)[0],
   }));
 
 describe('TechnologyOverview', () => {
@@ -69,6 +69,8 @@ describe('TechnologyOverview', () => {
       { name: 'Primitive types', score: '100', status: 'Mastered', action: 'Continue' },
       { name: 'Union types', score: '42', status: 'In progress', action: 'Continue' },
     ]);
+    expect(squash(el.querySelector('[data-testid="topic-lessons"]'))).toBe('1 of 2 skills');
+    expect(el.querySelector('tbody tr .lesson-link')?.getAttribute('href')).toBe('/primitives/lesson');
     expect(squash(el.querySelector('.topic-facts'))).toContain('Leads to Narrowing');
     const next = el.querySelector('.next');
     expect(next?.querySelector('.next-label')?.textContent?.trim()).toBe('Continue');

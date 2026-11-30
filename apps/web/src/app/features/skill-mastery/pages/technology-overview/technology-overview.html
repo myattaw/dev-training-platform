@@ -122,6 +122,10 @@
               <dt>Questions</dt>
               <dd>{{ t.questions }}</dd>
             </div>
+            <div>
+              <dt>Lessons</dt>
+              <dd data-testid="topic-lessons">{{ t.lessons }} of {{ t.skills.length }} skills</dd>
+            </div>
             @if (t.buildsOn.length > 0) {
               <div>
                 <dt>Builds on</dt>

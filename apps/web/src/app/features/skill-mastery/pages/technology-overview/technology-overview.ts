@@ -227,6 +227,7 @@ export class TechnologyOverview {
       buildsOn: (roadmap.buildsOn.get(group.topic.id) ?? []).map((t) => ({ id: t, name: name(t) })),
       leadsTo: leadsTo.map((t) => ({ id: t, name: name(t) })),
       questions: group.skills.reduce((n, r) => n + r.skill.questionCount, 0),
+      lessons: group.skills.filter((r) => r.skill.lesson).length,
     };
   });
 
