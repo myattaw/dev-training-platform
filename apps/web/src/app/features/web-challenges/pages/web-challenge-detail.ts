@@ -7,9 +7,11 @@ import {
   type WebTimedDuration,
 } from '@pracstack/api-contracts';
 import {
+  isUiTest,
   WEB_CATEGORY_LABELS,
   WEB_DATABASE_LABELS,
   WEB_FRAMEWORK_LABELS,
+  type WebChallenge,
   type WebFramework,
 } from '@pracstack/content-model';
 import { asyncResource, errorMessage } from '../../../shared/async/async-state';
@@ -70,44 +72,68 @@ import { VERDICT_LABELS } from '../ui/labels';
             <app-instruction-blocks [blocks]="c.instructions" />
           </app-panel>
 
-          <app-panel heading="HTTP contract" [flush]="true">
-            <div class="table-scroll">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th scope="col">Endpoint</th>
-                    <th scope="col">Purpose</th>
-                    <th scope="col">Responses</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (e of c.endpoints; track e.method + e.path) {
-                    <tr>
-                      <td class="nowrap">
-                        <code>{{ e.method }} {{ e.path }}</code>
-                      </td>
-                      <td>{{ e.summary }}</td>
-                      <td>
-                        <ul class="plain">
-                          @for (r of e.responses; track r) {
-                            <li><app-inline-text [text]="r" /></li>
-                          }
-                        </ul>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </app-panel>
+          <!--
+            Sections follow the challenge: what the interface must do (frontend,
+            full-stack), the HTTP contract (APIs, and applications that call one).
+            Never an empty table.
+          -->
+          @let behaviors = uiBehaviors(c);
+          @if (behaviors.length > 0) {
+            <app-panel heading="UI behavior">
+              <p class="text-secondary section-intro">
+                What the application must do, as the visible tests check it. Submissions add hidden
+                tests.
+              </p>
+              <ul class="objectives">
+                @for (b of behaviors; track b) {
+                  <li>{{ b }}</li>
+                }
+              </ul>
+            </app-panel>
+          }
 
-          <app-panel heading="Learning objectives">
-            <ul class="objectives">
-              @for (o of c.objectives; track o) {
-                <li>{{ o }}</li>
-              }
-            </ul>
-          </app-panel>
+          @if (c.endpoints.length > 0) {
+            <app-panel heading="HTTP contract" [flush]="true">
+              <div class="table-scroll">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Endpoint</th>
+                      <th scope="col">Purpose</th>
+                      <th scope="col">Responses</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (e of c.endpoints; track e.method + e.path) {
+                      <tr>
+                        <td class="nowrap">
+                          <code>{{ e.method }} {{ e.path }}</code>
+                        </td>
+                        <td>{{ e.summary }}</td>
+                        <td>
+                          <ul class="plain">
+                            @for (r of e.responses; track r) {
+                              <li><app-inline-text [text]="r" /></li>
+                            }
+                          </ul>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </app-panel>
+          }
+
+          @if (c.objectives.length > 0) {
+            <app-panel heading="Learning objectives">
+              <ul class="objectives">
+                @for (o of c.objectives; track o) {
+                  <li>{{ o }}</li>
+                }
+              </ul>
+            </app-panel>
+          }
         </div>
 
         <div class="aside">
@@ -220,22 +246,19 @@ import { VERDICT_LABELS } from '../ui/labels';
                 <dt>Access</dt>
                 <dd>{{ c.access === 'pro' ? 'Pro' : 'Free' }}</dd>
               </div>
-              <div>
-                <dt>Skills</dt>
-                <dd class="tags">
-                  @for (t of c.competencies; track t) {
-                    <app-badge>{{ t }}</app-badge>
-                  }
-                </dd>
-              </div>
+              @if (c.competencies.length > 0) {
+                <div>
+                  <dt>Skills</dt>
+                  <dd class="tags">
+                    @for (t of c.competencies; track t) {
+                      <app-badge>{{ t }}</app-badge>
+                    }
+                  </dd>
+                </div>
+              }
               <div>
                 <dt>Tests</dt>
-                <dd>
-                  {{ c.visibleTests.length }} visible,
-                  {{ hiddenCount(c.hiddenTestCategories) }} hidden ({{
-                    hiddenNames(c.hiddenTestCategories)
-                  }})
-                </dd>
+                <dd>{{ testsSummary(c) }}</dd>
               </div>
             </dl>
           </app-panel>
@@ -282,6 +305,9 @@ import { VERDICT_LABELS } from '../ui/labels';
       .layout {
         grid-template-columns: minmax(0, 1fr);
       }
+    }
+    .section-intro {
+      margin: 0 0 var(--space-2);
     }
     .table-scroll {
       overflow-x: auto;
@@ -417,6 +443,19 @@ export class WebChallengeDetail {
     if (progress?.frameworksSolved.includes(framework)) return 'Completed';
     if (progress?.frameworksAttempted.includes(framework)) return 'In progress';
     return 'Not started';
+  }
+
+  /** The visible tests that describe interface behavior (frontend and full-stack challenges). */
+  protected uiBehaviors(challenge: WebChallenge): string[] {
+    return challenge.visibleTests.filter(isUiTest).map((t) => t.description);
+  }
+
+  protected testsSummary(challenge: WebChallenge): string {
+    const visible = `${challenge.visibleTests.length} visible`;
+    const hidden = challenge.hiddenTestCategories;
+    return hidden.length === 0
+      ? visible
+      : `${visible}, ${this.hiddenCount(hidden)} hidden (${this.hiddenNames(hidden)})`;
   }
 
   protected hiddenCount(categories: readonly { count: number }[]): number {

@@ -17,7 +17,15 @@ import { LayoutService } from '../layout.service';
         class="btn btn--icon"
         aria-controls="side-nav"
         [attr.aria-expanded]="layout.navOpen()"
-        [attr.aria-label]="layout.navOpen() ? 'Close navigation' : 'Open navigation'"
+        [attr.aria-label]="
+          layout.overlayMode()
+            ? layout.navOpen()
+              ? 'Close navigation'
+              : 'Open navigation'
+            : layout.navOpen()
+              ? 'Collapse navigation'
+              : 'Expand navigation'
+        "
         (click)="toggleNav.emit()"
       >
         <app-icon

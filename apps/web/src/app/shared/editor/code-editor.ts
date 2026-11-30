@@ -52,7 +52,13 @@ const SYNTAX_CHECK_DELAY_MS = 300;
   selector: 'app-code-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #host class="host"></div>
+    <!--
+      monaco-component: Monaco puts its context menu (in a shadow root) in this element,
+      next to the editor, not inside it. Its theme colors are CSS variables set on
+      .monaco-editor and .monaco-component only, so without the class the menu has no
+      background, border or shadow (shared/editor/monaco-loader.ts).
+    -->
+    <div #host class="host monaco-component"></div>
     @if (failed()) {
       <div class="overlay" role="alert">
         <p>The editor could not be loaded. Check your connection and try again.</p>

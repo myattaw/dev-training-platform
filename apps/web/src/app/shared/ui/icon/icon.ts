@@ -36,6 +36,14 @@ const ICONS = {
   info: { paths: [CIRCLE, 'M8 7.25v4', 'M8 4.9v.1'] },
   play: { paths: ['M4.5 3v10l8.5-5z'], filled: true },
   reset: { paths: ['M2.75 3.5v3.25h3.25', 'M3.1 6.5A5.25 5.25 0 1 1 3.75 10.5'] },
+  /** An application window: web challenges. */
+  browser: { paths: ['M2 3h12v10H2z', 'M2 6h12', 'M4 4.5h.1M5.75 4.5h.1'] },
+  /** A rising bar chart: progress. */
+  chart: { paths: ['M2.5 13.5h11', 'M4.5 11.5v-3', 'M8 11.5v-5', 'M11.5 11.5v-8'] },
+  /** Sliders: settings. */
+  settings: {
+    paths: ['M2.5 4.5h11', 'M2.5 11.5h11', 'M6 3v3', 'M10 10v3'],
+  },
   terminal: { paths: ['M2 3h12v10H2z', 'M4.5 6.5l2 1.5-2 1.5', 'M8 10h3'] },
   external: { paths: ['M9.5 2.5h4v4', 'M13.5 2.5L8 8', 'M12 9.5v4H2.5V4h4'] },
   target: { paths: [CIRCLE, 'M11.5 8a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0', 'M8 7.4v1.2'] },
