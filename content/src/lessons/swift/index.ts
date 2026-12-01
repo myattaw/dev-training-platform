@@ -18,7 +18,7 @@ export const swiftLessons: readonly LessonSource[] = [
       },
       {
         kind: 'paragraph',
-        text: 'Every value has one static type. Swift infers it from the initial value (`let count = 3` is an `Int`, `let ratio = 0.5` is a `Double`), or you annotate it (`let ratio: Double = 1`). An integer literal takes whatever numeric type the context asks for, but a variable of one numeric type is never converted to another without an explicit initializer such as `Double(count)`.',
+        text: 'Every value has one static type. Swift infers it from the initial value (`let count = 3` is an `Int`, `let ratio = 0.5` is a `Double`), or you annotate it (`let ratio: Double = 1`). An integer literal takes whatever numeric type the context asks for, but a variable of one numeric type is never converted to another without an explicit initializer such as `Double(itemCount)`.',
       },
       {
         kind: 'code',

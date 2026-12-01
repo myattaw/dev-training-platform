@@ -2180,14 +2180,14 @@ class App {
 
 document.body.innerHTML = '<app-root></app-root>';
 const app = await bootstrapApplication(App);
-(app.components[0].instance as App).user.set('Grace Hopper');
+(app.components[0].instance as App).user.set('Mara Okafor');
 await app.whenStable();
 console.log(document.querySelector('app-root')?.textContent);`,
-          'ALGH',
+          'ALMO',
         ),
         steps: [
           '`ngOnInit` runs once, so `Copied` keeps the initials of the first name: `AL`.',
-          '`Derived` uses a `computed` that reads the input, so it recalculates when the parent renames the user: `GH`.',
+          '`Derived` uses a `computed` that reads the input, so it recalculates when the parent renames the user: `MO`.',
           'The copy is a second source of truth that silently disagrees with the parent.',
         ],
       },

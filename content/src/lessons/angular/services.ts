@@ -2994,7 +2994,7 @@ export const referenceCache: HttpInterceptorFn = (req, next): Observable<HttpEve
     mistakes: [
       {
         title: 'Passing on the original request',
-        text: '`req.clone(...)` does not change `req`. Writing `req.clone({ setHeaders })` and then `return next(req)` sends the request without the header. Pass the clone.',
+        text: '`req.clone(...)` does not change `req`. Cloning with new headers and then calling `next(req)` with the original sends the request without the header. Pass the clone.',
         wrong: ts(`import { HttpInterceptorFn } from '@angular/common/http';
 
 export const localeInterceptor: HttpInterceptorFn = (req, next) => {

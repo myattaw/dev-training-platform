@@ -110,7 +110,13 @@ describe('the real content', { timeout: 120_000 }, () => {
         }
       }
       const id = source.challenge.id;
-      expect([...result.publicFiles.keys()].some((k) => k.includes(id))).toBe(false);
+      // No public file is named after the challenge (a lesson such as ng-http-interceptors may
+      // contain the id as part of its own name).
+      expect(
+        [...result.publicFiles.keys()].some((k) =>
+          k.split('/').some((segment) => segment === id || segment.startsWith(`${id}@`)),
+        ),
+      ).toBe(false);
       expect(
         [...result.privateFiles.keys()].filter((k) => k.startsWith(`web-challenges/${id}@`)),
       ).toHaveLength(2);
