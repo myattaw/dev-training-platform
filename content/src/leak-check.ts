@@ -47,6 +47,22 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'NullReferenceException',
   '409 Conflict',
   '400 Bad Request',
+  '401 Unauthorized',
+  '403 Forbidden',
+  '404 Not Found',
+  '500 Internal Server Error',
+  'WWW-Authenticate',
+  // Language and framework names used by lessons that are also an option somewhere: a
+  // PL/SQL trigger clause, .NET and Python exception types, a Python and a Java generic
+  // type idiom, and Django REST framework attributes.
+  'FOR EACH ROW',
+  'SwitchExpressionException',
+  'ArithmeticError',
+  'StopIteration',
+  'tuple[int, ...]',
+  '<T extends Comparable<T>>',
+  'request.query_params',
+  'permission_classes',
   // Generic words that third-party code in the bundle contains: a Swift keyword (the
   // editor's Swift highlighter; also one fill-in-blank answer), an instructions heading
   // (also a heading the job analyzer recognizes), and a URL path segment of a web challenge.
