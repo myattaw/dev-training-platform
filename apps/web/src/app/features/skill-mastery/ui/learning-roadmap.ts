@@ -33,6 +33,48 @@ const STATE_TEXT: Readonly<Record<TopicState, string>> = {
   'coming-soon': 'Coming soon',
 };
 
+/** A topic node's box in graph coordinates, and its stage. */
+interface NodeBox {
+  readonly l: number;
+  readonly r: number;
+  readonly t: number;
+  readonly b: number;
+  readonly stage: number;
+}
+
+/** Room kept between a connector running past a node and the node's border. */
+const LANE_MARGIN = 4;
+/** Distance between connectors that share a gap. */
+const LANE_SPACING = 5;
+
+/**
+ * Where a connector that skips stages can run horizontally: the free vertical
+ * ranges (between nodes and below the last) that every stage it passes has.
+ */
+export function freeLanes(
+  columns: readonly (readonly { t: number; b: number }[])[],
+): [number, number][] {
+  let lanes: [number, number][] = [[-Infinity, Infinity]];
+  for (const boxes of columns) {
+    const sorted = [...boxes].sort((a, b) => a.t - b.t);
+    const free: [number, number][] = [];
+    sorted.forEach((box, i) => {
+      const next = sorted[i + 1];
+      free.push([box.b + LANE_MARGIN, next ? next.t - LANE_MARGIN : Infinity]);
+    });
+    const out: [number, number][] = [];
+    for (const [a1, a2] of lanes) {
+      for (const [b1, b2] of free) {
+        const lo = Math.max(a1, b1);
+        const hi = Math.min(a2, b2);
+        if (hi >= lo) out.push([lo, hi]);
+      }
+    }
+    lanes = out;
+  }
+  return lanes;
+}
+
 interface Line {
   readonly key: string;
   readonly d: string;
@@ -194,7 +236,7 @@ interface Line {
     .graph {
       position: relative;
       overflow-x: auto;
-      padding: var(--space-1) 2px var(--space-2);
+      padding: var(--space-1) 2px var(--space-4);
     }
     .lines {
       position: absolute;
@@ -253,7 +295,7 @@ interface Line {
     .list-nodes {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -476,25 +518,105 @@ export class LearningRoadmap {
     const box = graph.getBoundingClientRect();
     if (box.width === 0) return;
     const scrollLeft = graph.scrollLeft;
-    const rect = (id: string) =>
-      graph.querySelector(`[data-topic="${CSS.escape(id)}"]`)?.getBoundingClientRect();
-    const selected = this.selected();
-    const out: Line[] = [];
-    for (const edge of this.roadmap().edges) {
-      const a = rect(edge.from);
-      const b = rect(edge.to);
-      if (!a || !b) continue;
-      const x1 = a.right - box.left + scrollLeft;
-      const y1 = a.top + a.height / 2 - box.top;
-      const x2 = b.left - box.left + scrollLeft - 1;
-      const y2 = b.top + b.height / 2 - box.top;
-      const dx = Math.max(16, (x2 - x1) / 2);
-      out.push({
-        key: `${edge.from}>${edge.to}`,
-        d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`,
-        active: edge.from === selected || edge.to === selected,
+    const stages = this.roadmap().stages;
+    const nodes = new Map<string, NodeBox>();
+    stages.forEach((stage, index) => {
+      for (const id of stage.topicIds) {
+        const r = graph.querySelector(`[data-topic="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+        if (!r) continue;
+        const l = r.left - box.left + scrollLeft;
+        nodes.set(id, {
+          l,
+          r: l + r.width,
+          t: r.top - box.top,
+          b: r.bottom - box.top,
+          stage: index,
+        });
+      }
+    });
+    const columns = stages.map((_, index) => [...nodes.values()].filter((n) => n.stage === index));
+    const colLeft = (i: number) => Math.min(...(columns[i] ?? []).map((n) => n.l));
+    const colRight = (i: number) => Math.max(...(columns[i] ?? []).map((n) => n.r));
+    const mid = (n: NodeBox) => (n.t + n.b) / 2;
+
+    const edges = this.roadmap()
+      .edges.map((e) => ({ ...e, a: nodes.get(e.from), b: nodes.get(e.to) }))
+      .filter((e): e is typeof e & { a: NodeBox; b: NodeBox } => !!e.a && !!e.b);
+
+    // Several connectors on one side of a node get their own points, ordered by
+    // where they go, so they leave and arrive side by side instead of in a bunch.
+    const port = new Map<string, number>();
+    const spread = (list: typeof edges, side: 'out' | 'in') => {
+      const n = list.length;
+      list.forEach((e, k) => {
+        const node = side === 'out' ? e.a : e.b;
+        const span = n > 1 ? Math.min((node.b - node.t) * 0.5, (n - 1) * 8) : 0;
+        port.set(
+          `${side}:${e.from}>${e.to}`,
+          mid(node) - span / 2 + (n > 1 ? (span * k) / (n - 1) : 0),
+        );
       });
+    };
+    for (const id of nodes.keys()) {
+      spread(
+        edges.filter((e) => e.from === id).sort((x, y) => mid(x.b) - mid(y.b)),
+        'out',
+      );
+      spread(
+        edges.filter((e) => e.to === id).sort((x, y) => mid(x.a) - mid(y.a)),
+        'in',
+      );
     }
+
+    const selected = this.selected();
+    const used: { y: number; from: number; to: number }[] = [];
+    const out: Line[] = [];
+    for (const e of edges) {
+      const key = `${e.from}>${e.to}`;
+      const x1 = e.a.r;
+      const y1 = port.get(`out:${key}`) ?? mid(e.a);
+      const x2 = e.b.l - 1;
+      const y2 = port.get(`in:${key}`) ?? mid(e.b);
+      let d: string;
+      if (e.b.stage - e.a.stage >= 2) {
+        // Skips stages: curve into a free lane, run along it past the stages in
+        // between (never under a node), and curve out of it into the target.
+        const passed = e.a.stage + 1;
+        const last = e.b.stage - 1;
+        const xa = colLeft(passed);
+        const xb = colRight(last);
+        const want = (y1 + y2) / 2;
+        let lane = want;
+        let best = Infinity;
+        let range: [number, number] = [want, want];
+        for (const [lo, hi] of freeLanes(columns.slice(passed, last + 1))) {
+          const y = Math.min(Math.max(want, lo), hi);
+          if (Math.abs(y - want) < best) {
+            best = Math.abs(y - want);
+            lane = y;
+            range = [lo, hi];
+          }
+        }
+        // Connectors sharing a lane run side by side.
+        const clash = (y: number) =>
+          used.some((u) => Math.abs(u.y - y) < LANE_SPACING && u.from < xb && xa < u.to);
+        for (let step = 1; clash(lane) && step <= 6; step++) {
+          const offset = Math.ceil(step / 2) * LANE_SPACING * (step % 2 ? 1 : -1);
+          const y = Math.min(Math.max(lane + offset, range[0]), range[1]);
+          if (!clash(y)) lane = y;
+        }
+        used.push({ y: lane, from: xa, to: xb });
+        const m1 = (x1 + xa) / 2;
+        const m2 = (xb + x2) / 2;
+        d = `M${x1},${y1} C${m1},${y1} ${m1},${lane} ${xa},${lane} L${xb},${lane} C${m2},${lane} ${m2},${y2} ${x2},${y2}`;
+      } else {
+        const dx = Math.max(16, (x2 - x1) / 2);
+        d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+      }
+      out.push({ key, d, active: e.from === selected || e.to === selected });
+    }
+    // Highlighted connectors on top of the others.
+    out.sort((x, y) => Number(x.active) - Number(y.active));
     this.lines.set(out);
     this.size.set({ w: graph.scrollWidth, h: graph.scrollHeight });
     this.overflowing.set(graph.scrollWidth > graph.clientWidth + 2);
