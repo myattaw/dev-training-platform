@@ -54,7 +54,7 @@ test.describe('learning roadmap', () => {
     await page.reload();
     await expect(page.locator('#selected-topic')).toHaveText('Forms');
     // Practice opens the skill's practice page.
-    await rows.first().locator('.action a').click();
+    await rows.first().locator('.action a:not(.lesson-link)').click();
     await expect(page).toHaveURL(/\/skills\/angular\/[a-z0-9-]+\/practice$/);
   });
 

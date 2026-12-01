@@ -26,10 +26,62 @@
       { label: l.skill.name },
     ]"
   >
-    <a headerActions class="btn btn--primary" [routerLink]="['practice']">Practice</a>
+    <a headerActions class="btn btn--primary" [routerLink]="['practice']">{{
+      started() ? 'Continue practice' : 'Start practice'
+    }}</a>
   </app-page-header>
 
   <p class="skill-description"><app-inline-text [text]="l.skill.description" /></p>
+
+  <!-- Introduction: what you will learn, what it builds on, and the three ways in. -->
+  <section class="intro" aria-labelledby="intro-heading" data-testid="skill-intro">
+    <div class="intro-main">
+      <h2 id="intro-heading" class="sr-only">About this skill</h2>
+      @if (objectives().length) {
+        <h3>You will be able to</h3>
+        <ul class="objectives">
+          @for (o of objectives(); track $index) {
+            <li><app-inline-text [text]="o" /></li>
+          }
+        </ul>
+      }
+      @if (l.prerequisites.length) {
+        <h3>Builds on</h3>
+        <ul class="prereqs">
+          @for (p of l.prerequisites; track p.id) {
+            <li>
+              <a [routerLink]="['/skills', l.technology.id, p.id]">{{ p.name }}</a>
+              <span class="text-secondary"> · mastery {{ prerequisiteScore(p.id) }}/100</span>
+            </li>
+          }
+        </ul>
+      }
+      @if (!objectives().length && !l.prerequisites.length) {
+        <p class="text-secondary">{{ l.topic.description }}</p>
+      }
+    </div>
+    <div class="intro-actions">
+      @if (l.skill.lesson; as lesson) {
+        <a class="btn" [routerLink]="['lesson']" data-testid="read-lesson"
+          >Read lesson <span class="text-secondary">· {{ lesson.readingMinutes }} min</span></a
+        >
+      }
+      <a class="btn btn--primary" [routerLink]="['practice']">{{
+        started() ? 'Continue Learn & Practice' : 'Start Learn & Practice'
+      }}</a>
+      <a class="btn" [routerLink]="['practice']" [queryParams]="{ mode: 'check' }"
+        >Knowledge Check</a
+      >
+      <p class="text-secondary small">
+        @if (l.skill.lesson) {
+          Already know this? Skip the lesson and practice, or take a Knowledge Check:
+          {{ checkLength }} questions on your own.
+        } @else {
+          No lesson for this skill yet. Practice gives feedback and explanations after each answer.
+        }
+      </p>
+    </div>
+  </section>
 
   @let h = history.state();
   @if (h.status === 'loading') {
@@ -53,6 +105,20 @@
           <div>
             <dt>Difficulty</dt>
             <dd>{{ tierName(h.value.skill.tier) }} (tier {{ h.value.skill.tier }} of 5)</dd>
+          </div>
+          <div>
+            <dt>Knowledge Check</dt>
+            <dd data-testid="independent-result">
+              @if (h.value.skill.knowledgeCheck; as k) {
+                {{ k.lastCorrect }}/{{ k.lastTotal }} last · best {{ k.bestPercent }}%
+              } @else {
+                <span class="text-secondary">Not taken yet</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Answered with hints</dt>
+            <dd>{{ assisted() }} of {{ rows().length }} recent</dd>
           </div>
           <div>
             <dt>Questions answered</dt>
@@ -83,6 +149,7 @@
               <thead>
                 <tr>
                   <th scope="col">When</th>
+                  <th scope="col">Mode</th>
                   <th scope="col">Difficulty</th>
                   <th scope="col">Result</th>
                   <th scope="col">Hints</th>
@@ -94,6 +161,7 @@
                 @for (row of rows(); track row.attemptId) {
                   <tr>
                     <td>{{ row.when }}</td>
+                    <td>{{ row.mode === 'check' ? 'Check' : 'Practice' }}</td>
                     <td>{{ row.difficultyName }}</td>
                     <td>
                       <app-status-indicator [type]="row.display.type">{{

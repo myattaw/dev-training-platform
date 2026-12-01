@@ -60,6 +60,39 @@ export interface SkillProgress {
   readonly attempts: number;
   /** ISO timestamp of the last answer, if any. */
   readonly lastPracticedAt?: string;
+  /** Independent results from Knowledge Checks, once one has been completed. */
+  readonly knowledgeCheck?: KnowledgeCheckSummary;
+}
+
+/**
+ * Practice modes. `practice` (Learn & Practice) allows hints and references.
+ * `check` (Knowledge Check) is a short independent assessment: no hints, no
+ * references in the page, and no answers or explanations until it is finished.
+ * It is not proctored: learners can still look things up elsewhere.
+ */
+export type PracticeMode = 'practice' | 'check';
+
+/** Number of questions in a Knowledge Check (fewer when a skill has fewer questions). */
+export const KNOWLEDGE_CHECK_LENGTH = 5;
+
+/** A skill's Knowledge Check results, kept apart from assisted practice. */
+export interface KnowledgeCheckSummary {
+  /** Completed checks. */
+  readonly completed: number;
+  readonly lastCorrect: number;
+  readonly lastTotal: number;
+  /** ISO timestamp the last check was completed. */
+  readonly lastCompletedAt: string;
+  /** Best result so far, as a percentage 0–100. */
+  readonly bestPercent: number;
+}
+
+/** Where a learner is in a Knowledge Check. */
+export interface CheckProgress {
+  readonly checkId: string;
+  /** Questions answered so far. */
+  readonly answered: number;
+  readonly length: number;
 }
 
 /** GET /api/skill-mastery/progress?technologyId=… */
@@ -77,6 +110,10 @@ export interface ProgressResponse {
 /** POST /api/skill-mastery/practice/next */
 export interface NextQuestionRequest {
   readonly skillId: string;
+  /** Default `practice`. */
+  readonly mode?: PracticeMode;
+  /** Continue this Knowledge Check; without it, a new check starts (or an open one resumes). */
+  readonly checkId?: string;
 }
 
 export interface NextQuestionResponse {
@@ -90,6 +127,8 @@ export interface NextQuestionResponse {
   readonly expiresAt: string;
   /** Why this question was chosen. */
   readonly selection: QuestionSelection;
+  /** Set in a Knowledge Check. */
+  readonly check?: CheckProgress;
 }
 
 /**
@@ -163,8 +202,42 @@ export interface AnswerResponse {
   readonly cappedByTier: boolean;
 }
 
+/**
+ * POST /api/skill-mastery/practice/answer in a Knowledge Check: the answer is
+ * recorded and scored, but the result is revealed only in the review.
+ */
+export interface CheckAnswerResponse {
+  readonly mode: 'check';
+  readonly check: CheckProgress & { readonly complete: boolean };
+}
+
+/** GET /api/skill-mastery/checks/:checkId (only once the check is complete) */
+export interface CheckReviewResponse {
+  readonly checkId: string;
+  readonly skillId: string;
+  readonly correct: number;
+  readonly total: number;
+  readonly scoreBefore: number;
+  readonly scoreAfter: number;
+  readonly xpAwarded: number;
+  readonly completedAt: string;
+  readonly items: readonly CheckReviewItem[];
+  readonly skill: SkillProgress;
+}
+
+export interface CheckReviewItem {
+  /** The question as it was served (current content; absent if since removed). */
+  readonly question?: PublicQuestion;
+  /** What the learner submitted. */
+  readonly submitted?: AnswerPayload;
+  /** The full result: correctness, correct answer and explanation. */
+  readonly response: AnswerResponse;
+}
+
 export interface AttemptSummary {
   readonly attemptId: string;
+  /** Absent for answers given before modes existed (practice). */
+  readonly mode?: PracticeMode;
   readonly questionId: string;
   readonly difficulty: number;
   readonly result: AnswerResult;

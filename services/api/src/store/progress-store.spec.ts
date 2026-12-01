@@ -117,6 +117,20 @@ function storeContract(name: string, create: () => Promise<ProgressStore>) {
       expect(await store.findOpenToken('alice', 'ts-basics')).toBeUndefined();
     });
 
+    it('keeps one open token per mode: practice and Knowledge Check never replace each other', async () => {
+      const check = token('c1', {
+        issuedAt: '2026-11-21T12:05:00.000Z',
+        mode: 'check',
+        checkId: '11111111-1111-1111-1111-111111111111',
+        checkLength: 5,
+      });
+      await store.putToken(token('p1'));
+      await store.putToken(check);
+      expect(await store.findOpenToken('alice', 'ts-basics')).toEqual(token('p1'));
+      expect(await store.findOpenToken('alice', 'ts-basics', 'practice')).toEqual(token('p1'));
+      expect(await store.findOpenToken('alice', 'ts-basics', 'check')).toEqual(check);
+    });
+
     it('records an answer atomically, exactly once', async () => {
       await store.putToken(token('t1'));
       const a1 = attempt('a1', '2026-11-21T12:01:00.000Z', 7);

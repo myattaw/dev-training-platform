@@ -18,3 +18,5 @@ export * from './web-ui';
 export * from './web-validate';
 export * from './web-regions';
 export * from './roadmap';
+export * from './lesson';
+export * from './lesson-validate';

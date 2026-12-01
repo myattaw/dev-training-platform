@@ -3,6 +3,7 @@ import {
   type Challenge,
   callTests,
   type JobRole,
+  type Lesson,
   type PublicManifest,
   type RolesFile,
   type Scenario,
@@ -72,6 +73,7 @@ export const FIXTURE_TRACK: TrackCatalog = {
       name: 'Primitive types',
       description: 'Primitives.',
       questionCount: 5,
+      lesson: { version: 1, readingMinutes: 4 },
     },
     {
       id: 'unions',
@@ -251,6 +253,45 @@ export const FIXTURE_SCENARIO: Scenario = {
   ],
 };
 
+/** The lesson of the `primitives` fixture skill. */
+export const FIXTURE_LESSON: Lesson = {
+  skillId: 'primitives',
+  technologyId: 'typescript',
+  version: 1,
+  versions: 'TypeScript 5 and later',
+  summary: 'The basic types every value has.',
+  objectives: ['Annotate variables with primitive types.', 'Tell `number` from `Number`.'],
+  readingMinutes: 4,
+  introduction: [
+    { kind: 'paragraph', text: 'Every value has a type such as `number` or `string`.' },
+    { kind: 'note', tone: 'tip', text: 'Let TypeScript infer types of initialized variables.' },
+  ],
+  concepts: [
+    { term: 'Type annotation', text: 'Write `: type` after a name to declare its type.' },
+    { term: 'Inference', text: 'Without an annotation, the initializer decides the type.' },
+  ],
+  examples: [
+    {
+      title: 'Counting items',
+      goal: 'Keep a count.',
+      code: {
+        language: 'typescript',
+        source: 'let items: number = 3;\nconsole.log(items + 1);',
+        output: '4',
+      },
+      steps: ['`items` is a `number`.', 'Adding 1 prints 4.'],
+    },
+  ],
+  mistakes: [{ title: 'Using wrapper types', text: 'Annotate with `number`, not `Number`.' }],
+  api: [{ name: 'typeof', signature: 'typeof value', summary: 'The runtime type as a string.' }],
+  docs: [
+    {
+      title: 'TypeScript: Everyday types',
+      url: 'https://www.typescriptlang.org/docs/handbook/2/everyday-types.html',
+    },
+  ],
+};
+
 export class InMemoryContentRepository extends ContentRepository {
   constructor(
     private readonly challenges: readonly Challenge[] = FIXTURE_CHALLENGES,
@@ -297,6 +338,13 @@ export class InMemoryContentRepository extends ContentRepository {
     return id === FIXTURE_SCENARIO.id && version === FIXTURE_SCENARIO.version
       ? Promise.resolve(FIXTURE_SCENARIO)
       : Promise.reject(new Error(`No fixture scenario ${id}@${version}`));
+  }
+
+  override lesson(skillId: string, version: number): Promise<Lesson> {
+    if (this.failure) return Promise.reject(this.failure);
+    return skillId === FIXTURE_LESSON.skillId && version === FIXTURE_LESSON.version
+      ? Promise.resolve(FIXTURE_LESSON)
+      : Promise.reject(new Error(`No fixture lesson ${skillId}@${version}`));
   }
 
   override challenge(id: string, version: number): Promise<Challenge> {

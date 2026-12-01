@@ -122,3 +122,10 @@ the config is valid (`validateScoringConfig`, which also checks that 100 is reac
 below a checkpoint, reach 100 only through mastery, correct and partial answers never lower the
 score, incorrect answers never raise it, the tier moves at most one step per answer, mastery is
 never lost, and results are deterministic.
+
+## Knowledge Check
+
+Knowledge Check answers use exactly these rules: they are scored as hint-free answers (hints
+are not available in a check). Nothing in the configuration changed. Their results are also
+kept separately, as independent performance, on the mastery record (`knowledgeCheck`: completed
+checks, last result, best percentage). See [learning-experience.md](learning-experience.md).

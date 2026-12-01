@@ -109,3 +109,10 @@ difficulty level in each skill; practice offers the band's target difficulty (se
 - `contentVersion` in the manifest is a hash of all generated content and changes with any edit.
 - `SCHEMA_VERSION` (in `content-model/src/manifest.ts`) changes only when the generated file
   shapes change incompatibly; the web app refuses content with a different schema.
+
+## Lessons
+
+Lessons (`content/src/lessons/`) are public learning material, one per skill, validated and
+compiled like questions, and published as `lessons/<skill>@<version>.json`. A lesson must never
+repeat a question's code, hints or explanations. See [lesson-authoring.md](lesson-authoring.md)
+and [learning-experience.md](learning-experience.md).

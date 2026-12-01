@@ -22,7 +22,14 @@ import { Icon } from '../../../../../shared/ui/icon/icon';
             [checked]="selected().includes(option.id)"
             (change)="toggle(option.id)"
           />
-          <span class="text"><app-inline-text [text]="option.text" /></span>
+          <span class="text">
+            @if (hasVisibleText(option.text)) {
+              <app-inline-text [text]="option.text" />
+            } @else {
+              <!-- Never a blank choice: content checks reject these, this is a safety net. -->
+              <em class="empty">(empty)</em>
+            }
+          </span>
           @if (state === 'correct' || state === 'missed') {
             <span class="tag tag--correct"><app-icon name="check-circle" />Correct answer</span>
           } @else if (state === 'wrong') {
@@ -86,6 +93,10 @@ import { Icon } from '../../../../../shared/ui/icon/icon';
     }
     .text {
       flex: 1;
+      overflow-wrap: anywhere;
+    }
+    .empty {
+      color: var(--color-text-secondary);
     }
     .tag {
       display: inline-flex;
@@ -122,6 +133,11 @@ export class MultipleChoice {
           ? current.filter((x) => x !== id)
           : [...current, id];
     this.answer.set(selected.length > 0 ? { format: 'multiple-choice', selected } : null);
+  }
+
+  /** Whether the text shows anything once backticks and whitespace are removed. */
+  protected hasVisibleText(text: string): boolean {
+    return text.replace(/[`\s\u200B-\u200D\u2060\uFEFF]/g, '') !== '';
   }
 
   /** After grading: which options to mark. */

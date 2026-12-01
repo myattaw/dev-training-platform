@@ -47,4 +47,15 @@ export const SKILL_MASTERY_ROUTES: Routes = [
     title: (route) => skillName(route).then((name) => `Practice: ${name}`),
     loadComponent: () => import('./pages/practice/practice-page').then((m) => m.PracticePage),
   },
+  {
+    path: ':technologyId/:skillId/lesson',
+    title: (route) => skillName(route).then((name) => `Lesson: ${name}`),
+    loadComponent: () => import('./pages/lesson/lesson-page').then((m) => m.LessonPage),
+  },
+  {
+    path: ':technologyId/:skillId/check/:checkId',
+    canActivate: [requireSignIn],
+    title: (route) => skillName(route).then((name) => `Knowledge Check: ${name}`),
+    loadComponent: () => import('./pages/check-review/check-review').then((m) => m.CheckReview),
+  },
 ];

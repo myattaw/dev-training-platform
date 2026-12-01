@@ -52,7 +52,23 @@ function parseString(value: unknown, field: string, maxLength: number): string {
 
 export function parseNextQuestionRequest(body: unknown): NextQuestionRequest {
   const o = asObject(body, 'Request body');
-  return { skillId: parseId(o['skillId'], 'skillId') };
+  const mode = o['mode'];
+  if (mode !== undefined && mode !== 'practice' && mode !== 'check')
+    throw badRequest('"mode" must be "practice" or "check".');
+  const checkId = o['checkId'] === undefined ? undefined : parseCheckId(o['checkId']);
+  if (checkId && mode !== 'check') throw badRequest('"checkId" needs "mode": "check".');
+  return {
+    skillId: parseId(o['skillId'], 'skillId'),
+    ...(mode ? { mode } : {}),
+    ...(checkId ? { checkId } : {}),
+  };
+}
+
+/** Knowledge Check ids are server-issued UUIDs, like question tokens. */
+export function parseCheckId(value: unknown): string {
+  if (typeof value !== 'string' || !TOKEN_PATTERN.test(value))
+    throw badRequest('"checkId" must be a Knowledge Check id.');
+  return value;
 }
 
 export function parseHintRequest(body: unknown): HintRequest {

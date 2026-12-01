@@ -1,16 +1,21 @@
 import { SQL_DIALECT_LABELS, SQL_DIALECTS, type SqlDialect } from '@pracstack/content-model';
-import type {
-  AnswerRequest,
-  AnswerResponse,
-  AttemptSummary,
-  HintResponse,
-  HistoryResponse,
-  NextQuestionResponse,
-  ProgressResponse,
-  RunSqlRequest,
-  RunSqlResponse,
-  SkillProgress,
-  UserInfo,
+import {
+  type AnswerRequest,
+  type AnswerResponse,
+  type AttemptSummary,
+  type CheckAnswerResponse,
+  type CheckReviewResponse,
+  KNOWLEDGE_CHECK_LENGTH,
+  type KnowledgeCheckSummary,
+  type PracticeMode,
+  type HintResponse,
+  type HistoryResponse,
+  type NextQuestionResponse,
+  type ProgressResponse,
+  type RunSqlRequest,
+  type RunSqlResponse,
+  type SkillProgress,
+  type UserInfo,
 } from '@pracstack/api-contracts';
 import type { SqlEngine } from '@pracstack/sql-engine';
 import {
@@ -93,7 +98,18 @@ export class PracticeService {
     };
   }
 
-  async next(user: UserInfo, skillId: string): Promise<NextQuestionResponse> {
+  /**
+   * Serves the next question. `check` mode serves the questions of a Knowledge
+   * Check: `checkId` continues one; without it, an unfinished check with an open
+   * question resumes, otherwise a new check starts. Each mode has its own open
+   * question, so switching modes never rerolls a question.
+   */
+  async next(
+    user: UserInfo,
+    skillId: string,
+    options: { readonly mode?: PracticeMode; readonly checkId?: string } = {},
+  ): Promise<NextQuestionResponse> {
+    const mode = options.mode ?? 'practice';
     const found = this.deps.content.findSkill(skillId);
     if (!found) throw notFound('Unknown skill.');
     const mastery = await this.deps.store.getMastery(user.id, skillId);
@@ -104,10 +120,16 @@ export class PracticeService {
     const history = await this.deps.store.listAttempts(user.id, skillId, SELECTION_HISTORY_LIMIT);
 
     // Resume an unanswered question instead of serving a new one.
-    const open = await this.deps.store.findOpenToken(user.id, skillId);
+    const open = await this.deps.store.findOpenToken(user.id, skillId, mode);
     if (open) {
       const served = this.deps.content.findQuestion(open.questionId);
-      if (served && served.question.version === open.questionVersion && !this.isExpired(open)) {
+      const sameCheck = !options.checkId || open.checkId === options.checkId;
+      if (
+        served &&
+        served.question.version === open.questionVersion &&
+        !this.isExpired(open) &&
+        sameCheck
+      ) {
         return {
           token: open.id,
           question: served.question,
@@ -115,9 +137,12 @@ export class PracticeService {
           hintsRevealed: served.grading.hints.slice(0, open.hintsRevealed),
           expiresAt: open.expiresAt,
           selection: resumedSelection(open.questionId, history),
+          ...(open.checkId
+            ? { check: checkProgress(open.checkId, open.checkLength ?? 0, history) }
+            : {}),
         };
       }
-      // Expired, or the question changed: discard it.
+      // Expired, changed, or part of an abandoned check: discard it.
       await this.deps.store.deleteToken(open.id);
     }
 
@@ -128,6 +153,15 @@ export class PracticeService {
       .filter((q) => q.question.format !== 'sql-query' || this.sql[q.question.dialect]);
     if (available.length === 0)
       throw new ApiError('unavailable', 'SQL practice is not available here yet.');
+
+    let check: { checkId: string; length: number } | undefined;
+    if (mode === 'check') {
+      const length = Math.min(KNOWLEDGE_CHECK_LENGTH, available.length);
+      const checkId = options.checkId ?? this.deps.newId();
+      if (history.filter((a) => a.checkId === checkId).length >= length)
+        throw new ApiError('conflict', 'This Knowledge Check is complete. Open its review.');
+      check = { checkId, length };
+    }
     // Deterministic: the same learner, skill and number of answers gives the same choice.
     const chosen = selectQuestion(
       available,
@@ -146,6 +180,7 @@ export class PracticeService {
       issuedAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + TOKEN_TTL_MS).toISOString(),
       hintsRevealed: 0,
+      ...(check ? { mode, checkId: check.checkId, checkLength: check.length } : {}),
     };
     await this.deps.store.putToken(token);
     return {
@@ -155,12 +190,14 @@ export class PracticeService {
       hintsRevealed: [],
       expiresAt: token.expiresAt,
       selection: { reason: chosen.reason, ...(chosen.note ? { note: chosen.note } : {}) },
+      ...(check ? { check: checkProgress(check.checkId, check.length, history) } : {}),
     };
   }
 
   async hint(user: UserInfo, tokenId: string): Promise<HintResponse> {
     const token = await this.ownedToken(user, tokenId);
     if (token.attemptId) throw new ApiError('conflict', 'This question has already been answered.');
+    if (token.mode === 'check') throw badRequest('Hints are not available in a Knowledge Check.');
     const served = this.servedQuestion(token);
     const hints = served.grading.hints;
     if (token.hintsRevealed >= hints.length)
@@ -171,13 +208,22 @@ export class PracticeService {
     return { hint: hints[index] ?? '', index, remaining: hints.length - index - 1 };
   }
 
-  async answer(user: UserInfo, request: AnswerRequest): Promise<AnswerResponse> {
+  /**
+   * Grades and scores an answer. In a Knowledge Check the result is recorded
+   * but not revealed (CheckAnswerResponse); the review shows it once the check
+   * is complete. Check answers score like hint-free practice answers: the
+   * mastery rules are the same in both modes.
+   */
+  async answer(
+    user: UserInfo,
+    request: AnswerRequest,
+  ): Promise<AnswerResponse | CheckAnswerResponse> {
     const token = await this.ownedToken(user, request.token);
 
     // Idempotent: replay the stored result instead of scoring twice.
     if (token.attemptId) {
       const attempt = await this.deps.store.getAttempt(token.attemptId);
-      if (attempt) return attempt.response;
+      if (attempt) return this.reply(token, attempt.response, user);
     }
     const served = this.servedQuestion(token);
     const grade = await this.grade(served, request.answer);
@@ -191,6 +237,10 @@ export class PracticeService {
       SELECTION_HISTORY_LIMIT,
     );
     const repeat = history.some((a) => a.questionId === token.questionId && a.result === 'correct');
+    // A Knowledge Check is complete with this answer when it is the last of its questions.
+    const inCheck = token.checkId ? history.filter((a) => a.checkId === token.checkId) : [];
+    const completesCheck =
+      token.mode === 'check' && inCheck.length + 1 >= (token.checkLength ?? KNOWLEDGE_CHECK_LENGTH);
 
     for (let tries = 0; tries < MAX_CONFLICT_RETRIES; tries++) {
       const current = await this.deps.store.getMastery(user.id, token.skillId);
@@ -211,6 +261,17 @@ export class PracticeService {
         state: outcome.state,
         revision: before.revision + 1,
         lastPracticedAt: now,
+        ...(completesCheck
+          ? {
+              knowledgeCheck: nextCheckSummary(before.knowledgeCheck, {
+                correct:
+                  inCheck.filter((a) => a.result === 'correct').length +
+                  (grade.result === 'correct' ? 1 : 0),
+                total: inCheck.length + 1,
+                at: now,
+              }),
+            }
+          : {}),
       };
       const response: AnswerResponse = {
         result: grade.result,
@@ -245,6 +306,9 @@ export class PracticeService {
         xpAwarded: outcome.xpAwarded,
         answeredAt: now,
         response,
+        ...(token.mode === 'check'
+          ? { mode: 'check' as const, checkId: token.checkId, submitted: request.answer }
+          : {}),
       };
 
       const result = await this.deps.store.recordAnswer({
@@ -253,8 +317,10 @@ export class PracticeService {
         mastery,
         expectedRevision: current?.revision ?? 0,
       });
-      if (result.kind === 'recorded') return response;
-      if (result.kind === 'already-answered') return result.attempt.response;
+      if (result.kind === 'recorded')
+        return this.reply(token, response, user, [attempt, ...history]);
+      if (result.kind === 'already-answered')
+        return this.reply(token, result.attempt.response, user);
       // Conflict: another answer changed mastery first. Recompute from the new state.
     }
     throw new ApiError('conflict', 'Your progress changed while answering. Please try again.');
@@ -267,6 +333,61 @@ export class PracticeService {
     if (served.question.format !== 'sql-query')
       throw badRequest('This question is not a SQL question.');
     return this.sqlGrader(served.question.dialect).preview(served.question, request.query);
+  }
+
+  /** The review of a completed Knowledge Check: every question with its result. */
+  async checkReview(
+    user: UserInfo,
+    skillId: string,
+    checkId: string,
+  ): Promise<CheckReviewResponse> {
+    const found = this.deps.content.findSkill(skillId);
+    if (!found) throw notFound('Unknown skill.');
+    const history = await this.deps.store.listAttempts(user.id, skillId, SELECTION_HISTORY_LIMIT);
+    // Oldest first: the order the questions were answered.
+    const attempts = history.filter((a) => a.checkId === checkId).reverse();
+    if (attempts.length === 0) throw notFound('Unknown Knowledge Check.');
+    const length = Math.min(KNOWLEDGE_CHECK_LENGTH, this.deps.content.questions(skillId).length);
+    if (attempts.length < length)
+      throw new ApiError('conflict', 'Finish the Knowledge Check to see its review.');
+    const mastery = await this.deps.store.getMastery(user.id, skillId);
+    const first = attempts[0];
+    const last = attempts[attempts.length - 1];
+    return {
+      checkId,
+      skillId,
+      correct: attempts.filter((a) => a.result === 'correct').length,
+      total: attempts.length,
+      scoreBefore: first?.scoreBefore ?? 0,
+      scoreAfter: last?.scoreAfter ?? 0,
+      xpAwarded: attempts.reduce((n, a) => n + a.xpAwarded, 0),
+      completedAt: last?.answeredAt ?? '',
+      items: attempts.map((a) => {
+        const served = this.deps.content.findQuestion(a.questionId);
+        return {
+          ...(served ? { question: served.question } : {}),
+          ...(a.submitted ? { submitted: a.submitted } : {}),
+          response: a.response,
+        };
+      }),
+      skill: toSkillProgress(mastery ?? this.emptyRecord(user.id, skillId, found.technologyId)),
+    };
+  }
+
+  /** What the learner gets back for an answer: in a Knowledge Check, only the progress. */
+  private async reply(
+    token: QuestionToken,
+    response: AnswerResponse,
+    user: UserInfo,
+    knownHistory?: readonly AttemptRecord[],
+  ): Promise<AnswerResponse | CheckAnswerResponse> {
+    if (token.mode !== 'check' || !token.checkId) return response;
+    const history =
+      knownHistory ??
+      (await this.deps.store.listAttempts(user.id, token.skillId, SELECTION_HISTORY_LIMIT));
+    const length = token.checkLength ?? KNOWLEDGE_CHECK_LENGTH;
+    const progress = checkProgress(token.checkId, length, history);
+    return { mode: 'check', check: { ...progress, complete: progress.answered >= length } };
   }
 
   async history(user: UserInfo, skillId: string): Promise<HistoryResponse> {
@@ -348,12 +469,37 @@ function toSkillProgress(record: MasteryRecord): SkillProgress {
     mastered: state.mastered,
     attempts: state.attempts,
     ...(record.lastPracticedAt ? { lastPracticedAt: record.lastPracticedAt } : {}),
+    ...(record.knowledgeCheck ? { knowledgeCheck: record.knowledgeCheck } : {}),
+  };
+}
+
+function checkProgress(
+  checkId: string,
+  length: number,
+  history: readonly { readonly checkId?: string }[],
+): { checkId: string; answered: number; length: number } {
+  return { checkId, answered: history.filter((a) => a.checkId === checkId).length, length };
+}
+
+/** Knowledge Check results after completing one more check. */
+export function nextCheckSummary(
+  previous: KnowledgeCheckSummary | undefined,
+  result: { readonly correct: number; readonly total: number; readonly at: string },
+): KnowledgeCheckSummary {
+  const percent = result.total > 0 ? Math.round((result.correct / result.total) * 100) : 0;
+  return {
+    completed: (previous?.completed ?? 0) + 1,
+    lastCorrect: result.correct,
+    lastTotal: result.total,
+    lastCompletedAt: result.at,
+    bestPercent: Math.max(previous?.bestPercent ?? 0, percent),
   };
 }
 
 function toAttemptSummary(a: AttemptRecord): AttemptSummary {
   return {
     attemptId: a.attemptId,
+    ...(a.mode ? { mode: a.mode } : {}),
     questionId: a.questionId,
     difficulty: a.difficulty,
     result: a.result,

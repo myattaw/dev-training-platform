@@ -35,6 +35,7 @@ import {
   parseChallengeCodeRequest,
   parseHintRequest,
   parseId,
+  parseCheckId,
   parseNextQuestionRequest,
   parseRunSqlRequest,
   parseScenarioAnswerRequest,
@@ -455,7 +456,13 @@ export function createApi(deps: ApiDeps): ApiHandler {
         );
       }
       if (method === 'POST' && path === '/api/skill-mastery/practice/next') {
-        return ok(await practice.next(user, parseNextQuestionRequest(request.body).skillId));
+        const next = parseNextQuestionRequest(request.body);
+        return ok(
+          await practice.next(user, next.skillId, {
+            ...(next.mode ? { mode: next.mode } : {}),
+            ...(next.checkId ? { checkId: next.checkId } : {}),
+          }),
+        );
       }
       if (method === 'POST' && path === '/api/skill-mastery/practice/hint') {
         return ok(await practice.hint(user, parseHintRequest(request.body).token));
@@ -467,6 +474,16 @@ export function createApi(deps: ApiDeps): ApiHandler {
       if (method === 'POST' && path === '/api/skill-mastery/practice/run-sql') {
         await limit(sqlRateLimiter, user.id);
         return ok(await practice.runSql(user, parseRunSqlRequest(request.body)));
+      }
+      const checkRoute = /^\/api\/skill-mastery\/checks\/([^/]+)$/.exec(path);
+      if (method === 'GET' && checkRoute) {
+        return ok(
+          await practice.checkReview(
+            user,
+            parseId(request.query['skillId'], 'skillId'),
+            parseCheckId(decodeURIComponent(checkRoute[1] ?? '')),
+          ),
+        );
       }
       const history = /^\/api\/skill-mastery\/skills\/([^/]+)\/history$/.exec(path);
       if (method === 'GET' && history) {

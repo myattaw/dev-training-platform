@@ -1,4 +1,5 @@
 import type { InstructionBlock } from './instruction';
+import type { LessonSummary } from './lesson';
 import type { SqlDatabase, SqlResultSet, SqlTable } from './sql';
 
 /**
@@ -384,12 +385,52 @@ export interface TrackSource extends Technology {
 export interface TrackCatalog {
   readonly technology: Technology;
   readonly topics: readonly Topic[];
-  readonly skills: readonly (Skill & { readonly questionCount: number })[];
+  readonly skills: readonly CatalogSkill[];
 }
+
+/** A skill in the public catalog. */
+export type CatalogSkill = Skill & {
+  readonly questionCount: number;
+  /** Present only when the skill has a finished lesson (lessons/<skill>@<version>.json). */
+  readonly lesson?: LessonSummary;
+};
 
 export const BLANK_PATTERN = /\{\{blank:([a-z0-9-]+)\}\}/g;
 
 /** Ids of the blanks in a template, in order of appearance. */
 export function blankIds(template: string): string[] {
   return [...template.matchAll(BLANK_PATTERN)].map((m) => m[1] ?? '');
+}
+
+/**
+ * Option texts that stand for an empty result. An empty string is a legitimate
+ * answer to "what does this render / log / print?", but an option written as
+ * empty inline code (two backticks) shows the learner a blank choice. Builders
+ * write one of these labels instead, and the answer-key checks read them as the
+ * empty string. The content validator rejects options with no visible text.
+ */
+export const EMPTY_RESULT_OPTIONS = {
+  /** "What text does the component render?" */
+  renders: 'Nothing: no text is rendered',
+  /** "What is logged?" */
+  logs: 'Nothing is logged',
+  /** "What does the program print / return?" */
+  output: 'Nothing: the output is empty',
+} as const;
+
+const EMPTY_RESULT_LABELS: ReadonlySet<string> = new Set(Object.values(EMPTY_RESULT_OPTIONS));
+
+/** Whether an option's text is one of the explicit "empty result" labels. */
+export function isEmptyResultOption(text: string): boolean {
+  return EMPTY_RESULT_LABELS.has(text.trim());
+}
+
+/**
+ * The value an option stands for when it is compared with what code produces:
+ * its text without the surrounding inline-code backticks, or `''` for an
+ * explicit empty-result label.
+ */
+export function optionValue(text: string): string {
+  if (isEmptyResultOption(text)) return '';
+  return text.trim().replace(/^`([\s\S]*)`$/, '$1');
 }

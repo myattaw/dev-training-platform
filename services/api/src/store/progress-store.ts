@@ -1,6 +1,9 @@
 import type {
+  AnswerPayload,
   AnswerResponse,
   AnswerResult,
+  KnowledgeCheckSummary,
+  PracticeMode,
   ChallengeProgress,
   SubmissionSummary,
 } from '@pracstack/api-contracts';
@@ -20,6 +23,8 @@ export interface MasteryRecord {
   /** Incremented on every write; used for optimistic concurrency. */
   readonly revision: number;
   readonly lastPracticedAt: string;
+  /** Knowledge Check results (independent performance), once a check is completed. */
+  readonly knowledgeCheck?: KnowledgeCheckSummary;
 }
 
 /** A question served to a learner. Single use. */
@@ -35,6 +40,11 @@ export interface QuestionToken {
   readonly hintsRevealed: number;
   /** Set once answered; the attempt holds the stored response. */
   readonly attemptId?: string;
+  /** Absent means `practice` (tokens issued before modes existed). */
+  readonly mode?: PracticeMode;
+  /** Knowledge Check this question belongs to, and the check's length. */
+  readonly checkId?: string;
+  readonly checkLength?: number;
 }
 
 export interface AttemptRecord {
@@ -51,8 +61,13 @@ export interface AttemptRecord {
   readonly scoreAfter: number;
   readonly xpAwarded: number;
   readonly answeredAt: string;
-  /** The exact response returned, replayed if the same token is answered again. */
+  /** The full result (in a Knowledge Check, revealed only in the review). */
   readonly response: AnswerResponse;
+  /** Absent means `practice`. */
+  readonly mode?: PracticeMode;
+  readonly checkId?: string;
+  /** What the learner submitted; kept for Knowledge Check reviews. */
+  readonly submitted?: AnswerPayload;
 }
 
 export interface RecordAnswer {
@@ -87,8 +102,16 @@ export interface ProgressStore {
 
   putToken(token: QuestionToken): Promise<void>;
   getToken(tokenId: string): Promise<QuestionToken | undefined>;
-  /** The newest unanswered token for this user and skill, if any. */
-  findOpenToken(userId: string, skillId: string): Promise<QuestionToken | undefined>;
+  /**
+   * The newest unanswered token for this user, skill and mode, if any. Each mode
+   * has its own open question, so starting a Knowledge Check never discards (or
+   * rerolls) the open practice question, and the other way round.
+   */
+  findOpenToken(
+    userId: string,
+    skillId: string,
+    mode?: PracticeMode,
+  ): Promise<QuestionToken | undefined>;
   /** Increments `hintsRevealed` if still unanswered; returns the updated token. */
   revealHint(tokenId: string, maxHints: number): Promise<QuestionToken | undefined>;
   deleteToken(tokenId: string): Promise<void>;

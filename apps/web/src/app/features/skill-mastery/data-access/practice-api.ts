@@ -2,6 +2,9 @@ import { inject, Injectable, signal } from '@angular/core';
 import type {
   AnswerRequest,
   AnswerResponse,
+  CheckAnswerResponse,
+  CheckReviewResponse,
+  PracticeMode,
   HintResponse,
   HistoryResponse,
   NextQuestionResponse,
@@ -41,8 +44,21 @@ export class PracticeApi {
     return this.api.get(`/skill-mastery/skills/${encodeURIComponent(skillId)}/history`);
   }
 
-  next(skillId: string): Promise<NextQuestionResponse> {
-    return this.api.post('/skill-mastery/practice/next', { skillId });
+  /** `check` serves a Knowledge Check question; `checkId` continues a check. */
+  next(
+    skillId: string,
+    options: { readonly mode?: PracticeMode; readonly checkId?: string } = {},
+  ): Promise<NextQuestionResponse> {
+    return this.api.post('/skill-mastery/practice/next', {
+      skillId,
+      ...(options.mode === 'check' ? { mode: 'check' } : {}),
+      ...(options.mode === 'check' && options.checkId ? { checkId: options.checkId } : {}),
+    });
+  }
+
+  /** The review of a completed Knowledge Check. */
+  checkReview(skillId: string, checkId: string): Promise<CheckReviewResponse> {
+    return this.api.get(`/skill-mastery/checks/${encodeURIComponent(checkId)}`, { skillId });
   }
 
   /** Runs a query on the sample data of the current SQL question. Not graded. */
@@ -54,8 +70,12 @@ export class PracticeApi {
     return this.api.post('/skill-mastery/practice/hint', { token });
   }
 
-  async answer(request: AnswerRequest): Promise<AnswerResponse> {
-    const response = await this.api.post<AnswerResponse>('/skill-mastery/practice/answer', request);
+  /** A result in practice; in a Knowledge Check, only the check's progress. */
+  async answer(request: AnswerRequest): Promise<AnswerResponse | CheckAnswerResponse> {
+    const response = await this.api.post<AnswerResponse | CheckAnswerResponse>(
+      '/skill-mastery/practice/answer',
+      request,
+    );
     this.progressVersion.update((n) => n + 1);
     this.session.refresh();
     return response;

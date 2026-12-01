@@ -11,6 +11,7 @@ import {
   UpdateCommand,
   DeleteCommand,
 } from '@aws-sdk/lib-dynamodb';
+import type { PracticeMode } from '@pracstack/api-contracts';
 import type { LanguageId } from '@pracstack/content-model';
 import type {
   AttemptRecord,
@@ -91,7 +92,11 @@ export class DynamoProgressStore implements ProgressStore {
           {
             Put: {
               TableName: this.table,
-              Item: { pk: user(token.userId), sk: `OPEN#${token.skillId}`, tokenId: token.id },
+              Item: {
+                pk: user(token.userId),
+                sk: openKey(token.skillId, token.mode),
+                tokenId: token.id,
+              },
             },
           },
         ],
@@ -104,8 +109,12 @@ export class DynamoProgressStore implements ProgressStore {
     return item ? fromTokenItem(item) : undefined;
   }
 
-  async findOpenToken(userId: string, skillId: string): Promise<QuestionToken | undefined> {
-    const pointer = await this.get(user(userId), `OPEN#${skillId}`);
+  async findOpenToken(
+    userId: string,
+    skillId: string,
+    mode: PracticeMode = 'practice',
+  ): Promise<QuestionToken | undefined> {
+    const pointer = await this.get(user(userId), openKey(skillId, mode));
     const tokenId = pointer?.['tokenId'];
     if (typeof tokenId !== 'string') return undefined;
     const token = await this.getToken(tokenId);
@@ -333,6 +342,11 @@ function tokenItem(token: QuestionToken): Record<string, unknown> {
     // Removed by DynamoDB a day after it expires (the API rejects it from expiry on).
     ttl: Math.floor(Date.parse(token.expiresAt) / 1000) + DAY_S,
   };
+}
+
+/** Pointer to the newest token per skill and mode (practice keeps its original key). */
+function openKey(skillId: string, mode: PracticeMode = 'practice'): string {
+  return mode === 'practice' ? `OPEN#${skillId}` : `OPEN#${skillId}#${mode}`;
 }
 
 function fromTokenItem(item: Record<string, unknown>): QuestionToken {

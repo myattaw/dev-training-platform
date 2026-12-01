@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import {
   type Challenge,
   challengeFile,
+  type Lesson,
+  lessonFile,
   MANIFEST_FILE,
   type PublicManifest,
   type RolesFile,
@@ -30,6 +32,8 @@ export abstract class ContentRepository {
   abstract scenarios(): Promise<ScenariosFile>;
   /** One scenario (public part: no answers). */
   abstract scenario(id: string, version: number): Promise<Scenario>;
+  /** A skill's lesson (public learning material; never questions or answers). */
+  abstract lesson(skillId: string, version: number): Promise<Lesson>;
 }
 
 export class ContentLoadError extends Error {
@@ -89,6 +93,11 @@ export class HttpContentRepository extends ContentRepository {
   override scenario(id: string, version: number): Promise<Scenario> {
     // Versioned file names never change content.
     return this.get<Scenario>(scenarioFile(id, version), 'default');
+  }
+
+  override lesson(skillId: string, version: number): Promise<Lesson> {
+    // Versioned file names never change content.
+    return this.get<Lesson>(lessonFile(skillId, version), 'default');
   }
 
   private get<T>(path: string, cache: RequestCache): Promise<T> {

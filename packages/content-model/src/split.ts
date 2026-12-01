@@ -6,12 +6,13 @@ import {
   DEFAULT_LIMITS,
   supportedLanguages,
 } from './challenge';
+import type { LessonSummary } from './lesson';
 import type {
+  CatalogSkill,
   PublicQuestion,
   QuestionAnswer,
   QuestionGrading,
   QuestionSource,
-  Skill,
   Topic,
   TrackCatalog,
   TrackSource,
@@ -76,9 +77,12 @@ export interface SplitTrack {
   readonly questionsBySkill: Readonly<Record<string, readonly SplitQuestion[]>>;
 }
 
-export function splitTrack(track: TrackSource): SplitTrack {
+export function splitTrack(
+  track: TrackSource,
+  lessons: ReadonlyMap<string, LessonSummary> = new Map(),
+): SplitTrack {
   const topics: Topic[] = [];
-  const skills: (Skill & { questionCount: number })[] = [];
+  const skills: CatalogSkill[] = [];
   const questionsBySkill: Record<string, SplitQuestion[]> = {};
 
   for (const topic of track.topics) {
@@ -98,6 +102,7 @@ export function splitTrack(track: TrackSource): SplitTrack {
         ...(skill.prerequisites?.length ? { prerequisites: [...skill.prerequisites] } : {}),
         ...(skill.objectives?.length ? { objectives: [...skill.objectives] } : {}),
         questionCount: skill.questions.length,
+        ...(lessons.has(skill.id) ? { lesson: lessons.get(skill.id) } : {}),
       });
       questionsBySkill[skill.id] = skill.questions.map((q) => splitQuestion(q, skill.id));
     }

@@ -1,5 +1,6 @@
 import {
   BLANK_PATTERN,
+  optionValue,
   normalizeOutput,
   type TrackSource,
   type ValidationIssue,
@@ -146,7 +147,7 @@ export async function checkCSharpSnippets(
 }
 
 /** Strips the inline-code backticks an option's text is written with. */
-const optionCode = (text: string): string => text.trim().replace(/^`([\s\S]*)`$/, '$1');
+const optionCode = optionValue;
 
 export function collectCSharpSnippets(tracks: readonly TrackSource[]): CSharpSnippet[] {
   const snippets: CSharpSnippet[] = [];
