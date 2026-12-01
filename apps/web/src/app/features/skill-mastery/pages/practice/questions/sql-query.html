@@ -92,7 +92,9 @@
         <ng-content select="[feedback]" />
         @if (reference(); as ref) {
           <p class="field-label reference-label">A correct query</p>
-          <pre class="code reference"><code>{{ ref }}</code></pre>
+          <pre
+            class="code reference"
+          ><code><app-code-tokens [source]="ref" [language]="'sql'" /></code></pre>
         }
       </div>
     </div>

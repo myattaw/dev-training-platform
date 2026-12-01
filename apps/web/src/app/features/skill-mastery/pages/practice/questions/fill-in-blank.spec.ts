@@ -12,6 +12,17 @@ describe('templateParts', () => {
       { kind: 'text', text: ';' },
     ]);
   });
+
+  it('highlights the code around blanks, even inside a string', () => {
+    expect(templateParts("const a = '{{blank:x}}';", 'typescript')).toEqual([
+      { kind: 'text', text: 'const', token: 'keyword' },
+      { kind: 'text', text: ' a = ' },
+      { kind: 'text', text: "'", token: 'string' },
+      { kind: 'blank', id: 'x', number: 1 },
+      { kind: 'text', text: "'", token: 'string' },
+      { kind: 'text', text: ';' },
+    ]);
+  });
 });
 
 describe('FillInBlank', () => {

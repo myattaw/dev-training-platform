@@ -1,0 +1,35 @@
+/*
+ * Syntax highlighting for code in questions and lessons (app-code-tokens and
+ * fill-in-blank templates). Colors are the --code-* tokens; each meets 4.5:1
+ * on --color-surface-muted.
+ */
+.tok-keyword {
+  color: var(--code-keyword);
+}
+.tok-literal,
+.tok-number {
+  color: var(--code-number);
+}
+.tok-string {
+  color: var(--code-string);
+}
+.tok-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.tok-function {
+  color: var(--code-function);
+}
+.tok-type {
+  color: var(--code-type);
+}
+.tok-decorator {
+  color: var(--code-decorator);
+}
+.tok-tag {
+  color: var(--code-tag);
+}
+.tok-attr,
+.tok-property {
+  color: var(--code-attr);
+}

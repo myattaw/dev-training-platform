@@ -1,22 +1,40 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { ANSWER_LIMITS, type AnswerPayload, type RevealedAnswer } from '@pracstack/api-contracts';
-import { BLANK_PATTERN, type FillInBlankQuestion } from '@pracstack/content-model';
+import {
+  BLANK_PATTERN,
+  type CodeLanguage,
+  type FillInBlankQuestion,
+} from '@pracstack/content-model';
+import { highlight, type TokenKind } from '../../../../../shared/content/code-highlight/highlight';
 
 type Part =
-  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'text'; readonly text: string; readonly token?: TokenKind }
   | { readonly kind: 'blank'; readonly id: string; readonly number: number };
 
-/** Splits `let x: {{blank:type}} = 1;` into text and blank parts. */
-export function templateParts(source: string): Part[] {
+/** Stands in for a blank while the template is highlighted (a private-use character). */
+const BLANK_MARK = '';
+
+/**
+ * Splits `let x: {{blank:type}} = 1;` into text and blank parts. Text parts
+ * carry their syntax-highlighting kind; the whole template is highlighted at
+ * once, so a blank inside a string or comment keeps the text around it colored.
+ */
+export function templateParts(source: string, language: CodeLanguage = 'text'): Part[] {
+  const ids = [...source.matchAll(BLANK_PATTERN)].map((m) => m[1] ?? '');
+  const marked = source.replace(BLANK_PATTERN, BLANK_MARK);
   const parts: Part[] = [];
-  let last = 0;
   let number = 0;
-  for (const match of source.matchAll(BLANK_PATTERN)) {
-    if (match.index > last) parts.push({ kind: 'text', text: source.slice(last, match.index) });
-    parts.push({ kind: 'blank', id: match[1] ?? '', number: ++number });
-    last = match.index + match[0].length;
+  for (const token of highlight(marked, language)) {
+    token.text.split(BLANK_MARK).forEach((text, k) => {
+      if (k > 0) {
+        parts.push({ kind: 'blank', id: ids[number] ?? '', number: number + 1 });
+        number++;
+      }
+      if (text !== '') {
+        parts.push(token.kind ? { kind: 'text', text, token: token.kind } : { kind: 'text', text });
+      }
+    });
   }
-  if (last < source.length) parts.push({ kind: 'text', text: source.slice(last) });
   return parts;
 }
 
@@ -27,7 +45,7 @@ export function templateParts(source: string): Part[] {
     <p class="hint text-secondary">Type the missing code into each box.</p>
     <pre
       class="code"
-    ><code>@for (part of parts(); track $index) {@if (part.kind === 'text') {{{ part.text }}} @else {<input
+    ><code>@for (part of parts(); track $index) {@if (part.kind === 'text') {@if (part.token) {<span [class]="'tok-' + part.token">{{ part.text }}</span>} @else {{{ part.text }}}} @else {<input
         class="blank"
         spellcheck="false"
         autocomplete="off"
@@ -102,7 +120,9 @@ export class FillInBlank {
   readonly revealed = input<RevealedAnswer>();
 
   protected readonly maxLength = ANSWER_LIMITS.maxBlankLength;
-  protected readonly parts = computed(() => templateParts(this.question().template.source));
+  protected readonly parts = computed(() =>
+    templateParts(this.question().template.source, this.question().template.language),
+  );
   protected readonly blankParts = computed(() =>
     this.parts().filter((p): p is Extract<Part, { kind: 'blank' }> => p.kind === 'blank'),
   );

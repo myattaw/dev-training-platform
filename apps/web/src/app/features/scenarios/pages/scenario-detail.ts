@@ -1,3 +1,4 @@
+import { CodeTokens } from '../../../shared/content/code-highlight/code-tokens';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type {
@@ -39,6 +40,7 @@ const STATUS_LABELS: Readonly<Record<ScenarioTaskStatus, string>> = {
 @Component({
   selector: 'app-scenario-detail',
   imports: [
+    CodeTokens,
     RouterLink,
     NotFound,
     Alert,

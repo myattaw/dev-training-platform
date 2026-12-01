@@ -20,6 +20,17 @@
   --color-text-disabled: #9aa5b1;
   --color-text-inverse: #ffffff;
 
+  /* Code syntax highlighting (GitHub light palette) */
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-comment: #57606a;
+  --code-number: #0550ae;
+  --code-function: #8250df;
+  --code-type: #953800;
+  --code-decorator: #6639ba;
+  --code-tag: #116329;
+  --code-attr: #0550ae;
+
   /* Borders */
   --color-border: #d5dbe3;
   --color-border-strong: #8d99a8;

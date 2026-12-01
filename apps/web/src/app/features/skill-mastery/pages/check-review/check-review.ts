@@ -1,3 +1,4 @@
+import { CodeTokens } from '../../../../shared/content/code-highlight/code-tokens';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AnswerResult } from '@pracstack/api-contracts';
@@ -33,6 +34,7 @@ const RESULTS: Readonly<Record<AnswerResult, { type: StatusType; label: string }
 @Component({
   selector: 'app-check-review',
   imports: [
+    CodeTokens,
     RouterLink,
     InstructionBlocks,
     Alert,
@@ -134,7 +136,9 @@ const RESULTS: Readonly<Record<AnswerResult, { type: StatusType; label: string }
                   @case ('multiple-choice') {
                     @if (q.format === 'multiple-choice') {
                       @if (q.code; as code) {
-                        <pre class="code"><code>{{ code.source }}</code></pre>
+                        <pre
+                          class="code"
+                        ><code><app-code-tokens [source]="code.source" [language]="code.language" /></code></pre>
                       }
                       <app-multiple-choice
                         [question]="q"
@@ -164,13 +168,15 @@ const RESULTS: Readonly<Record<AnswerResult, { type: StatusType; label: string }
                   @case ('sql-query') {
                     @if (item.submitted?.format === 'sql-query') {
                       <p class="label">Your query</p>
-                      <pre class="code"><code>{{ submittedQuery(item.submitted) }}</code></pre>
+                      <pre
+                        class="code"
+                      ><code><app-code-tokens [source]="submittedQuery(item.submitted)" [language]="'sql'" /></code></pre>
                     }
                     @if (item.response.correctAnswer.format === 'sql-query') {
                       <p class="label">A correct query</p>
                       <pre
                         class="code"
-                      ><code>{{ item.response.correctAnswer.referenceQuery }}</code></pre>
+                      ><code><app-code-tokens [source]="item.response.correctAnswer.referenceQuery" [language]="'sql'" /></code></pre>
                     }
                   }
                 }

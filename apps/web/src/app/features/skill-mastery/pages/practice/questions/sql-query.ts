@@ -1,3 +1,4 @@
+import { CodeTokens } from '../../../../../shared/content/code-highlight/code-tokens';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,6 +40,7 @@ export type SqlRunState =
 @Component({
   selector: 'app-sql-query',
   imports: [
+    CodeTokens,
     NgTemplateOutlet,
     CodeEditor,
     Alert,

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { LessonCode } from '@pracstack/content-model';
+import { CodeTokens } from '../../../shared/content/code-highlight/code-tokens';
 
 const LANGUAGE_LABELS: Readonly<Record<string, string>> = {
   typescript: 'TypeScript',
@@ -22,6 +23,7 @@ const LANGUAGE_LABELS: Readonly<Record<string, string>> = {
  */
 @Component({
   selector: 'app-lesson-code',
+  imports: [CodeTokens],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <figure>
@@ -39,7 +41,7 @@ const LANGUAGE_LABELS: Readonly<Record<string, string>> = {
         class="code"
         tabindex="0"
         [attr.aria-label]="(label() || 'Code') + ' sample'"
-      ><code>{{ code().source }}</code></pre>
+      ><code><app-code-tokens [source]="code().source" [language]="code().language" /></code></pre>
       @if (code().output !== undefined) {
         <div class="output">
           <span class="output-label">Output</span>

@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { ANSWER_LIMITS, type AnswerPayload, type RevealedAnswer } from '@pracstack/api-contracts';
 import type { PredictOutputQuestion } from '@pracstack/content-model';
+import { CodeTokens } from '../../../../../shared/content/code-highlight/code-tokens';
 
 @Component({
   selector: 'app-predict-output',
+  imports: [CodeTokens],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pre class="code"><code>{{ question().code.source }}</code></pre>
+    <pre
+      class="code"
+    ><code><app-code-tokens [source]="question().code.source" [language]="question().code.language" /></code></pre>
     <label class="field-label" [for]="inputId()">Output</label>
     <textarea
       class="input output"
