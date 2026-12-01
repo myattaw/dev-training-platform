@@ -130,7 +130,8 @@ test.describe('Skill Mastery', () => {
 
     await page.goto('/skills/typescript/ts-union-types');
     await expect(page.locator('tbody tr').first()).toContainText('Incorrect');
-    await expect(page.locator('tbody tr').first().locator('td').nth(3)).toHaveText('1');
+    // Columns: When, Mode, Difficulty, Result, Hints.
+    await expect(page.locator('tbody tr').first().locator('td').nth(4)).toHaveText('1');
   });
 
   test('reloading does not reroll the question, and revealed hints come back', async ({ page }) => {
