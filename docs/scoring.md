@@ -129,3 +129,9 @@ Knowledge Check answers use exactly these rules: they are scored as hint-free an
 are not available in a check). Nothing in the configuration changed. Their results are also
 kept separately, as independent performance, on the mastery record (`knowledgeCheck`: completed
 checks, last result, best percentage). See [learning-experience.md](learning-experience.md).
+
+A check draws only on questions the learner has never answered (`selectQuestion` with
+`unseenOnly`): unseen concepts first, then unseen variants of concepts answered before, never a
+repeat or a review question, so a check measures knowledge rather than memory of answers. Its
+length (5, or the number of unseen questions if fewer) is fixed when it starts and stored on its
+answers (`checkLength`). With no unseen question left, the API refuses to start one (409).

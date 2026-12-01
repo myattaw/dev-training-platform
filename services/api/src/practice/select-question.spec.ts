@@ -1,6 +1,6 @@
 import type { QuestionDifficulty, SplitQuestion } from '@pracstack/content-model';
 import { describe, expect, it } from 'vitest';
-import { type HistoryEntry, selectQuestion } from './select-question';
+import { countUnseen, type HistoryEntry, selectQuestion } from './select-question';
 
 /** A minimal question: only id, difficulty and family matter to the selector. */
 const q = (id: string, difficulty: QuestionDifficulty, familyId = id): SplitQuestion =>
@@ -123,6 +123,44 @@ describe('selectQuestion', () => {
     const families = served.map((id) => `f${Number(id.slice(1)) % 4}`);
     expect(families.some((f, i) => f === families[i - 1])).toBe(false);
     expect(selectQuestion(big, 1, history, 'u|s|12').reason).toBe('repeat');
+  });
+
+  describe('unseen only (Knowledge Checks)', () => {
+    const fam = [q('a1', 1, 'fam-a'), q('a2', 1, 'fam-a'), q('b1', 1, 'fam-b')];
+
+    it('prefers an unseen concept, then an unseen variant of a seen one', () => {
+      const first = selectQuestion(fam, 1, seen(['a1', 'correct']), 's', { unseenOnly: true });
+      expect(first.question.question.id).toBe('b1');
+      const next = selectQuestion(fam, 1, seen(['b1', 'correct'], ['a1', 'correct']), 's', {
+        unseenOnly: true,
+      });
+      expect(next.question.question.id).toBe('a2');
+    });
+
+    it('never serves a missed question for review', () => {
+      const history = seen(
+        ['b1', 'correct'],
+        ['x', 'correct'],
+        ['y', 'correct'],
+        ['a1', 'incorrect'],
+      );
+      for (let i = 0; i < 20; i++) {
+        const pick = selectQuestion(fam, 1, history, `seed-${i}`, { unseenOnly: true });
+        expect(pick.question.question.id).toBe('a2');
+      }
+    });
+
+    it('goes to another tier before giving up, and never repeats', () => {
+      const pool2 = [q('a1', 1), q('c1', 2)];
+      const pick = selectQuestion(pool2, 1, seen(['a1', 'incorrect']), 's', { unseenOnly: true });
+      expect(pick.question.question.id).toBe('c1');
+      expect(() =>
+        selectQuestion(pool2, 1, seen(['a1', 'correct'], ['c1', 'correct']), 's', {
+          unseenOnly: true,
+        }),
+      ).toThrow('No unseen question');
+      expect(countUnseen(pool2, seen(['a1', 'correct']))).toBe(1);
+    });
   });
 
   it('fails loudly for a skill without questions', () => {

@@ -76,7 +76,8 @@ lesson has enough entries to need it. The panel only exists when the skill has a
 | Hints | Yes; each reduces the gain (unchanged) | Not available (the API refuses) |
 | Feedback | After each answer: result, correct answer, explanation, what to review | Only in the review at the end |
 | Live mastery, tier, XP | Shown | Hidden while answering (they would reveal results) |
-| Length | Open-ended | 5 questions (fewer if a skill has fewer) |
+| Questions | Unseen first; missed ones return for review; repeats once everything is seen | Only questions never answered (in either mode): unseen concepts first, then unseen variants of concepts answered before. Never a repeat or review |
+| Length | Open-ended | 5 questions (fewer if fewer unseen questions are left; none left: the check can't start, and the page says why) |
 | Scoring | Existing rules | Existing rules, always hint-free |
 
 Opening the reference never affects the score; hints are the answer-revealing help, recorded per

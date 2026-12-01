@@ -66,6 +66,8 @@ export interface AttemptRecord {
   /** Absent means `practice`. */
   readonly mode?: PracticeMode;
   readonly checkId?: string;
+  /** The check's length (from when this was added; older check answers lack it). */
+  readonly checkLength?: number;
   /** What the learner submitted; kept for Knowledge Check reviews. */
   readonly submitted?: AnswerPayload;
 }

@@ -174,6 +174,35 @@ describe('Knowledge Check', () => {
     expect(new Set(seen).size).toBe(5);
   });
 
+  it('never repeats a question already answered, and is shorter when few are left', async () => {
+    const api = testApi();
+    const p = (await nextQuestion(api, {})).body as NextQuestionResponse;
+    await answer(api, p, false);
+
+    const { seen, last } = await takeCheck(api, [true, true, true, true]);
+    expect(seen).not.toContain(p.question.id);
+    expect(new Set(seen).size).toBe(4);
+    expect(last?.check).toMatchObject({ answered: 4, length: 4, complete: true });
+
+    // The review knows the shorter length.
+    const review = await api.call(
+      'GET',
+      `/api/skill-mastery/checks/${last?.check.checkId ?? ''}?skillId=demo-skill`,
+    );
+    expect(review.status).toBe(200);
+    expect((review.body as CheckReviewResponse).total).toBe(4);
+  });
+
+  it('refuses to start a check when every question has been answered', async () => {
+    const api = testApi();
+    await takeCheck(api, [true, true, true, true, true]);
+    const res = await nextQuestion(api, { mode: 'check' });
+    expect(res.status).toBe(409);
+    expect((res.body as ApiErrorBody).error.message).toContain("questions you haven't seen");
+    // Practice still works (as repeats).
+    expect((await nextQuestion(api, {})).status).toBe(200);
+  });
+
   it('tracks the best result across checks', async () => {
     expect(
       nextCheckSummary(

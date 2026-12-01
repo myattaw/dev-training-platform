@@ -37,12 +37,18 @@ const NO_IMMEDIATE_REPEAT = 2;
  * review question is used (and the learner is told). Only then does a
  * question repeat (least recently seen first), and the learner is told that too.
  * See docs/scoring.md.
+ *
+ * With `unseenOnly` (Knowledge Checks) a question already answered is never
+ * served, not even for review: only never-answered questions, unseen concepts
+ * (families) first, then unseen variants of concepts answered before. The
+ * caller makes sure one exists (countUnseen).
  */
 export function selectQuestion(
   questions: readonly SplitQuestion[],
   tier: number,
   history: readonly HistoryEntry[],
   seed: string,
+  options: { readonly unseenOnly?: boolean } = {},
 ): Selection {
   if (questions.length === 0) throw new Error('A skill has no questions.');
 
@@ -66,6 +72,7 @@ export function selectQuestion(
       if (familySeen === undefined) return 0;
       return familySeen >= RECENT_FAMILY ? 1 : 3;
     }
+    if (options.unseenOnly) return undefined;
     if (lastResult.get(q.question.id) !== 'correct' && seen >= REVIEW_AFTER) return 2;
     return undefined; // only as a repeat
   };
@@ -111,6 +118,8 @@ export function selectQuestion(
     }
   }
 
+  if (options.unseenOnly) throw new Error('No unseen question is left in this skill.');
+
   // 3. Everything has been seen: repeat, least recently seen first, at the nearest tier.
   for (const t of [tier, ...tiersByDistance(tier)]) {
     const pool = byTier.get(t) ?? [];
@@ -131,6 +140,15 @@ export function selectQuestion(
     };
   }
   throw new Error('unreachable: the skill has questions');
+}
+
+/** Questions never answered (in practice or a check), the pool a Knowledge Check draws from. */
+export function countUnseen(
+  questions: readonly SplitQuestion[],
+  history: readonly HistoryEntry[],
+): number {
+  const answered = new Set(history.map((h) => h.questionId));
+  return questions.filter((q) => !answered.has(q.question.id)).length;
 }
 
 /** Other tiers, nearest first; easier before harder at the same distance. */

@@ -36,7 +36,7 @@ import type {
   QuestionToken,
 } from '../store/progress-store';
 import { gradeAnswer } from './grading';
-import { type HistoryEntry, REVIEW_AFTER, selectQuestion } from './select-question';
+import { countUnseen, type HistoryEntry, REVIEW_AFTER, selectQuestion } from './select-question';
 import { SqlGrader } from './sql-grading';
 
 export const TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -156,10 +156,25 @@ export class PracticeService {
 
     let check: { checkId: string; length: number } | undefined;
     if (mode === 'check') {
-      const length = Math.min(KNOWLEDGE_CHECK_LENGTH, available.length);
+      // A check never repeats a question already answered: it draws only on unseen
+      // questions (other variants of a concept count as unseen). Its length is fixed
+      // when it starts; every question it served was unseen then, so unseen now plus
+      // answered in this check is the pool it started with.
       const checkId = options.checkId ?? this.deps.newId();
-      if (history.filter((a) => a.checkId === checkId).length >= length)
+      const inCheck = history.filter((a) => a.checkId === checkId);
+      const unseen = countUnseen(available, history);
+      const length =
+        inCheck.find((a) => a.checkLength !== undefined)?.checkLength ??
+        Math.min(KNOWLEDGE_CHECK_LENGTH, unseen + inCheck.length);
+      if (inCheck.length > 0 && inCheck.length >= length)
         throw new ApiError('conflict', 'This Knowledge Check is complete. Open its review.');
+      if (unseen === 0)
+        throw new ApiError(
+          'conflict',
+          inCheck.length > 0
+            ? 'No unseen questions are left in this skill to finish this Knowledge Check.'
+            : "You have answered every question in this skill, so a Knowledge Check has nothing new to ask. A check only uses questions you haven't seen, so it measures what you know rather than what you remember.",
+        );
       check = { checkId, length };
     }
     // Deterministic: the same learner, skill and number of answers gives the same choice.
@@ -168,6 +183,7 @@ export class PracticeService {
       targetDifficulty(state),
       history.map((a) => ({ questionId: a.questionId, result: a.result })),
       `${user.id}|${skillId}|${history.length}`,
+      { unseenOnly: mode === 'check' },
     );
 
     const now = this.deps.now();
@@ -307,7 +323,12 @@ export class PracticeService {
         answeredAt: now,
         response,
         ...(token.mode === 'check'
-          ? { mode: 'check' as const, checkId: token.checkId, submitted: request.answer }
+          ? {
+              mode: 'check' as const,
+              checkId: token.checkId,
+              ...(token.checkLength !== undefined ? { checkLength: token.checkLength } : {}),
+              submitted: request.answer,
+            }
           : {}),
       };
 
@@ -347,11 +368,13 @@ export class PracticeService {
     // Oldest first: the order the questions were answered.
     const attempts = history.filter((a) => a.checkId === checkId).reverse();
     if (attempts.length === 0) throw notFound('Unknown Knowledge Check.');
-    const length = Math.min(KNOWLEDGE_CHECK_LENGTH, this.deps.content.questions(skillId).length);
+    const first = attempts[0];
+    const length =
+      first?.checkLength ??
+      Math.min(KNOWLEDGE_CHECK_LENGTH, this.deps.content.questions(skillId).length);
     if (attempts.length < length)
       throw new ApiError('conflict', 'Finish the Knowledge Check to see its review.');
     const mastery = await this.deps.store.getMastery(user.id, skillId);
-    const first = attempts[0];
     const last = attempts[attempts.length - 1];
     return {
       checkId,
