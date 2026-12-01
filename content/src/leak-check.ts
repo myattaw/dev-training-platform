@@ -31,6 +31,12 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   // HTTP vocabulary: the media type in web challenge test requests, also used by the
   // app's own API and HTTP-client code.
   'application/json',
+  // The fixed labels for an empty result (EMPTY_RESULT_OPTIONS in content-model, which the
+  // app bundles): they replace blank options in many questions and say nothing about which
+  // option is correct.
+  'Nothing: no text is rendered',
+  'Nothing is logged',
+  'Nothing: the output is empty',
   // Lessons (public): standard names a lesson must be able to say, which are also one
   // option or blank answer somewhere. A type, a DOM event binding, an Angular validator
   // return type, a PL/SQL predefined exception, a .NET exception and HTTP status lines.
