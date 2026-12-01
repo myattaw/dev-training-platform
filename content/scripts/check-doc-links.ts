@@ -33,15 +33,44 @@ function fallbackTitle(host: string): Promise<string> {
   return title;
 }
 
-async function check(url: string): Promise<string | undefined> {
-  try {
+/**
+ * The start of a page, up to its title: very large pages (the Java Language
+ * Specification chapters) can crash Node's fetch when read whole.
+ */
+async function head(res: Response, limit = 256 * 1024): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let text = '';
+  while (text.length < limit && !/<\/title>/i.test(text)) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel().catch(() => undefined);
+  return text;
+}
+
+/** Fetches, waiting and retrying when the site rate-limits (HTTP 429). */
+async function get(url: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, {
       redirect: 'follow',
       headers: { 'user-agent': 'pracstack-link-check' },
       signal: AbortSignal.timeout(20_000),
     });
+    if (res.status !== 429 || attempt >= 5) return res;
+    await res.body?.cancel();
+    const wait = Number(res.headers.get('retry-after')) || 2 ** attempt * 2;
+    await new Promise((r) => setTimeout(r, Math.min(wait, 60) * 1000));
+  }
+}
+
+async function check(url: string): Promise<string | undefined> {
+  try {
+    const res = await get(url);
     if (!res.ok) return `HTTP ${res.status}`;
-    const body = await res.text();
+    const body = await head(res);
     if (NOT_FOUND.test(body)) return 'page title says not found';
     const fallback = await fallbackTitle(new URL(url).hostname);
     if (fallback !== '' && titleOf(body) === fallback && new URL(url).pathname !== '/')
@@ -54,8 +83,8 @@ async function check(url: string): Promise<string | undefined> {
 
 let bad = 0;
 const urls = [...links.keys()];
-for (let i = 0; i < urls.length; i += 8) {
-  const batch = urls.slice(i, i + 8);
+for (let i = 0; i < urls.length; i += 4) {
+  const batch = urls.slice(i, i + 4);
   const results = await Promise.all(batch.map(check));
   batch.forEach((url, j) => {
     const problem = results[j];

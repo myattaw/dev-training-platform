@@ -1,5 +1,5 @@
 import type { LessonSource } from '@pracstack/content-model';
-import { doc, text, yaml } from '../helpers';
+import { doc, fragment, text, ts, yaml } from '../helpers';
 
 export const engineeringLessons: readonly LessonSource[] = [
   {
@@ -504,6 +504,741 @@ jobs:
       doc(
         'GitHub Docs: Managing environments for deployment',
         'https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/managing-environments-for-deployment',
+      ),
+    ],
+  },
+  {
+    skillId: 'eng-testing',
+    version: 1,
+    versions: 'Language-independent practices; samples in TypeScript 6 with a minimal test helper',
+    summary:
+      'How to write automated tests that catch real problems quickly and keep passing for the right reasons: the test pyramid, clear Arrange-Act-Assert tests, the right test doubles, deterministic tests, test-first workflows, and what coverage can and cannot tell you.',
+    objectives: [
+      'Choose the level for a test (unit, integration, end-to-end) using the test pyramid.',
+      'Write focused tests with Arrange, Act and Assert, one behavior per test and descriptive names.',
+      'Pick a stub, fake, spy or mock for a dependency, and assert on outcomes rather than internal calls.',
+      'Find and remove the causes of flaky tests: shared state, time, timing and networks.',
+      'Work in red-green-refactor steps, express behavior as concrete examples, and test boundaries.',
+      'Use coverage and mutation testing as signals, and add a regression test for every bug fix.',
+    ],
+    introduction: [
+      {
+        kind: 'paragraph',
+        text: 'A test suite earns its keep by failing when behavior breaks, and only then, and by doing so fast enough that people run it all the time. The test pyramid is the usual guide to getting there:',
+      },
+      {
+        kind: 'list',
+        items: [
+          'Many unit tests at the bottom: one piece of logic, in memory, milliseconds each. Rules with many cases (pricing, validation, date calculations) belong here.',
+          'Fewer integration tests in the middle: code together with the real thing it talks to, such as a database, a message broker or an HTTP API in a container. Repositories and queries need these, because a mocked connection never runs the SQL.',
+          'A handful of end-to-end tests at the top: the deployed system through its UI or public API, for the most important journeys only. They are slow and have many reasons to fail.',
+        ],
+      },
+      {
+        kind: 'paragraph',
+        text: 'Each test has three parts. Arrange puts the system into the state the test needs, Act performs the one behavior under test, and Assert checks the outcome. One behavior per test, named after that behavior, means a failure tells you what broke without reading the code.',
+      },
+      {
+        kind: 'code',
+        caption: 'Arrange, Act, Assert with a tiny test helper.',
+        code: ts(
+          `const results: string[] = [];
+function test(name: string, body: () => void): void {
+  try {
+    body();
+    results.push(\`pass  \${name}\`);
+  } catch (e) {
+    results.push(\`FAIL  \${name}: \${(e as Error).message}\`);
+  }
+}
+function expectEqual<T>(actual: T, expected: T): void {
+  if (actual !== expected) throw new Error(\`expected \${String(expected)}, got \${String(actual)}\`);
+}
+
+// Code under test: 0.50 per day late after a 3-day grace period, capped at 10.
+function lateFee(daysLate: number): number {
+  if (daysLate <= 3) return 0;
+  return Math.min((daysLate - 3) * 0.5, 10);
+}
+
+test('no fee on the last day of the grace period', () => {
+  const daysLate = 3; // Arrange
+  const fee = lateFee(daysLate); // Act
+  expectEqual(fee, 0); // Assert
+});
+test('fee starts the day after the grace period', () => expectEqual(lateFee(4), 0.5));
+test('fee reaches the cap exactly on day 23', () => expectEqual(lateFee(23), 10));
+test('fee never exceeds the cap', () => expectEqual(lateFee(90), 10));
+
+for (const line of results) console.log(line);`,
+          `pass  no fee on the last day of the grace period
+pass  fee starts the day after the grace period
+pass  fee reaches the cap exactly on day 23
+pass  fee never exceeds the cap`,
+        ),
+      },
+      {
+        kind: 'note',
+        tone: 'tip',
+        text: 'Test at the boundaries of every rule: the last value inside, the first value outside. "More than" versus "at least" mistakes live exactly there, and values far from the edge cannot reveal them.',
+      },
+    ],
+    concepts: [
+      {
+        term: 'Test doubles',
+        text: 'A stub returns canned answers so the code sees a controlled input (a fixed clock). A fake is a simple working implementation (an in-memory repository). A spy records how it was called so the test can inspect it afterwards (a recording email sender). A mock is created with expectations about calls and verifies them itself. A dummy only fills a parameter.',
+      },
+      {
+        term: 'Outcomes over interactions',
+        text: 'Assert what the code produced: the return value, the saved state, the message that left the system. Verifying how often an internal collaborator was called couples the test to the implementation, so a harmless refactor breaks it. Interaction checks are worth it at real boundaries, such as a payment or an email going out.',
+      },
+      {
+        term: 'Flaky tests',
+        text: 'A test that passes and fails on the same code has a hidden input: shared state between tests (static fields, one database for parallel tests), the current time or time zone, fixed sleeps racing background work, randomness, or a real network service. Make each input explicit and controlled; retries only hide the problem.',
+      },
+      {
+        term: 'Red, green, refactor',
+        text: 'Test-driven development works in small loops: write one failing test (and see it fail, which proves it can detect the missing behavior), write the simplest code that passes, then improve the design while all tests stay green. A new test that passes immediately usually tests nothing.',
+      },
+      {
+        term: 'Behavior-driven examples',
+        text: 'BDD expresses rules as concrete scenarios in the language of the business: Given a specific context, When one action happens, Then an observable outcome. Agreeing such examples with the business before coding catches misunderstandings that unit tests and code review would only confirm.',
+      },
+      {
+        term: 'Coverage and mutation testing',
+        text: 'Coverage shows which code ran during the tests, not whether the results were checked. A suite can reach 100% branch coverage and still miss a wrong comparison at a boundary. Mutation testing changes the code slightly (a `>` into `>=`) and expects a test to fail; surviving mutants reveal code that runs without being verified.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Stub, fake and spy in one test',
+        goal: 'Test a renewal reminder that depends on the current time, a member store and a notifier, without any real infrastructure.',
+        code: ts(
+          `interface Member { id: string; email: string; expires: Date; renewed: boolean }
+interface Clock { now(): Date }
+interface MemberStore { find(id: string): Member | undefined; save(member: Member): void }
+interface Notifier { send(to: string, text: string): void }
+
+class RenewalReminder {
+  private readonly clock: Clock;
+  private readonly members: MemberStore;
+  private readonly notifier: Notifier;
+  constructor(clock: Clock, members: MemberStore, notifier: Notifier) {
+    this.clock = clock;
+    this.members = members;
+    this.notifier = notifier;
+  }
+  run(id: string): boolean {
+    const member = this.members.find(id);
+    if (!member || member.renewed) return false;
+    const daysLeft = (member.expires.getTime() - this.clock.now().getTime()) / 86_400_000;
+    if (daysLeft < 0 || daysLeft > 7) return false;
+    this.notifier.send(member.email, \`Your membership ends in \${Math.ceil(daysLeft)} days\`);
+    return true;
+  }
+}
+
+// Stub: a canned answer for "now"
+const fixedClock: Clock = { now: () => new Date('2026-05-10T00:00:00Z') };
+
+// Fake: a working, in-memory store
+class InMemoryMembers implements MemberStore {
+  private readonly rows = new Map<string, Member>();
+  find(id: string) { return this.rows.get(id); }
+  save(member: Member) { this.rows.set(member.id, member); }
+}
+
+// Spy: records what was sent
+class RecordingNotifier implements Notifier {
+  readonly sent: string[] = [];
+  send(to: string, text: string) { this.sent.push(\`\${to}: \${text}\`); }
+}
+
+const members = new InMemoryMembers();
+members.save({ id: 'm1', email: 'kai@example.com', expires: new Date('2026-05-15T00:00:00Z'), renewed: false });
+members.save({ id: 'm2', email: 'noor.k@example.org', expires: new Date('2026-08-01T00:00:00Z'), renewed: false });
+const notifier = new RecordingNotifier();
+const reminder = new RenewalReminder(fixedClock, members, notifier);
+
+console.log(reminder.run('m1'), reminder.run('m2'));
+console.log(notifier.sent.length, notifier.sent[0]);`,
+          `true false
+1 kai@example.com: Your membership ends in 5 days`,
+        ),
+        steps: [
+          'The clock is an explicit dependency, so the test chooses "now". Code that reads the system clock directly passes or fails depending on the day the suite runs.',
+          'The fake store really stores members, so the test can set up two realistic cases instead of scripting return values call by call.',
+          'The spy captures the outgoing notification, which has no return value to assert on. The test checks what was sent, not how the service called its collaborators.',
+          'Every test builds its own instances, so no state leaks from one test into the next, whatever order they run in.',
+        ],
+      },
+      {
+        title: 'Waiting for an outcome, not a time',
+        goal: 'Fix a test that races a background job with a fixed sleep.',
+        code: fragment(
+          'typescript',
+          `// Flaky: assumes the job always finishes within 100 ms
+await signUp('noor@example.com');
+await new Promise((resolve) => setTimeout(resolve, 100));
+expect(outbox.sent).toHaveLength(1);
+
+// Deterministic: wait for the outcome itself, with a generous timeout (Vitest)
+await signUp('noor@example.com');
+await vi.waitFor(() => expect(outbox.sent).toHaveLength(1), { timeout: 5000 });`,
+        ),
+        steps: [
+          'The sleep is a guess about timing. On a loaded CI machine the job sometimes takes longer, and the test fails although nothing is wrong.',
+          'A longer sleep slows every run and still fails under enough load.',
+          '`vi.waitFor` retries the assertion until it passes or the timeout expires, so the test is as fast as the job and only fails when the email never arrives. Running the job synchronously in tests, or awaiting a completion signal, works too.',
+        ],
+      },
+      {
+        title: 'Boundaries catch what coverage misses',
+        goal: 'See a correct and a buggy implementation pass the same fully covered tests until a boundary example is added.',
+        code: ts(
+          `// Rule: members who borrowed at least 10 books this year get priority holds.
+const correct = (borrowed: number) => borrowed >= 10;
+const buggy = (borrowed: number) => borrowed > 10;
+
+type Case = [borrowed: number, priority: boolean];
+const typical: Case[] = [[3, false], [25, true]];
+const boundary: Case[] = [[9, false], [10, true]];
+
+const passes = (rule: (n: number) => boolean, cases: Case[]) =>
+  cases.every(([borrowed, priority]) => rule(borrowed) === priority);
+
+console.log('typical examples: ', passes(correct, typical), passes(buggy, typical));
+console.log('boundary examples:', passes(correct, boundary), passes(buggy, boundary));`,
+          `typical examples:  true true
+boundary examples: true false`,
+        ),
+        steps: [
+          'With the typical examples, both versions return both `true` and `false`, so every line and branch is covered, and both pass. Coverage cannot tell them apart.',
+          'The boundary pair (the last value outside the rule, the first value inside) fails the buggy version at exactly 10.',
+          'Mutation testing finds such gaps automatically: it would change `>=` to `>`, run the typical tests, and report a surviving mutant.',
+        ],
+      },
+    ],
+    mistakes: [
+      {
+        title: 'An inverted pyramid',
+        text: 'A suite made mostly of browser tests takes hours and fails at random, so people stop trusting red builds. Move rule checks down to unit tests and data access to integration tests, and keep end-to-end tests for a few key journeys.',
+      },
+      {
+        title: 'Mocking the thing you need to test',
+        text: 'A repository tested with a mocked database connection never executes its SQL, so typos and wrong joins pass. Test data access against a real database (for example in a container), and use fakes only for the code that calls the repository.',
+      },
+      {
+        title: 'Several behaviors in one test',
+        text: 'A test that checks five rules stops at the first failure and hides the state of the other four, and its name cannot say what broke. Write one test per behavior; parameterized tests keep the repetition low.',
+      },
+      {
+        title: 'Retrying flaky tests until they pass',
+        text: 'Automatic retries turn a real signal (a race, leaked state, a hidden dependency on time) into noise and slow the suite down. Find the varying input and control it: fresh state per test, an injected clock, waits on outcomes, and stubbed external services.',
+      },
+      {
+        title: 'Fixing a bug without a test',
+        text: 'Write a test that reproduces the bug first and watch it fail. It proves you understood the problem, shows the fix works when it turns green, and stops the bug from returning unnoticed.',
+      },
+    ],
+    api: [
+      {
+        name: 'Arrange-Act-Assert',
+        summary: 'Set up state, perform one action, check the outcome.',
+      },
+      {
+        name: 'Given-When-Then',
+        signature: 'Given <context> When <action> Then <outcome>',
+        summary: 'A behavior example in business language, the BDD form of Arrange-Act-Assert.',
+      },
+      {
+        name: 'Test doubles',
+        signature: 'dummy | stub | fake | spy | mock',
+        summary: 'Stand-ins for dependencies, from passive to verifying.',
+      },
+      {
+        name: 'Red-green-refactor',
+        summary: 'The TDD loop: a failing test, the simplest passing code, then clean-up.',
+      },
+    ],
+    patterns: [
+      {
+        title: 'Seams for time and randomness',
+        text: 'Production code receives a clock (in .NET, `TimeProvider`; elsewhere a small interface) and random sources as dependencies. Tests pass fixed implementations, so date and random rules are tested on any day with fixed values.',
+      },
+      {
+        title: 'Real dependencies in containers',
+        text: 'Integration tests start the real database or broker with Testcontainers or a Docker Compose service in CI, run migrations, and isolate tests with a fresh schema or a transaction rolled back after each test.',
+      },
+    ],
+    docs: [
+      doc(
+        'Unit testing best practices for .NET',
+        'https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices',
+      ),
+      doc(
+        'Integration tests in ASP.NET Core',
+        'https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests',
+      ),
+      doc(
+        'Testing in .NET (overview, including code coverage)',
+        'https://learn.microsoft.com/en-us/dotnet/core/testing/',
+      ),
+    ],
+  },
+  {
+    skillId: 'eng-secure-coding',
+    version: 1,
+    versions: 'OWASP Top 10 (2025) and OWASP Cheat Sheet Series as of 2026; samples in TypeScript',
+    summary:
+      'How to write application code that resists the most common attacks: keeping input out of query structure, encoding output, protecting cookie-authenticated requests, checking authorization on the server, handling secrets, dependencies and passwords correctly, logging safely, and thinking about threats before an incident forces you to.',
+    objectives: [
+      'Prevent injection with parameterized queries and allow-lists for identifiers.',
+      'Prevent XSS with contextual output encoding, safe DOM APIs and a strict Content Security Policy.',
+      'Explain when CSRF applies and defend with anti-forgery tokens and SameSite cookies.',
+      'Enforce access control on the server for every request and every field a client can set.',
+      'Handle leaked secrets, vulnerable dependencies and password storage correctly, and log without leaking.',
+      'Use STRIDE to find threats in a design, and know the first steps when an incident happens.',
+    ],
+    introduction: [
+      {
+        kind: 'paragraph',
+        text: 'Most vulnerabilities in the OWASP Top 10 come from a handful of habits: trusting data that came from the client, mixing data with code (SQL text, HTML, shell commands), and assuming that what the user interface hides cannot be reached. The fixes are equally few and very repeatable.',
+      },
+      {
+        kind: 'list',
+        items: [
+          'Keep data out of code: parameterized queries for SQL, encoding for HTML, argument arrays for processes.',
+          'Decide on the server: authentication says who the caller is; authorization must check, on every request, what that caller may do with that specific record.',
+          'Accept only what you expect: allow-lists of values and fields beat blocklists of dangerous characters.',
+          'Assume compromise: secrets will leak and dependencies will have vulnerabilities, so make rotation and upgrades routine.',
+        ],
+      },
+      {
+        kind: 'paragraph',
+        text: 'A parameterized query sends the SQL text and the values separately, so the database never parses a value as SQL, whatever characters it contains. Escaping quotes by hand and filtering keywords both fail on encodings and edge cases. Parameters cannot supply identifiers such as column names, so those come from a fixed list the developer wrote.',
+      },
+      {
+        kind: 'code',
+        caption: 'Values as parameters, identifiers from an allow-list.',
+        code: ts(
+          `const sortColumns = new Map([
+  ['title', 'title'],
+  ['published', 'published_at'],
+  ['rating', 'avg_rating'],
+]);
+
+function bookSearch(term: string, sort: string | null): { text: string; values: string[] } {
+  const column = (sort !== null && sortColumns.get(sort)) || 'id';
+  return {
+    text: \`SELECT id, title FROM books WHERE title ILIKE $1 ORDER BY \${column}\`,
+    values: [\`%\${term}%\`],
+  };
+}
+
+console.log(JSON.stringify(bookSearch("o'brien", 'rating')));
+console.log(bookSearch('x', 'title; DROP TABLE books').text);`,
+          `{"text":"SELECT id, title FROM books WHERE title ILIKE $1 ORDER BY avg_rating","values":["%o'brien%"]}
+SELECT id, title FROM books WHERE title ILIKE $1 ORDER BY id`,
+        ),
+      },
+      {
+        kind: 'note',
+        tone: 'warning',
+        text: 'ORMs are only safe while you use their parameterized APIs. Raw SQL methods that receive a string you already built with concatenation or interpolation are as injectable as hand-written queries.',
+      },
+    ],
+    concepts: [
+      {
+        term: 'Cross-site scripting (XSS)',
+        text: 'XSS happens when user-controlled text is interpreted as HTML or script in another user’s browser. Template engines (Razor, Angular, React) encode output by default; the danger is the escape hatches: `Html.Raw`, `bypassSecurityTrustHtml`, `dangerouslySetInnerHTML`, and DOM sinks such as `innerHTML`. Use `textContent` for text, sanitize HTML you must render, and add a Content Security Policy with nonces or hashes and without `unsafe-inline` as a second layer.',
+      },
+      {
+        term: 'Cross-site request forgery (CSRF)',
+        text: 'CSRF works because browsers attach cookies automatically, even to requests started by another site. Cookie-authenticated apps need an anti-forgery token on every state-changing request plus `SameSite` cookies. `SameSite=Lax` still sends cookies on top-level GET navigations, so never change state on GET. Apps that send a bearer token in a header are not exposed in the same way, but must protect that token from XSS.',
+      },
+      {
+        term: 'Broken access control',
+        text: 'The most common risk in the Top 10. Typical forms are changing an id in a URL to read someone else’s record (an insecure direct object reference), endpoints that only check that the user is signed in, and mass assignment, where binding a request straight onto an entity lets the client set fields like `isAdmin`. Check ownership or permission on the server for each request, deny by default, and bind requests to models that contain only the fields a client may set.',
+      },
+      {
+        term: 'Secrets and dependencies',
+        text: 'A secret pushed to a repository must be treated as compromised: rotate or revoke it first, then remove it and enable secret scanning with push protection. For dependencies, commit the lockfile and install with `npm ci` so builds use reviewed versions; let Dependabot or a similar tool report vulnerable direct and transitive packages, and upgrade them deliberately with tests.',
+      },
+      {
+        term: 'Password storage',
+        text: 'Store passwords with a slow, salted password hashing function: Argon2id (OWASP suggests at least 19 MiB of memory, 2 iterations), scrypt, bcrypt, or PBKDF2 with a high iteration count. Each password gets its own random salt, stored with the hash. Fast hashes such as SHA-256 are wrong for passwords, and encryption is worse, because the key unlocks every password. Compare hashes in constant time.',
+      },
+      {
+        term: 'Security logging',
+        text: 'Log security events (sign-ins, failures, permission denials, admin actions) with user id, correlation id, source and outcome, so attacks can be detected and investigated. Never log passwords, even wrong ones, session tokens, reset links, API keys or full card numbers; mask sensitive fields in the logging layer.',
+      },
+      {
+        term: 'Threat modeling with STRIDE',
+        text: 'For each component and data flow, ask about Spoofing (pretending to be someone), Tampering (changing data), Repudiation (denying an action without proof), Information disclosure, Denial of service and Elevation of privilege. Server-side request forgery, where a user-supplied URL makes the server call internal addresses such as a cloud metadata endpoint, is a common finding.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Encoding output for HTML',
+        goal: 'Show a user’s review on a page so that markup in it is displayed, not executed.',
+        code: ts(
+          `function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const review = '<img src=x onerror="alert(1)">Great read!';
+console.log(\`<p class="review">\${escapeHtml(review)}</p>\`);`,
+          `<p class="review">&lt;img src=x onerror=&quot;alert(1)&quot;&gt;Great read!</p>`,
+        ),
+        steps: [
+          'Encoding turns the characters that HTML treats as syntax into entities, so the browser displays the text instead of creating an image element with an event handler.',
+          'This payload has no `<script>` tag at all, which is why stripping script tags is not a defense.',
+          'HTML element content and quoted attributes need this encoding; JavaScript strings, URLs and CSS need their own. In practice let the template engine encode, and in browser code assign to `textContent` rather than `innerHTML`.',
+        ],
+      },
+      {
+        title: 'Checking ownership on every request',
+        goal: 'Let users download only their own documents, whatever id they put in the URL.',
+        code: ts(
+          `interface StoredDocument { id: number; ownerId: string; title: string }
+
+const documents = new Map<number, StoredDocument>([
+  [41, { id: 41, ownerId: 'u-1', title: 'Lease' }],
+  [42, { id: 42, ownerId: 'u-2', title: 'Payslip' }],
+]);
+
+type Result = { status: 200; body: StoredDocument } | { status: 404 };
+
+function getDocument(id: number, currentUserId: string): Result {
+  const found = documents.get(id);
+  // Same answer for "missing" and "not yours", so ids cannot be probed.
+  if (!found || found.ownerId !== currentUserId) return { status: 404 };
+  return { status: 200, body: found };
+}
+
+for (const id of [41, 42, 99]) {
+  const result = getDocument(id, 'u-1');
+  console.log(result.status === 200 ? \`\${id} 200 \${result.body.title}\` : \`\${id} \${result.status}\`);
+}`,
+          `41 200 Lease
+42 404
+99 404`,
+        ),
+        steps: [
+          '`currentUserId` comes from the authenticated session or token on the server, never from the request body or query string.',
+          'The ownership check runs in the server-side function itself, so it protects the API whether the request came from the app, `curl` or a script. Hiding links in the user interface protects nothing.',
+          'Random ids make guessing harder but are not access control: ids leak through logs, shared links and browser history.',
+          'In a real service, the check usually lives in the query (`WHERE id = $1 AND owner_id = $2`) or in a policy layer, so no endpoint can forget it.',
+        ],
+      },
+      {
+        title: 'A first-hour incident checklist',
+        goal: 'Respond to a compromised server in a way that limits damage and keeps evidence.',
+        code: text(`1. Contain    isolate the host from the network; revoke exposed credentials and tokens
+2. Preserve   snapshot disks and memory, export logs before retention or the attacker removes them
+3. Assess     what was accessed, from where, since when; which other systems trust this one
+4. Eradicate  remove the foothold and fix the entry point (patch, config, code)
+5. Recover    rebuild from known-good images, restore data, monitor closely
+6. Learn      blameless review, concrete follow-ups, update runbooks and threat models`),
+        steps: [
+          'Containment comes first because every hour of access lets the attacker go further.',
+          'Rebuilding immediately feels decisive but destroys the evidence needed to learn how the attacker got in and what else they touched.',
+          'Credential rotation is part of containment, because anything the compromised host could read must be assumed stolen.',
+        ],
+      },
+    ],
+    mistakes: [
+      {
+        title: 'Blocklisting dangerous characters',
+        text: 'Stripping quotes, semicolons or `<script>` looks like a defense, but attackers use encodings, other tags and event handlers, and legitimate data (names like O’Brien) breaks. Use parameters and output encoding, and allow-lists where structure must come from input.',
+      },
+      {
+        title: 'Changing state on GET requests',
+        text: 'A GET that transfers money or deletes data defeats `SameSite=Lax`, gets triggered by link previews and prefetching, and ends up in logs and browser history. Use POST, PUT or DELETE with anti-forgery protection for every state change.',
+      },
+      {
+        title: 'Binding requests onto entities',
+        text: 'Accepting the full entity from the request body lets a client set fields it should never control, such as a role or an owner. Bind to a request model with only the editable fields and map them explicitly.',
+      },
+      {
+        title: 'Cleaning history instead of rotating a leaked key',
+        text: 'Rewriting Git history or making the repository private does not reach clones and scrapers that already copied the secret. Revoke or rotate it first; clean up afterwards.',
+      },
+      {
+        title: 'Logging what users typed at sign-in',
+        text: 'A failed password is often one character away from the real one, and logs are copied to many systems and read by many people. Log the user id, source address and outcome, never the password or tokens.',
+      },
+    ],
+    api: [
+      {
+        name: 'Parameterized query',
+        signature: "query('... WHERE email = $1', [email])",
+        summary: 'SQL text and values travel separately; values are never parsed as SQL.',
+      },
+      {
+        name: 'Content-Security-Policy',
+        signature: "script-src 'self' 'nonce-RANDOM'; object-src 'none'; base-uri 'none'",
+        summary: 'Limits which scripts may run; a second layer against XSS.',
+      },
+      {
+        name: 'Set-Cookie attributes',
+        signature: 'HttpOnly; Secure; SameSite=Lax',
+        summary:
+          'Keeps session cookies away from scripts, plain HTTP and most cross-site requests.',
+      },
+      {
+        name: 'STRIDE',
+        signature:
+          'Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege',
+        summary: 'Threat categories to walk through for each component and data flow.',
+      },
+    ],
+    patterns: [
+      {
+        title: 'Security in the pipeline',
+        text: 'Teams run dependency scanning, secret scanning with push protection, and static analysis (for example GitHub code scanning with CodeQL) on every pull request, and treat new high-severity findings like failing tests.',
+      },
+      {
+        title: 'Threat modeling in design reviews',
+        text: 'A short STRIDE session on the data-flow diagram of each new feature, recorded next to the design, finds most access control, trust boundary and SSRF problems before they are coded, when they are cheapest to fix.',
+      },
+    ],
+    docs: [
+      doc('OWASP Top 10', 'https://owasp.org/Top10/'),
+      doc(
+        'OWASP Cross Site Scripting Prevention Cheat Sheet',
+        'https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html',
+      ),
+      doc(
+        'OWASP Cross-Site Request Forgery Prevention Cheat Sheet',
+        'https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html',
+      ),
+      doc(
+        'OWASP Password Storage Cheat Sheet',
+        'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html',
+      ),
+    ],
+  },
+  {
+    skillId: 'eng-agile-sdlc',
+    version: 1,
+    versions: 'The 2020 Scrum Guide, Kanban practices and common agile techniques as of 2026',
+    summary:
+      'How software teams plan, deliver and improve in short cycles: Scrum’s accountabilities, events and commitments, Kanban flow and WIP limits, user stories with testable acceptance criteria, honest estimation and forecasting, retrospectives that change things, and requirements, decisions and changes handled deliberately.',
+    objectives: [
+      'Describe Scrum’s accountabilities, events, artifacts and commitments, and apply them to everyday situations.',
+      'Use WIP limits and Little’s Law to improve flow on a Kanban board.',
+      'Write user stories with testable acceptance criteria and split large stories into vertical slices.',
+      'Estimate relatively, and forecast with ranges from a team’s own velocity.',
+      'Run retrospectives that lead to owned actions, and turn vague wishes into measurable requirements.',
+      'Record architecture decisions and manage risky changes deliberately.',
+    ],
+    introduction: [
+      {
+        kind: 'paragraph',
+        text: 'Agile delivery replaces one big plan with short cycles of building, showing and adjusting. Scrum is the most widely used framework for it. It defines three accountabilities: the Product Owner, accountable for maximizing the product’s value and for the Product Backlog, including its order; the Developers, who plan and do the work of each Sprint; and the Scrum Master, accountable for the team’s effectiveness by helping everyone understand and use Scrum (a servant leader, not a project manager).',
+      },
+      {
+        kind: 'list',
+        items: [
+          'The Sprint: a fixed length of one month or less, containing all the other events.',
+          'Sprint Planning: why this Sprint is valuable (the Sprint Goal), what can be done, and how.',
+          'Daily Scrum: 15 minutes for the Developers to inspect progress toward the Sprint Goal and adapt their plan. Planning, not status reporting.',
+          'Sprint Review: the team and stakeholders inspect the Increment and adapt the Product Backlog.',
+          'Sprint Retrospective: the team inspects how it worked and picks improvements.',
+        ],
+      },
+      {
+        kind: 'paragraph',
+        text: 'Each artifact has a commitment. The Product Backlog has the Product Goal, the Sprint Backlog has the Sprint Goal, and the Increment has the Definition of Done, the quality bar every item must meet to count as part of the Increment. Work that misses it is not shown as done and goes back to the Product Backlog. The Sprint Goal is the commitment; the selected items are a forecast that can be renegotiated with the Product Owner as the team learns.',
+      },
+      {
+        kind: 'paragraph',
+        text: 'Kanban focuses on flow rather than iterations. The board makes work visible, and work-in-progress (WIP) limits per column stop the team from starting more than it can finish. When a column is full, people help clear it instead of starting new work. Little’s Law ties the numbers together: average cycle time equals average work in progress divided by average throughput.',
+      },
+      {
+        kind: 'code',
+        caption: 'Flow and forecasting arithmetic.',
+        code: ts(
+          `// Little's Law: cycle time = WIP / throughput
+const throughputPerWeek = 4;
+for (const wip of [10, 6]) {
+  console.log(\`WIP \${wip}: about \${wip / throughputPerWeek} weeks per item\`);
+}
+
+// Forecast a range from the team's own recent velocity
+const velocities = [30, 26, 34, 28, 32];
+const remainingPoints = 150;
+const average = velocities.reduce((sum, v) => sum + v, 0) / velocities.length;
+const slowest = Math.min(...velocities);
+console.log(\`average \${average}, slowest \${slowest}\`);
+console.log(\`forecast: \${Math.ceil(remainingPoints / average)} to \${Math.ceil(remainingPoints / slowest)} sprints\`);`,
+          `WIP 10: about 2.5 weeks per item
+WIP 6: about 1.5 weeks per item
+average 30, slowest 26
+forecast: 5 to 6 sprints`,
+        ),
+      },
+      {
+        kind: 'note',
+        tone: 'tip',
+        text: 'Starting work early feels productive but lengthens every item’s cycle time. To deliver sooner, start less and finish more.',
+      },
+    ],
+    concepts: [
+      {
+        term: 'User stories',
+        text: 'A story describes value from a user’s point of view: As a (who), I want (what), so that (why). The why helps the team find the simplest solution and the Product Owner order the work. Good stories are small enough to finish in a few days, and are split vertically (a thin path that works end to end) rather than by layers or activities.',
+      },
+      {
+        term: 'Acceptance criteria',
+        text: 'Criteria state measurable outcomes and conditions so anyone can check them and get the same answer, including the rules that matter for security and edge cases. Writing them as concrete Given-When-Then examples with the business, before development, tests the shared understanding when fixing it is cheapest.',
+      },
+      {
+        term: 'Relative estimation',
+        text: 'Story points compare work with the team’s own reference stories, so they are not comparable between teams. In planning poker, a wide spread of votes is information: the highest and lowest voters explain their reasoning before a second vote. Averaging hides the risk or shortcut someone saw.',
+      },
+      {
+        term: 'Velocity is not a target',
+        text: 'Velocity is a planning aid for the team that produced it. Forecast with ranges from recent Sprints, not from the best one. When velocity becomes a target, estimates inflate and the number rises while delivered value does not (Goodhart’s law).',
+      },
+      {
+        term: 'Retrospectives that work',
+        text: 'Choose one or two improvements, make them concrete actions with an owner, put them in the next Sprint Backlog as real work, and check them at the next retrospective. A list of recurring complaints with no follow-through teaches the team that retrospectives change nothing.',
+      },
+      {
+        term: 'Requirements',
+        text: 'Functional requirements say what the system does; non-functional requirements say how well (performance, availability, security, accessibility, data residency) and need numbers to be testable. Vague words such as "real-time", "fast" or "secure" are the start of a conversation about the underlying need, not a specification.',
+      },
+      {
+        term: 'Decisions and changes',
+        text: 'An architecture decision record (ADR) captures the context, options, decision and consequences of a significant choice, in the repository; a later change gets a new record that supersedes the old one. Risky production changes, even "just an index" on a large table, are rehearsed on production-like data, scheduled, communicated, and come with a rollback plan.',
+      },
+    ],
+    examples: [
+      {
+        title: 'A story with testable criteria',
+        goal: 'Turn a stakeholder wish into a story the team can build, demo and verify.',
+        code: text(`Story
+  As a library member, I want to renew a borrowed book online,
+  so that I can keep reading without visiting the branch.
+
+Acceptance criteria
+  Scenario: Renewing a book nobody has reserved
+    Given I have borrowed "The Left Hand of Darkness", due on June 12
+    And nobody has reserved it
+    When I renew it on June 10
+    Then the new due date is June 26
+
+  Scenario: Renewing a reserved book
+    Given another member has reserved the book I borrowed
+    When I try to renew it
+    Then the renewal is refused and I see who to contact
+
+  Rule: a book can be renewed at most twice in a row`),
+        steps: [
+          'The story names a user, a capability and the value, so the Product Owner can order it and the team can look for the simplest solution.',
+          'Each scenario has one concrete context, one action and an observable outcome. Dates are specific, so there is no debate about what "two weeks later" means.',
+          'The refusal scenario and the renewal limit capture the rules that would otherwise surface as bugs during acceptance testing.',
+          'If the story is too large, split it by behavior: plain renewal first, the reservation rule and the limit as follow-up stories, each usable on its own.',
+        ],
+      },
+      {
+        title: 'An architecture decision record',
+        goal: 'Record why the team chose a message broker, so future members do not reopen the debate blindly.',
+        code: text(`# ADR 0007: Use a managed message broker for order events
+
+Status: Accepted (2026-04-14). Supersedes ADR 0003.
+
+Context
+  Order events reach four consumers through direct HTTP calls. Outages of one consumer
+  fail checkout, and adding a consumer requires changing the order service.
+
+Options considered
+  1. Keep HTTP calls, add retries
+  2. A managed broker with one subscription per consumer
+  3. A shared database table polled by consumers
+
+Decision
+  Option 2. The order service publishes events; each consumer owns a subscription.
+
+Consequences
+  + Consumer outages no longer affect checkout; new consumers need no order-service change
+  - Consumers must be idempotent; we operate a dead-letter queue and alerts`),
+        steps: [
+          'The context explains the problem in terms of forces, which code alone cannot show.',
+          'Listing rejected options answers the question new members will ask first: did you consider X?',
+          'Consequences include the costs, so they are owned rather than discovered.',
+          'The record lives in the repository next to the code and is never edited to say something different; a new ADR supersedes it.',
+        ],
+      },
+    ],
+    mistakes: [
+      {
+        title: 'Taking requests straight to the Developers',
+        text: 'A stakeholder who asks Developers mid-Sprint for an unrelated feature bypasses the Product Owner and endangers the Sprint Goal. Route the request to the Product Owner, who orders it in the Product Backlog.',
+      },
+      {
+        title: 'Hardening Sprints',
+        text: 'A recurring Sprint for testing and bug fixing means the earlier Increments were not really done. Strengthen the Definition of Done and build quality into every Sprint instead.',
+      },
+      {
+        title: 'Raising WIP limits whenever they are hit',
+        text: 'A full column signals a bottleneck. Raising the limit removes the signal and lets queues grow. Swarm on the bottleneck and look at why work piles up there.',
+      },
+      {
+        title: 'Comparing teams by velocity',
+        text: 'Points mean whatever each team’s reference stories make them mean, so 40 points in one team and 25 in another can be the same work. Comparing or targeting velocity invites inflation; look at outcomes and cycle time instead.',
+      },
+      {
+        title: 'Splitting stories by layer',
+        text: 'Separate stories for the database, the API and the UI deliver nothing usable until all are done, so feedback and integration problems come late. Split by user-visible behavior.',
+      },
+    ],
+    api: [
+      {
+        name: 'Scrum commitments',
+        signature: 'Product Goal | Sprint Goal | Definition of Done',
+        summary: 'What the Product Backlog, Sprint Backlog and Increment commit to.',
+      },
+      {
+        name: 'Little’s Law',
+        signature: 'cycle time = WIP / throughput',
+        summary: 'Fewer items in progress means each finishes sooner.',
+      },
+      {
+        name: 'User story template',
+        signature: 'As a <role>, I want <capability>, so that <benefit>',
+        summary: 'Who, what and why of a backlog item.',
+      },
+      {
+        name: 'INVEST',
+        signature: 'Independent, Negotiable, Valuable, Estimable, Small, Testable',
+        summary: 'A checklist for well-formed stories.',
+      },
+    ],
+    patterns: [
+      {
+        title: 'Example mapping before refinement ends',
+        text: 'For each story, the Product Owner, a developer and a tester spend a short session writing the rules on cards with concrete examples under each, and the open questions in a separate column. Stories with many questions are not ready; the examples become the acceptance tests.',
+      },
+      {
+        title: 'Flow metrics on the team board',
+        text: 'Teams track cycle time and throughput from their board alongside velocity, and use a cycle time percentile ("85% of items finish within 6 days") to answer "when will it be done" for single items.',
+      },
+    ],
+    docs: [
+      doc('What is Scrum?', 'https://learn.microsoft.com/en-us/devops/plan/what-is-scrum'),
+      doc('What is Kanban?', 'https://learn.microsoft.com/en-us/devops/plan/what-is-kanban'),
+      doc(
+        'Architecture decision record',
+        'https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record',
       ),
     ],
   },
