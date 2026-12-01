@@ -64,23 +64,25 @@ export interface SkillRow {
                 }
               </td>
               <td class="action">
-                @if (row.skill.lesson; as lesson) {
+                <div class="actions">
+                  @if (row.skill.lesson; as lesson) {
+                    <a
+                      class="btn btn--sm btn--link lesson-link"
+                      [routerLink]="[row.skill.id, 'lesson']"
+                      [title]="'Lesson, about ' + lesson.readingMinutes + ' min'"
+                    >
+                      Lesson <span class="sr-only">{{ row.skill.name }}</span>
+                    </a>
+                  }
                   <a
-                    class="btn btn--sm btn--link lesson-link"
-                    [routerLink]="[row.skill.id, 'lesson']"
-                    [title]="'Lesson, about ' + lesson.readingMinutes + ' min'"
+                    class="btn btn--sm"
+                    [class.btn--primary]="row.skill.id === highlight()"
+                    [routerLink]="[row.skill.id, 'practice']"
                   >
-                    Lesson <span class="sr-only">{{ row.skill.name }}</span>
+                    {{ row.progress?.attempts ? 'Continue' : 'Practice' }}
+                    <span class="sr-only">{{ row.skill.name }}</span>
                   </a>
-                }
-                <a
-                  class="btn btn--sm"
-                  [class.btn--primary]="row.skill.id === highlight()"
-                  [routerLink]="[row.skill.id, 'practice']"
-                >
-                  {{ row.progress?.attempts ? 'Continue' : 'Practice' }}
-                  <span class="sr-only">{{ row.skill.name }}</span>
-                </a>
+                </div>
               </td>
             </tr>
           }
@@ -127,8 +129,18 @@ export interface SkillRow {
       }
     }
     .action {
-      text-align: right;
       white-space: nowrap;
+    }
+    /* Lesson link and button centered on one line, the button a fixed width so the
+       links line up from row to row whatever the button says. */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-3);
+    }
+    .actions .btn:not(.btn--link) {
+      min-width: 92px;
     }
   `,
 })

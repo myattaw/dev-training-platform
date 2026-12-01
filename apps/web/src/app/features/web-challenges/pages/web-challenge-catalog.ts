@@ -180,28 +180,30 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
                     <a [routerLink]="[row.c.id]">{{ row.c.title }}</a>
                     <span class="summary text-secondary">{{ row.c.summary }}</span>
                   </td>
-                  <td class="frameworks">
-                    @for (f of row.c.frameworks; track f) {
-                      @if (browseOnly(f)) {
-                        <app-badge
-                          class="soon"
-                          [attr.title]="
-                            frameworkLabels[f] +
-                            ': available, but running it is not enabled on this server yet (browse only)'
-                          "
-                          >{{ frameworkLabels[f] }} · browse only</app-badge
-                        >
-                      } @else {
-                        <app-badge [color]="row.solvedIn.includes(f) ? 'green' : 'grey'">{{
-                          frameworkLabels[f]
-                        }}</app-badge>
+                  <td>
+                    <div class="frameworks">
+                      @for (f of row.c.frameworks; track f) {
+                        @if (browseOnly(f)) {
+                          <app-badge
+                            class="soon"
+                            [attr.title]="
+                              frameworkLabels[f] +
+                              ': available, but running it is not enabled on this server yet (browse only)'
+                            "
+                            >{{ frameworkLabels[f] }} · browse only</app-badge
+                          >
+                        } @else {
+                          <app-badge [color]="row.solvedIn.includes(f) ? 'green' : 'grey'">{{
+                            frameworkLabels[f]
+                          }}</app-badge>
+                        }
                       }
-                    }
-                    @for (f of row.c.comingSoon; track f) {
-                      <app-badge class="soon" [attr.title]="frameworkLabels[f] + ': coming soon'"
-                        >{{ frameworkLabels[f] }} · soon</app-badge
-                      >
-                    }
+                      @for (f of row.c.comingSoon; track f) {
+                        <app-badge class="soon" [attr.title]="frameworkLabels[f] + ': coming soon'"
+                          >{{ frameworkLabels[f] }} · soon</app-badge
+                        >
+                      }
+                    </div>
                   </td>
                   <td>{{ categoryLabels[row.c.category] }}</td>
                   <td><app-difficulty-badge [difficulty]="row.c.difficulty" /></td>
