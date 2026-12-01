@@ -25,11 +25,7 @@
           },
           "configurations": {
             "production": {
-              "optimization": {
-                "scripts": true,
-                "styles": { "minify": true, "inlineCritical": false },
-                "fonts": false
-              },
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
               "outputHashing": "all",
               "sourceMap": false,
               "budgets": []

@@ -16,7 +16,7 @@ async function answerAnything(page: Page): Promise<void> {
     await choice.check();
     return;
   }
-  const fields = question.locator('input[type="text"], textarea');
+  const fields = question.locator('input:not([type="radio"]):not([type="checkbox"]), textarea');
   for (let i = 0; i < (await fields.count()); i++) await fields.nth(i).fill('x');
 }
 
@@ -83,7 +83,7 @@ test.describe('Learning experience', () => {
   });
 
   test('Knowledge Check: no hints or reference, results only in the review', async ({ page }) => {
-    await page.goto('/skills/typescript/ts-union-types');
+    await page.goto('/skills/swift/swift-strings');
     await page.getByTestId('skill-intro').getByRole('link', { name: 'Knowledge Check' }).click();
     await expect(page).toHaveURL(/\/practice\?mode=check/);
     await expect(page.getByTestId('check-banner')).toContainText('Question 1 of 5');
@@ -99,13 +99,13 @@ test.describe('Learning experience', () => {
       if (i < 5) await expect(page.locator('.feedback-title')).toHaveCount(0);
     }
 
-    await expect(page).toHaveURL(/\/skills\/typescript\/ts-union-types\/check\/[0-9a-f-]{36}$/);
+    await expect(page).toHaveURL(/\/skills\/swift\/swift-strings\/check\/[0-9a-f-]{36}$/);
     await expect(page.getByTestId('check-score')).toContainText('of 5 correct');
     await expect(page.locator('.items > li')).toHaveCount(5);
     await expect(page.getByRole('heading', { name: 'Explanation' }).first()).toBeVisible();
 
     // The independent result is shown on the skill page, apart from practice.
-    await page.goto('/skills/typescript/ts-union-types');
+    await page.goto('/skills/swift/swift-strings');
     await expect(page.getByTestId('independent-result')).toContainText('best');
   });
 });
