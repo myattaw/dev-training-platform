@@ -52,7 +52,7 @@
               class="code"
               tabindex="0"
               [attr.aria-label]="a.title"
-            ><code>{{ a.snippet.source }}</code></pre>
+            ><code><app-code-tokens [source]="a.snippet.source" [language]="a.snippet.language" /></code></pre>
           </section>
         }
       </app-panel>
@@ -124,7 +124,10 @@
                 <app-instruction-blocks class="prompt" [blocks]="q.prompt" />
                 @if (q.format === 'multiple-choice') {
                   @if (q.code; as code) {
-                    <pre class="code" tabindex="0"><code>{{ code.source }}</code></pre>
+                    <pre
+                      class="code"
+                      tabindex="0"
+                    ><code><app-code-tokens [source]="code.source" [language]="code.language" /></code></pre>
                   }
                   <app-multiple-choice
                     [question]="q"

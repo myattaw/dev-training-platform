@@ -199,7 +199,9 @@
                       @case ('multiple-choice') {
                         @if (s.question.format === 'multiple-choice') {
                           @if (s.question.code; as code) {
-                            <pre class="code"><code>{{ code.source }}</code></pre>
+                            <pre
+                              class="code"
+                            ><code><app-code-tokens [source]="code.source" [language]="code.language" /></code></pre>
                           }
                           <app-multiple-choice
                             [question]="s.question"

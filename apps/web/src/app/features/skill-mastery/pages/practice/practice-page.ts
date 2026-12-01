@@ -1,3 +1,4 @@
+import { CodeTokens } from '../../../../shared/content/code-highlight/code-tokens';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -92,6 +93,7 @@ const isCheckReply = (r: AnswerResponse | CheckAnswerResponse): r is CheckAnswer
 @Component({
   selector: 'app-practice-page',
   imports: [
+    CodeTokens,
     NgTemplateOutlet,
     RouterLink,
     NotFound,
