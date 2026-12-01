@@ -86,7 +86,8 @@ const isCheckReply = (r: AnswerResponse | CheckAnswerResponse): r is CheckAnswer
  * - Learn & Practice (default): question on the left, the skill's reference
  *   on the right (a drawer on small screens and for SQL questions, whose
  *   workspace needs the full width). Hints, detailed feedback and review
- *   suggestions. Opening the reference costs nothing; hints reduce the gain.
+ *   suggestions. Opening the reference reduces the gain for the current
+ *   question like one hint, so it starts closed; hints reduce the gain too.
  * - Knowledge Check (`?mode=check`): a short independent assessment. No
  *   reference, no hints, no result until the end; then the review page.
  */
@@ -186,8 +187,13 @@ export class PracticePage {
   /* ---------------------------------------------------------- reference panel */
 
   protected readonly wide = mediaQuery(WIDE_LAYOUT);
-  /** Desktop preference, persisted: the column is shown unless the learner hid it. */
-  protected readonly referencePinned = signal(readString(REFERENCE_PREFERENCE_KEY) !== 'closed');
+  /**
+   * Desktop preference, persisted: closed unless the learner chose to keep it open
+   * (opening it reduces the credit for the question, so it never opens by itself).
+   */
+  protected readonly referencePinned = signal(readString(REFERENCE_PREFERENCE_KEY) === 'open');
+  /** The reference was shown at some point while answering the current question. */
+  protected readonly referenceUsed = signal(false);
   /** Drawer (small screens and SQL questions): opened on request only. */
   protected readonly drawerOpen = signal(false);
 
@@ -272,6 +278,13 @@ export class PracticePage {
   });
 
   constructor() {
+    // Any moment the reference is visible while a question is being answered counts,
+    // even if it is closed again before submitting.
+    effect(() => {
+      if (this.phase().kind === 'answering' && this.referenceVisible()) {
+        untracked(() => this.referenceUsed.set(true));
+      }
+    });
     // Start (or restart) whenever the skill or the mode in the URL changes.
     effect(() => {
       this.skillId();
@@ -286,6 +299,7 @@ export class PracticePage {
 
   protected async loadNext(): Promise<void> {
     this.phase.set({ kind: 'loading' });
+    this.referenceUsed.set(false);
     this.draft.set(null);
     this.hints.set([]);
     this.actionError.set(null);
@@ -319,7 +333,11 @@ export class PracticePage {
     this.busy.set('submit');
     this.actionError.set(null);
     try {
-      const response = await this.api.answer({ token: served.token, answer });
+      const response = await this.api.answer({
+        token: served.token,
+        answer,
+        ...(this.referenceUsed() && !this.checking() ? { referenceUsed: true } : {}),
+      });
       if (isCheckReply(response)) {
         this.session.update((s) => ({ ...s, answered: s.answered + 1 }));
         if (response.check.complete) {

@@ -20,6 +20,11 @@
         data-testid="reference-toggle"
         [attr.aria-expanded]="referenceVisible()"
         [attr.aria-controls]="referenceInline() ? 'skill-reference' : 'skill-reference-drawer'"
+        [title]="
+          referenceVisible()
+            ? 'Hide the reference'
+            : 'Opening the reference reduces the points for this question, like one hint.'
+        "
         (click)="toggleReference()"
       >
         <app-icon name="bookmark" [size]="14" />
@@ -139,7 +144,7 @@
         <strong>Mastery</strong> (0–100) is how much you have shown you know. Each tier can only
         take your mastery so far (Beginner up to 30, Elementary 50, Intermediate 70, Advanced 90),
         and 100 needs three first-time correct answers in a row at Advanced or Expert. Hints and
-        repeated questions earn less.
+        repeated questions earn less, and so does opening the reference.
       </p>
     </div>
   }
@@ -299,7 +304,8 @@
     }
   </div>
   <p class="reference-note text-secondary">
-    General material for this skill. Reading it does not affect your score; hints do.
+    General material for this skill. Opening it reduces the points for the current question, like
+    one hint.
   </p>
   @if (lessonValue(); as l) {
     <app-skill-reference [lesson]="l" />
@@ -411,6 +417,11 @@
         >
       }
     </p>
+    @if (f.referenceUsed) {
+      <p class="text-secondary small">
+        You opened the reference for this question: reduced credit.
+      </p>
+    }
     @if (f.repeat) {
       <p class="text-secondary small">You had answered this question before: reduced credit.</p>
     } @else if (f.cappedByTier && f.result === 'correct') {

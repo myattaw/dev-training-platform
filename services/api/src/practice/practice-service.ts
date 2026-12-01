@@ -257,6 +257,9 @@ export class PracticeService {
     const inCheck = token.checkId ? history.filter((a) => a.checkId === token.checkId) : [];
     const completesCheck =
       token.mode === 'check' && inCheck.length + 1 >= (token.checkLength ?? KNOWLEDGE_CHECK_LENGTH);
+    // Opening the reference costs as much as one hint (and, like a hint, the answer no
+    // longer shows independent knowledge). A check has no reference.
+    const referenceUsed = token.mode !== 'check' && request.referenceUsed === true;
 
     for (let tries = 0; tries < MAX_CONFLICT_RETRIES; tries++) {
       const current = await this.deps.store.getMastery(user.id, token.skillId);
@@ -266,7 +269,7 @@ export class PracticeService {
         {
           result: grade.result,
           difficulty: served.question.difficulty,
-          hintsUsed: token.hintsRevealed,
+          hintsUsed: token.hintsRevealed + (referenceUsed ? 1 : 0),
           repeat,
         },
         this.scoring,
@@ -305,6 +308,7 @@ export class PracticeService {
         tierBefore: migrateState(before.state).tier,
         tierAfter: outcome.state.tier,
         repeat,
+        ...(referenceUsed ? { referenceUsed: true } : {}),
         cappedByTier: outcome.cappedByTier,
       };
       const attempt: AttemptRecord = {
@@ -317,6 +321,7 @@ export class PracticeService {
         difficulty: served.question.difficulty,
         result: grade.result,
         hintsUsed: token.hintsRevealed,
+        ...(referenceUsed ? { referenceUsed: true } : {}),
         scoreBefore: before.state.score,
         scoreAfter: outcome.state.score,
         xpAwarded: outcome.xpAwarded,
@@ -527,6 +532,7 @@ function toAttemptSummary(a: AttemptRecord): AttemptSummary {
     difficulty: a.difficulty,
     result: a.result,
     hintsUsed: a.hintsUsed,
+    ...(a.referenceUsed ? { referenceUsed: true } : {}),
     scoreBefore: a.scoreBefore,
     scoreAfter: a.scoreAfter,
     xpAwarded: a.xpAwarded,

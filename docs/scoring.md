@@ -49,7 +49,9 @@ score past that difficulty's cap:
 Above a cap, that difficulty earns nothing more (`cappedByTier` in the response; the page says
 "Beginner questions can't raise your mastery further"). Gains are then adjusted:
 
-- **Hints**: × 1 with none, × 0.6 with one, × 0.3 with two or more.
+- **Hints**: × 1 with none, × 0.6 with one, × 0.3 with two or more. Opening the reference while
+  answering counts as one more hint (so × 0.6 alone, × 0.3 with a hint), and the answer is not
+  hint-free.
 - **Repeats** (a question this learner has already answered correctly): × 0.5, and repeats never
   count toward promotion or mastery.
 - **Partial** answers: × 0.5. They never lose points.

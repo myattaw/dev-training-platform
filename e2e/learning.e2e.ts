@@ -43,12 +43,17 @@ test.describe('Learning experience', () => {
     await expect(doc).toHaveAttribute('href', /^https:\/\/angular\.dev\//);
   });
 
-  test('desktop practice: the reference sits beside the question and remembers being hidden', async ({
+  test('desktop practice: the reference starts closed, sits beside the question and remembers being open', async ({
     page,
   }) => {
     await page.goto('/skills/angular/ng-app-structure/practice');
     const reference = page.locator('aside#skill-reference');
+    // Closed until asked for: opening it reduces the points for the question.
+    await expect(page.locator('.question')).toBeVisible();
+    await expect(reference).toBeHidden();
+    await page.getByTestId('reference-toggle').click();
     await expect(reference).toBeVisible();
+    await expect(reference).toContainText('reduces the points');
     await expect(page.locator('.question')).toBeVisible();
     // Side by side: the question column is wider than the reference (about 65 / 35).
     const q = await page.locator('.workspace .main').boundingBox();

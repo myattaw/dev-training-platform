@@ -57,6 +57,8 @@ export interface AttemptRecord {
   readonly difficulty: number;
   readonly result: AnswerResult;
   readonly hintsUsed: number;
+  /** The reference was open while answering (credit reduced like one more hint). */
+  readonly referenceUsed?: boolean;
   readonly scoreBefore: number;
   readonly scoreAfter: number;
   readonly xpAwarded: number;

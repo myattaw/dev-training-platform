@@ -78,7 +78,14 @@ export function parseHintRequest(body: unknown): HintRequest {
 
 export function parseAnswerRequest(body: unknown): AnswerRequest {
   const o = asObject(body, 'Request body');
-  return { token: parseToken(o['token']), answer: parseAnswer(o['answer']) };
+  const referenceUsed = o['referenceUsed'];
+  if (referenceUsed !== undefined && typeof referenceUsed !== 'boolean')
+    throw badRequest('"referenceUsed" must be true or false.');
+  return {
+    token: parseToken(o['token']),
+    answer: parseAnswer(o['answer']),
+    ...(referenceUsed ? { referenceUsed: true } : {}),
+  };
 }
 
 export function parseChallengeCodeRequest(body: unknown): ChallengeCodeRequest {

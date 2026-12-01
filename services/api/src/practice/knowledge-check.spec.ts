@@ -243,3 +243,61 @@ describe('Knowledge Check', () => {
     expect(history.skill.knowledgeCheck).toBeUndefined();
   });
 });
+
+describe('Reference use', () => {
+  async function practiceOnce(opts: { hint?: boolean; referenceUsed?: boolean; mode?: string }) {
+    const api = testApi();
+    const served = (await nextQuestion(api, opts.mode ? { mode: opts.mode } : {}))
+      .body as NextQuestionResponse;
+    if (opts.hint) {
+      const hint = await api.call('POST', '/api/skill-mastery/practice/hint', {
+        token: served.token,
+      });
+      expect(hint.status).toBe(200);
+    }
+    const res = await api.call('POST', '/api/skill-mastery/practice/answer', {
+      token: served.token,
+      answer: RIGHT[served.question.id],
+      ...(opts.referenceUsed ? { referenceUsed: true } : {}),
+    });
+    expect(res.status).toBe(200);
+    const history = (await api.call('GET', '/api/skill-mastery/skills/demo-skill/history'))
+      .body as HistoryResponse;
+    return { reply: res.body as AnswerResponse, history, served };
+  }
+
+  it('earns the same reduced credit as one hint, and is recorded', async () => {
+    const plain = await practiceOnce({});
+    const withHint = await practiceOnce({ hint: true });
+    const withReference = await practiceOnce({ referenceUsed: true });
+    expect(withHint.served.question.id).toBe(plain.served.question.id);
+    expect(withReference.reply.scoreAfter).toBe(withHint.reply.scoreAfter);
+    expect(withReference.reply.scoreAfter).toBeLessThan(plain.reply.scoreAfter);
+    expect(withReference.reply.referenceUsed).toBe(true);
+    expect(plain.reply.referenceUsed).toBeUndefined();
+    expect(withReference.history.attempts[0]?.referenceUsed).toBe(true);
+    expect(withReference.history.attempts[0]?.hintsUsed).toBe(0);
+  });
+
+  it('stacks with hints', async () => {
+    const both = await practiceOnce({ hint: true, referenceUsed: true });
+    const hint = await practiceOnce({ hint: true });
+    expect(both.reply.scoreAfter).toBeLessThan(hint.reply.scoreAfter);
+  });
+
+  it('is ignored in a Knowledge Check, which has no reference', async () => {
+    const check = await practiceOnce({ mode: 'check', referenceUsed: true });
+    expect(check.history.attempts[0]?.referenceUsed).toBeUndefined();
+  });
+
+  it('rejects a malformed flag', async () => {
+    const api = testApi();
+    const served = (await nextQuestion(api, {})).body as NextQuestionResponse;
+    const res = await api.call('POST', '/api/skill-mastery/practice/answer', {
+      token: served.token,
+      answer: RIGHT[served.question.id],
+      referenceUsed: 'yes',
+    });
+    expect(res.status).toBe(400);
+  });
+});
