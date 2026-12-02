@@ -717,6 +717,21 @@ ${API_CONTROLLER}`,
         ],
         why: 'Requests pass the security filters first: authentication filters establish the `SecurityContext`, and the authorization filter applies the rules from the `SecurityFilterChain`. A rejected request never reaches the controller. Spring Boot’s default is secure-by-default with a generated user password, which you replace with your own configuration.',
       },
+      {
+        key: 'several-chains',
+        question:
+          'Which statements about how Spring Security’s filter chain processes a request are true?',
+        correct: [
+          'A request rejected by an authorization rule never reaches the controller method.',
+          'An application can define several `SecurityFilterChain` beans, each limited with `securityMatcher`; the first chain that matches handles the request.',
+          'Authentication filters store the authenticated user in the `SecurityContext`, where later filters and the controller can read it.',
+        ],
+        wrong: [
+          'Spring Security is a `HandlerInterceptor` that runs after the controller has been chosen and invoked.',
+          'Every `SecurityFilterChain` bean is applied to every request, one after another.',
+        ],
+        why: '`FilterChainProxy` picks exactly one chain per request, the first (in `@Order`) whose matcher fits, which is how an API chain with bearer tokens can sit next to a form-login chain for the web pages. Inside it, authentication filters populate the `SecurityContext` and the authorization filter rejects requests before the `DispatcherServlet` is reached; interceptors would run far too late for that.',
+      },
     ],
   ),
   ...b.output(
@@ -789,6 +804,30 @@ public class Main {
           'The encoder must be a Spring bean; created with a factory method it has no algorithms.',
         ],
         why: '`DelegatingPasswordEncoder` reads the algorithm from the `{id}` prefix and refuses values without one. The real problem is that the old system kept plain-text passwords: hash them during the migration (or temporarily prefix with `{noop}` and force a reset), never store them as they are.',
+      },
+      {
+        key: 'unknown-id',
+        question:
+          'Imported users have BCrypt hashes, but the import script wrote the prefix in capitals. Why does the check throw?',
+        code: `import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+public class Main {
+    public static void main(String[] args) {
+        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        String storedPassword = "{BCRYPT}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG";
+        System.out.println(encoder.matches("summer2024", storedPassword));
+    }
+}`,
+        error: "There is no password encoder mapped for the id 'BCRYPT'",
+        correct:
+          'The `{id}` prefix is looked up exactly: `BCRYPT` is not the registered id `bcrypt`, so the encoder has no algorithm for it; rewrite the prefixes to `{bcrypt}` in the import.',
+        wrong: [
+          'BCrypt hashes must be stored without any prefix.',
+          'The raw password is wrong, and a mismatch always throws an exception.',
+          'The hash uses cost factor 10, which the delegating encoder no longer accepts.',
+        ],
+        why: '`DelegatingPasswordEncoder` maps ids to encoders with a case-sensitive lookup (`bcrypt`, `argon2@SpringSecurity_v5_8`, `noop` and so on). An unknown id is a configuration error, so it throws instead of returning `false`; a wrong password with a known id simply gives `false`. Without a prefix it would throw too, because no default encoder is configured for unprefixed values.',
       },
     ],
   ),
@@ -929,6 +968,49 @@ ${API_CONTROLLER}`,
         output: '403\n200',
         why: '`roles("ADMIN")` stores the authority `ROLE_ADMIN`, and `hasRole("ADMIN")` looks for exactly that. `authorities("ADMIN")` stores `ADMIN` without the prefix, so the operator is authenticated but denied. Use `hasAuthority("ADMIN")` for plain authorities, such as scopes from a token.',
       },
+      {
+        key: 'has-authority-rule',
+        question:
+          'The admin rule now uses `hasAuthority("ADMIN")`, and three accounts call the admin endpoint. What does this program print?',
+        code: `${SECURITY_IMPORTS}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+${SECURITY_MAIN_START}
+        for (String user : new String[] {"ops", "root", "sec"}) {
+            System.out.println(mvc.perform(get("/admin/stats").header("Authorization", basic(user, user + "-pw"))).andReturn().getResponse().getStatus());
+        }
+    }
+
+${BASIC}
+}
+
+@Configuration
+@EnableWebSecurity
+@EnableWebMvc
+class SecurityConfig {
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/admin/**").hasAuthority("ADMIN")
+                .anyRequest().authenticated())
+            .httpBasic(basic -> {});
+        return http.build();
+    }
+
+    @Bean
+    UserDetailsService users() {
+        return new InMemoryUserDetailsManager(
+            User.withUsername("ops").password("{noop}ops-pw").authorities("ADMIN").build(),
+            User.withUsername("root").password("{noop}root-pw").roles("ADMIN").build(),
+            User.withUsername("sec").password("{noop}sec-pw").authorities("ROLE_ADMIN").build());
+    }
+}
+
+${API_CONTROLLER}`,
+        output: '200\n403\n403',
+        why: '`hasAuthority("ADMIN")` compares the authority string exactly, with no prefix added. Only `ops` holds `ADMIN`. `roles("ADMIN")` stores `ROLE_ADMIN`, and so does `authorities("ROLE_ADMIN")`, so `root` and `sec` are authenticated but denied. They would pass `hasRole("ADMIN")` instead, which is the same check as `hasAuthority("ROLE_ADMIN")`.',
+      },
     ],
   ),
   ...b.output(
@@ -1063,6 +1145,52 @@ class ReportService {
           '`hasRole` expressions must be written as `hasRole("ROLE_ADMIN")`.',
         ],
         why: '`@EnableMethodSecurity` wraps beans with `@PreAuthorize` methods in a proxy that evaluates the expression against the current `SecurityContext`. It works on any bean, which protects services even when a new entry point forgets a URL rule. `hasRole` adds the `ROLE_` prefix itself.',
+      },
+      {
+        key: 'post-authorize',
+        question:
+          'Ann (role `USER`) loads two invoices through the service. Why does the second call fail?',
+        code: `import org.springframework.context.annotation.*;
+import org.springframework.security.access.prepost.PostAuthorize;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+public class Main {
+    public static void main(String[] args) {
+        var ctx = new AnnotationConfigApplicationContext(SecurityConfig.class, InvoiceService.class);
+        // What the authentication filter does for a logged-in request:
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+            "ann", null, AuthorityUtils.createAuthorityList("ROLE_USER")));
+        InvoiceService invoices = ctx.getBean(InvoiceService.class);
+        System.out.println(invoices.find(1));
+        System.out.println(invoices.find(2));
+    }
+}
+
+@Configuration
+@EnableMethodSecurity
+class SecurityConfig {}
+
+record Invoice(long id, String owner) {}
+
+class InvoiceService {
+    @PostAuthorize("returnObject.owner() == authentication.name")
+    Invoice find(long id) {
+        System.out.println("loading invoice " + id);
+        return new Invoice(id, id == 1 ? "ann" : "bob");
+    }
+}`,
+        error: 'AuthorizationDeniedException: Access Denied',
+        correct:
+          '`@PostAuthorize` checks the returned invoice after the method has run: invoice 2 belongs to bob, not ann, so the proxy withholds the result and denies the call.',
+        wrong: [
+          'The method never runs for invoice 2, because `@PostAuthorize` is evaluated before the call like `@PreAuthorize`.',
+          '`returnObject` is only available in `@PreAuthorize` expressions, so the expression fails.',
+          'A `USER` may call a secured method only once per authentication.',
+        ],
+        why: 'The program prints `loading invoice 1`, the first invoice, then `loading invoice 2` before failing: the method body ran, and only its result was checked against `authentication.name`. That makes `@PostAuthorize` a fit for ownership checks on loaded objects, but the method must not have side effects, because they happen even when access is denied.',
       },
     ],
   ),

@@ -355,6 +355,19 @@ log.debug("card checked")`,
         ],
         why: 'The technical 500 page exposes code, paths and configuration (Django masks settings with names like `SECRET` or `PASSWORD`, but not everything sensitive). Query logging in debug mode also grows memory. `ALLOWED_HOSTS` is a separate protection.',
       },
+      {
+        key: 'debug-404-page',
+        question:
+          'A production site was left with `DEBUG = True`. What does a visitor see when they request a URL that does not exist?',
+        correct:
+          'A technical 404 page that lists the project’s URL patterns, giving an attacker a map of the site.',
+        wrong: [
+          'A plain “Not Found” page, because debug mode only changes the 500 error page.',
+          'A redirect to the home page, which debug mode adds for unknown URLs.',
+          'An empty response with status 200.',
+        ],
+        why: 'In debug mode an unmatched URL shows the patterns Django tried, in order, including admin and internal routes. Together with the detailed 500 page, that is why debug mode must stay off in production; with `DEBUG = False`, Django shows the plain 404 page (or your `404.html`).',
+      },
     ],
   ),
   ...b.outputChoice(
@@ -517,6 +530,41 @@ print(static("css/site.css"))`,
         ],
         why: "The storage looks the file up in the manifest that `collectstatic` writes and raises `ValueError: Missing staticfiles manifest entry for 'css/site.css'`. Hashed names (`site.3f2a1c.css`) let browsers cache files forever, but `collectstatic` must be part of every deployment. With `DEBUG = True` the unhashed name is used, which is why this only shows up in production.",
       },
+      {
+        key: 'file-not-collected',
+        question:
+          'Production uses `ManifestStaticFilesStorage`, and `collectstatic` ran during the deployment. Pages that link `css/site.css` work, but the new dashboard page fails. What is the cause?',
+        code: djangoProgram(
+          `import json
+import os
+from django.templatetags.static import static
+
+os.makedirs("/tmp/static", exist_ok=True)
+with open("/tmp/static/staticfiles.json", "w") as f:  # what collectstatic wrote
+    json.dump({"version": "1.1", "paths": {"css/site.css": "css/site.4b1e2a.css"}}, f)
+
+print(static("css/site.css"))
+print(static("js/charts.js"))`,
+          {
+            apps: ['django.contrib.staticfiles'],
+            settings: [
+              'DEBUG=False',
+              'STATIC_URL="static/"',
+              'STATIC_ROOT="/tmp/static"',
+              'STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"}}',
+            ],
+          },
+        ),
+        error: 'ValueError',
+        correct:
+          'The manifest has no entry for `js/charts.js`: the file was not in any static directory when `collectstatic` ran (missing, misspelled, or added after it).',
+        wrong: [
+          '`ManifestStaticFilesStorage` can only hash CSS files.',
+          'Each `{% static %}` path must be listed in `STATICFILES_DIRS`.',
+          'The manifest can hold only one entry per deployment.',
+        ],
+        why: "The first link resolves to its hashed name (`/static/css/site.4b1e2a.css`); the second raises `ValueError: Missing staticfiles manifest entry for 'js/charts.js'`, because the storage is strict by default. The manifest only knows the files `collectstatic` found, so a missing or misspelled file breaks the page instead of producing a silent 404 for the script.",
+      },
     ],
   ),
   ...b.concept(
@@ -536,6 +584,18 @@ print(static("css/site.css"))`,
           'Add each file’s URL to `urlpatterns`.',
         ],
         why: '`runserver` serves static files only in debug mode, as a development convenience. `collectstatic` gathers files from every app into `STATIC_ROOT` (optionally with hashed names for caching), where a dedicated server serves them efficiently. Turning debug on in production is never the fix.',
+      },
+      {
+        key: 'source-vs-root',
+        question: 'Where should a project’s own CSS files live, and how do they reach production?',
+        correct:
+          'In an app’s `static/` folder (or a directory listed in `STATICFILES_DIRS`); `collectstatic` copies them into `STATIC_ROOT`, a generated folder that is never edited by hand.',
+        wrong: [
+          'Directly in `STATIC_ROOT`, committed to the repository, so `collectstatic` is not needed.',
+          'In `MEDIA_ROOT`, next to the files users upload.',
+          'In the templates directory, so the template loader serves them.',
+        ],
+        why: 'Source files live with the apps (found by the app directories finder) or in `STATICFILES_DIRS`; `STATIC_ROOT` is the output of `collectstatic` and is overwritten on every deployment. `MEDIA_ROOT` is for user uploads, which must stay separate from trusted code, and templates are never served as files.',
       },
     ],
   ),

@@ -163,6 +163,49 @@ class CustomerService {
         blanks: { modifier: ['final'], assign: ['this.customers = customers;'] },
         why: 'A `final` field assigned in the constructor makes the dependency mandatory and immutable. `@Service` is a `@Component` stereotype that component scanning picks up; here the class is registered explicitly, which works the same.',
       },
+      {
+        key: 'two-collaborators',
+        prompt: 'Complete the constructor so that Spring injects both collaborators.',
+        template: `import org.springframework.context.annotation.*;
+import org.springframework.stereotype.Service;
+
+public class Main {
+    public static void main(String[] args) {
+        var ctx = new AnnotationConfigApplicationContext(InvoiceRepository.class, TaxCalculator.class, InvoiceService.class);
+        System.out.println(ctx.getBean(InvoiceService.class).totalWithTax(3));
+    }
+}
+
+class InvoiceRepository {
+    int netTotal(long id) { return 100 * (int) id; }
+}
+
+class TaxCalculator {
+    int addTax(int net) { return net + net / 5; }
+}
+
+@Service
+class InvoiceService {
+    private final InvoiceRepository invoices;
+    private final TaxCalculator taxes;
+
+    InvoiceService({{blank:params}}) {
+        this.invoices = invoices;
+        this.taxes = taxes;
+    }
+
+    int totalWithTax(long id) { return taxes.addTax(invoices.netTotal(id)); }
+}`,
+        blanks: {
+          params: [
+            'InvoiceRepository invoices, TaxCalculator taxes',
+            'TaxCalculator taxes, InvoiceRepository invoices',
+            'InvoiceRepository invoices,TaxCalculator taxes',
+            'TaxCalculator taxes,InvoiceRepository invoices',
+          ],
+        },
+        why: 'Each dependency is a constructor parameter, matched by type, so the order does not matter. With a single constructor no `@Autowired` is needed. Both fields are `final` and assigned in the constructor, so the service can never exist without its collaborators, and a test can pass fakes directly.',
+      },
     ],
   ),
   ...b.multi(
@@ -951,6 +994,40 @@ class TransferService {
 ${TX_DB}`,
         output: 'logged: no account 3\n[70, 50]',
         why: 'The exception is caught inside the method, which then returns normally, so the transaction commits and 30 disappears. Catching and logging is not handling: rethrow, or call `TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()` if you must not throw.',
+      },
+      {
+        key: 'caught-by-caller',
+        code: `${TX_IMPORTS}
+
+public class Main {
+    public static void main(String[] args) {
+        var ctx = new AnnotationConfigApplicationContext(Db.class, TransferService.class);
+        try {
+            ctx.getBean(TransferService.class).transfer(1, 3, 30);
+        } catch (IllegalStateException e) {
+            System.out.println("caller logged: " + e.getMessage());
+        }
+        balances(ctx.getBean(JdbcClient.class));
+    }
+
+${BALANCES}
+}
+
+class TransferService {
+    private final JdbcClient jdbc;
+    TransferService(JdbcClient jdbc) { this.jdbc = jdbc; }
+
+    @Transactional
+    void transfer(int from, int to, int amount) {
+        jdbc.sql("update account set balance = balance - ? where id = ?").params(amount, from).update();
+        int rows = jdbc.sql("update account set balance = balance + ? where id = ?").params(amount, to).update();
+        if (rows == 0) throw new IllegalStateException("no account " + to);
+    }
+}
+
+${TX_DB}`,
+        output: 'caller logged: no account 3\n[100, 50]',
+        why: 'The exception leaves `transfer` through the transactional proxy, which rolls the debit back before rethrowing it. Catching it afterwards in the caller does not undo the rollback: the transaction is already finished. What matters is whether the exception crosses the `@Transactional` boundary, not whether someone catches it later.',
       },
     ],
   ),

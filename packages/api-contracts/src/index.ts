@@ -164,6 +164,12 @@ export type AnswerPayload =
 export interface AnswerRequest {
   readonly token: string;
   readonly answer: AnswerPayload;
+  /**
+   * The learner opened the skill reference while answering this question: the
+   * answer earns reduced credit, as with one hint (ignored in a Knowledge Check,
+   * which has no reference). Reported by the page, so an honest signal, not proof.
+   */
+  readonly referenceUsed?: boolean;
 }
 
 export type AnswerResult = 'correct' | 'partial' | 'incorrect';
@@ -198,6 +204,8 @@ export interface AnswerResponse {
   readonly tierAfter: number;
   /** This question had been answered correctly before (reduced credit). */
   readonly repeat: boolean;
+  /** The reference was open while answering (reduced credit, like one hint). */
+  readonly referenceUsed?: boolean;
   /** The score did not rise (fully) because this question's tier caps it lower. */
   readonly cappedByTier: boolean;
 }
@@ -242,6 +250,8 @@ export interface AttemptSummary {
   readonly difficulty: number;
   readonly result: AnswerResult;
   readonly hintsUsed: number;
+  /** The reference was open while answering. Absent: it was not (or before this was recorded). */
+  readonly referenceUsed?: boolean;
   readonly scoreBefore: number;
   readonly scoreAfter: number;
   readonly xpAwarded: number;

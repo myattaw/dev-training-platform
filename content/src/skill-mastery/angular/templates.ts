@@ -1290,6 +1290,24 @@ export const twoWayBinding: readonly QuestionSource[] = [
         ],
         why: 'The banana-in-a-box syntax relies on the `xChange` naming convention, and the target must be writable: a field, a property path or a writable signal.',
       },
+      {
+        key: 'model-child',
+        question:
+          'A child component declares `stars = model(0)` and a parent uses `<app-rating [(stars)]="rating" />`. Which statements are true?',
+        options: [
+          'Calling `this.stars.set(4)` inside the child also updates `rating` in the parent',
+          '`model()` declares both an input `stars` and an output `starsChange`',
+          'A one-way binding such as `<app-rating [stars]="3" />` is also allowed',
+          '`rating` must be a signal: a plain field cannot be bound with `[(stars)]`',
+          'The parent sees the new value only after it calls `stars()` itself',
+        ],
+        correct: [
+          'Calling `this.stars.set(4)` inside the child also updates `rating` in the parent',
+          '`model()` declares both an input `stars` and an output `starsChange`',
+          'A one-way binding such as `<app-rating [stars]="3" />` is also allowed',
+        ],
+        why: 'A model input is an input plus a matching `starsChange` output: writing to it emits the change, and the two-way binding writes it back into `rating`, which may be a plain field or a writable signal. It still works as an ordinary input for one-way bindings.',
+      },
     ],
   ),
 ];

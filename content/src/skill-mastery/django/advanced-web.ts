@@ -166,6 +166,38 @@ print(first.status_code, second.status_code, len(second.content), len(calls))`,
         wrong: ['200 200 11 2', '200 304 0 2', '200 304 11 1'],
         why: 'The `etag` decorator computes the ETag first. When the client sends a matching `If-None-Match`, Django answers 304 Not Modified with no body and never calls the view, so the expensive rendering runs once. The ETag function must be cheap and must change whenever the content changes.',
       },
+      {
+        key: 'etag-changed',
+        code: djangoProgram(
+          `from django.http import HttpResponse
+from django.test import Client
+from django.urls import path
+from django.views.decorators.http import etag
+
+calls = []
+version = {"n": 1}
+
+def price_list_etag(request):
+    return f"prices-v{version['n']}"
+
+@etag(price_list_etag)
+def price_list(request):
+    calls.append("render")
+    return HttpResponse("all prices")
+
+urlpatterns = [path("prices/", price_list)]
+
+c = Client()
+first = c.get("/prices/")
+version["n"] = 2
+second = c.get("/prices/", headers={"If-None-Match": first["ETag"]})
+print(second.status_code, second["ETag"], len(calls))`,
+          urls,
+        ),
+        correct: '200 "prices-v2" 2',
+        wrong: ['304 "prices-v1" 1', '304 "prices-v2" 1', '200 "prices-v1" 2'],
+        why: 'The client still holds the ETag of version 1, but the ETag function now returns version 2, so `If-None-Match` does not match: Django calls the view (the second render) and sends the full 200 response with the new, quoted ETag. A 304 is only sent while the ETag the client holds is still current, which is why the ETag must change whenever the content does.',
+      },
     ],
   ),
 ];
@@ -207,6 +239,40 @@ Booking.objects.create(start=14, end=14)`),
         ],
         why: 'The condition `Q(end__gt=F("start"))` becomes `CHECK ("end" > "start")` in the table, so `14 > 14` fails with `CHECK constraint failed: end_after_start`. Rules that involve several fields of one row are a good fit for check constraints, because every write path (forms, bulk updates, scripts) is covered.',
       },
+      {
+        key: 'bulk-update',
+        question: 'A price campaign raises every sale price by 10, and the update fails. Why?',
+        code: dbProgram(`from django.db import connection, models
+from django.db.models import F, Q
+
+class Offer(models.Model):
+    price = models.IntegerField()
+    sale_price = models.IntegerField()
+
+    class Meta:
+        app_label = "shop"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(sale_price__lte=F("price")), name="sale_not_above_price"
+            ),
+        ]
+
+with connection.schema_editor() as editor:
+    editor.create_model(Offer)
+
+Offer.objects.create(price=100, sale_price=80)
+Offer.objects.create(price=50, sale_price=50)
+Offer.objects.update(sale_price=F("sale_price") + 10)`),
+        error: 'IntegrityError',
+        correct:
+          'The constraint requires `sale_price <= price`; the second offer would go to 60 with a price of 50, so the database rejects the whole UPDATE even though `update()` skips model validation.',
+        wrong: [
+          '`update()` calls `full_clean()` on every row, and the second offer fails validation.',
+          '`F()` cannot be combined with arithmetic inside `update()`.',
+          'A check constraint cannot compare two columns, so every write to the table fails.',
+        ],
+        why: 'The condition becomes `CHECK ("sale_price" <= "price")` in the table. `update()` runs a single SQL UPDATE without calling `save()` or `full_clean()`, yet the database still checks every changed row, and one violation (60 > 50) fails the statement with `CHECK constraint failed: sale_not_above_price`. That is the advantage of a constraint over a `clean()` method: bulk updates cannot bypass it.',
+      },
     ],
   ),
   ...b.output(
@@ -246,6 +312,37 @@ except ValidationError as e:
 print(Product.objects.count())`),
         output: "['__all__', 'sku']\nProduct with this Sku already exists.\n1",
         why: 'Since Django 4.1, model validation also checks `Meta.constraints`, so `full_clean()` reports both problems as a `ValidationError` before any INSERT: the duplicate SKU under its field, and the check constraint under `__all__` because it is not tied to one field. Model forms call the same validation, which turns database rules into friendly form errors.',
+      },
+      {
+        key: 'unique-together-exclude',
+        code: dbProgram(`from django.core.exceptions import ValidationError
+from django.db import connection, models
+
+class Seat(models.Model):
+    event = models.CharField(max_length=20)
+    number = models.IntegerField()
+
+    class Meta:
+        app_label = "tickets"
+        constraints = [
+            models.UniqueConstraint(fields=["event", "number"], name="one_ticket_per_seat"),
+        ]
+
+with connection.schema_editor() as editor:
+    editor.create_model(Seat)
+
+Seat.objects.create(event="gala", number=5)
+candidate = Seat(event="gala", number=5)
+try:
+    candidate.full_clean()
+except ValidationError as e:
+    print(sorted(e.message_dict))
+    print(e.message_dict["__all__"][0])
+candidate.full_clean(exclude=["number"])
+print("valid without number")`),
+        output:
+          "['__all__']\nSeat with this Event and Number already exists.\nvalid without number",
+        why: 'A `UniqueConstraint` over two fields is not tied to either field, so its error goes under `__all__`, with a message naming both fields. Constraints that involve an excluded field are skipped, which is why the second `full_clean(exclude=["number"])` passes: a model form excludes the fields it does not show, so a constraint on a hidden field is only caught by the database when saving.',
       },
     ],
   ),
@@ -370,6 +467,38 @@ with connection.schema_editor() as editor:
         ],
         why: "Operations run in order, and `apps.get_model()` returns the model as the state stands at that operation, so `Page(views=10)` fails with `TypeError: Page() got unexpected keyword arguments: 'views'`. That ordering is exactly what makes historical models safe: the code matches the schema at that moment.",
       },
+      {
+        key: 'field-renamed-earlier',
+        question: 'The data migration runs after a rename. Why does it fail?',
+        code: dbProgram(`from django.db import connection, migrations, models
+from django.db.migrations.state import ProjectState
+
+def seed(apps, schema_editor):
+    Product = apps.get_model("shop", "Product")
+    Product.objects.create(code="A-100")
+
+class Migration(migrations.Migration):
+    operations = [
+        migrations.CreateModel("Product", [
+            ("id", models.AutoField(primary_key=True)),
+            ("code", models.CharField(max_length=20)),
+        ]),
+        migrations.RenameField("product", "code", "sku"),
+        migrations.RunPython(seed),
+    ]
+
+with connection.schema_editor() as editor:
+    Migration("0001_initial", "shop").apply(ProjectState(), editor)`),
+        error: 'TypeError',
+        correct:
+          'After `RenameField`, the historical `Product` only has `sku`; the data migration must use the new name (or run before the rename).',
+        wrong: [
+          '`RenameField` only renames the database column, so the model still needs `db_column="code"`.',
+          '`apps.get_model()` returns the current model from `models.py`, which has no `code` field.',
+          '`RunPython` cannot run in the same migration as a schema change on SQLite.',
+        ],
+        why: "`apps.get_model()` returns the model as the earlier operations left it. `RenameField` renamed `code` to `sku` in both the state and the table, so `Product(code=...)` fails with `TypeError: Product() got unexpected keyword arguments: 'code'`. Data migrations must use the field names of the migration state at their position, not of `models.py` today or of an older schema.",
+      },
     ],
   ),
 ];
@@ -409,6 +538,34 @@ print(form.is_valid())
 print(acc.name, Account.objects.get().name)`),
         output: 'True\nAda L. Ada',
         why: 'Editing your own record with an unchanged email is valid: the unique check excludes the instance itself. Validation also writes the cleaned values onto the instance (`_post_clean()`), so `acc.name` already changed in memory while the database row did not; only `form.save()` writes it. Code that reuses the instance after a failed or unsaved form can show values that were never stored.',
+      },
+      {
+        key: 'duplicate-email',
+        code: dbProgram(`from django import forms
+from django.db import connection, models
+
+class Account(models.Model):
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=30)
+
+    class Meta:
+        app_label = "users"
+
+class AccountForm(forms.ModelForm):
+    class Meta:
+        model = Account
+        fields = ["email", "name"]
+
+with connection.schema_editor() as editor:
+    editor.create_model(Account)
+
+Account.objects.create(email="ada@example.com", name="Ada")
+grace = Account.objects.create(email="grace@example.com", name="Grace")
+form = AccountForm({"email": "ada@example.com", "name": "Grace H."}, instance=grace)
+print(form.is_valid(), list(form.errors))
+print(grace.email, grace.name, Account.objects.get(pk=grace.pk).email)`),
+        output: "False ['email']\nada@example.com Grace H. grace@example.com",
+        why: 'Another account already uses the email, so the unique check (which only excludes Grace’s own row) fails on the `email` field. That check runs after the cleaned values were copied onto the instance, so the in-memory `grace` now carries the rejected email and the new name, while the database row is unchanged. Re-display the form after a failure, not the instance.',
       },
     ],
   ),

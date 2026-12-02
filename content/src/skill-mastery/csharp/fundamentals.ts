@@ -723,6 +723,28 @@ static string Sign(int n) => n switch
         output: 'SwitchExpressionException',
         why: 'A switch expression must produce a value. When no arm matches, it throws `SwitchExpressionException`, which is why the compiler warns about non-exhaustive switches.',
       },
+      {
+        key: 'unnamed-enum-value',
+        code: `try
+{
+    Console.WriteLine(Label(Level.High));
+    Console.WriteLine(Label((Level)2));
+}
+catch (Exception e)
+{
+    Console.WriteLine(e.GetType().Name);
+}
+
+static string Label(Level level) => level switch
+{
+    Level.Low => "low",
+    Level.High => "high",
+};
+
+enum Level { Low, High }`,
+        output: 'high\nSwitchExpressionException',
+        why: 'The arms cover every named member of `Level`, but an enum variable can hold any value of its underlying type, such as `(Level)2`. No arm matches that value, so the switch expression throws. The compiler warns about exactly this case (an unnamed enum value is not handled); add a `_ =>` arm that throws a meaningful exception or returns a fallback.',
+      },
     ],
   ),
   ...csOutputFamily(

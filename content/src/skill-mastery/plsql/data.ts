@@ -26,6 +26,19 @@ END;
         output: 'Ada\nLinus',
         why: 'The loop runs once per row of the query, in its `ORDER BY` order, with `r` holding the current row. Opening, fetching and closing the cursor happen automatically.',
       },
+      {
+        key: 'top-salaries',
+        tables: true,
+        code: `BEGIN
+  FOR r IN (SELECT name, salary FROM employees
+            WHERE salary >= 4500 ORDER BY salary DESC) LOOP
+    DBMS_OUTPUT.PUT_LINE(r.name || ' ' || r.salary);
+  END LOOP;
+END;
+/`,
+        output: 'Ada 5000\nGrace 4500',
+        why: 'Only Ada (5000) and Grace (4500) earn at least 4500, highest first. The record `r` has one field per selected column, so `r.name` and `r.salary` are both available.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -72,6 +85,20 @@ END;
       blanks: { row: ['%ROWTYPE'] },
       why: '`%ROWTYPE` declares a record with one field per column, named like the columns, so `SELECT *` fits it and stays correct when columns are added.',
     },
+    {
+      key: 'department',
+      prompt:
+        'The `departments` table has the columns `id` and `name`. Complete the declaration so `v_dept` is a record with all the columns of `departments`.',
+      template: `DECLARE
+  v_dept {{blank:row}};
+BEGIN
+  SELECT * INTO v_dept FROM departments WHERE id = 20;
+  DBMS_OUTPUT.PUT_LINE(v_dept.id || ' ' || v_dept.name);
+END;
+/`,
+      blanks: { row: ['departments%ROWTYPE'] },
+      why: 'The full declaration is the table name followed by `%ROWTYPE`: `v_dept departments%ROWTYPE` has the fields `id` and `name`, matching what `SELECT *` returns (here 20 Sales).',
+    },
   ]),
   ...plsqlOutputFamily(
     'plsql-explicit-cursor',
@@ -98,6 +125,27 @@ END;
 /`,
         output: '9000',
         why: 'The cursor returns Ada (5000) and Linus (4000). The loop stops when a `FETCH` finds no more rows, so the total is 9000.',
+      },
+      {
+        key: 'name-list',
+        tables: true,
+        code: `DECLARE
+  CURSOR c_paid IS SELECT name FROM employees WHERE salary > 3500 ORDER BY id;
+  v_name employees.name%TYPE;
+  v_list VARCHAR2(100);
+BEGIN
+  OPEN c_paid;
+  LOOP
+    FETCH c_paid INTO v_name;
+    EXIT WHEN c_paid%NOTFOUND;
+    v_list := v_list || v_name || ';';
+  END LOOP;
+  CLOSE c_paid;
+  DBMS_OUTPUT.PUT_LINE(v_list);
+END;
+/`,
+        output: 'Ada;Linus;Grace;',
+        why: 'Ada, Linus and Grace earn more than 3500 (Alan does not), fetched in id order. Each name is appended with a semicolon; the fourth `FETCH` finds nothing and the loop exits before appending again.',
       },
     ],
   ),
@@ -126,6 +174,27 @@ END;
         blanks: { attr: ['%NOTFOUND'] },
         why: '`%NOTFOUND` is TRUE once a `FETCH` returns no row. (`%FOUND` is its opposite, `%ROWCOUNT` counts the rows fetched so far, and `%ISOPEN` tells whether the cursor is open.)',
       },
+      {
+        key: 'condition',
+        tables: true,
+        prompt:
+          'Write the whole condition that ends the loop once `c_emp` has no more rows to fetch.',
+        template: `DECLARE
+  CURSOR c_emp IS SELECT name FROM employees WHERE dept_id = 10 ORDER BY name;
+  v_name employees.name%TYPE;
+BEGIN
+  OPEN c_emp;
+  LOOP
+    FETCH c_emp INTO v_name;
+    EXIT WHEN {{blank:cond}};
+    DBMS_OUTPUT.PUT_LINE(v_name);
+  END LOOP;
+  CLOSE c_emp;
+END;
+/`,
+        blanks: { cond: ['c_emp%NOTFOUND', 'NOT c_emp%FOUND'] },
+        why: 'A cursor attribute is written after the cursor name: `c_emp%NOTFOUND` is TRUE once a `FETCH` returns no row. (`SQL%NOTFOUND` would describe the implicit cursor of the last SQL statement, not `c_emp`.)',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -145,6 +214,17 @@ END;
 /`,
         output: 'No employee 99',
         why: 'Unlike `SELECT … INTO`, an `UPDATE` or `DELETE` that matches no row raises nothing; check `SQL%NOTFOUND` (or `SQL%ROWCOUNT = 0`) yourself.',
+      },
+      {
+        key: 'zero-rows',
+        tables: true,
+        code: `BEGIN
+  UPDATE employees SET salary = 0 WHERE name = 'Bob';
+  DBMS_OUTPUT.PUT_LINE(SQL%ROWCOUNT || ' rows changed');
+END;
+/`,
+        output: '0 rows changed',
+        why: 'No employee is called Bob, so the `UPDATE` changes nothing, raises no exception, and the block carries on: `SQL%ROWCOUNT` is 0.',
       },
     ],
   ),
@@ -172,6 +252,27 @@ END;
         output: 'Ada\nLinus\nLinus',
         why: 'The third `FETCH` finds no row and leaves `v_name` unchanged, so Linus is printed again before the `EXIT` check. Put `EXIT WHEN c%NOTFOUND` right after the `FETCH`.',
       },
+      {
+        key: 'total-twice',
+        tables: true,
+        code: `DECLARE
+  CURSOR c IS SELECT salary FROM employees WHERE dept_id = 20;
+  v_salary employees.salary%TYPE;
+  v_total  NUMBER := 0;
+BEGIN
+  OPEN c;
+  LOOP
+    FETCH c INTO v_salary;
+    v_total := v_total + v_salary;
+    EXIT WHEN c%NOTFOUND;
+  END LOOP;
+  CLOSE c;
+  DBMS_OUTPUT.PUT_LINE(v_total);
+END;
+/`,
+        output: '9000',
+        why: 'Department 20 has only Grace (4500). The second `FETCH` finds no row but leaves `v_salary` at 4500, and it is added again before the `EXIT` check: 9000 instead of 4500.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -193,6 +294,21 @@ END;
         output: '1',
         why: 'The `SELECT … INTO` ran after the `UPDATE`, so `SQL%ROWCOUNT` now describes it: one row fetched. Save `SQL%ROWCOUNT` into a variable right after the statement you care about.',
       },
+      {
+        key: 'saved-then-delete',
+        tables: true,
+        code: `DECLARE
+  v_updated NUMBER;
+BEGIN
+  UPDATE employees SET salary = salary + 1 WHERE salary > 3500;
+  v_updated := SQL%ROWCOUNT;
+  DELETE FROM employees WHERE id = 99;
+  DBMS_OUTPUT.PUT_LINE(v_updated || ' / ' || SQL%ROWCOUNT);
+END;
+/`,
+        output: '3 / 0',
+        why: 'The `UPDATE` changes Ada, Linus and Grace, and that 3 is saved right away. By the time `PUT_LINE` runs, `SQL%ROWCOUNT` describes the `DELETE`, which matched no row: 0.',
+      },
     ],
   ),
   ...plsqlConceptFamily('plsql-cursor-choice', 5, 'Compare row-by-row work with set-based SQL.', [
@@ -207,6 +323,19 @@ END;
         'A WHILE loop instead of a FOR loop',
       ],
       why: 'Row-by-row processing ("slow by slow") switches between PL/SQL and SQL for every row. When plain SQL can do the job, one statement is simpler and much faster; committing per row also breaks the all-or-nothing behavior of the change.',
+    },
+    {
+      key: 'insert-select',
+      question:
+        'A procedure copies every Engineering employee into an `employee_archive` table by looping over a cursor and running one `INSERT … VALUES` per row. What is the better approach?',
+      correct:
+        'A single `INSERT INTO employee_archive SELECT … FROM employees WHERE dept_id = 10` statement',
+      wrong: [
+        'The same loop with a COMMIT after each INSERT',
+        'Opening the cursor twice, once to count the rows and once to copy them',
+        'A basic LOOP with EXIT WHEN instead of the cursor FOR loop',
+      ],
+      why: '`INSERT … SELECT` copies all matching rows in one set-based statement: one switch to the SQL engine instead of one per row, and the copy is all-or-nothing. Reach for a cursor loop only when each row needs logic SQL cannot express.',
     },
   ]),
 ];
@@ -235,6 +364,25 @@ END;
         output: 'Not found',
         why: 'No employee has id 99, so `SELECT … INTO` raises `NO_DATA_FOUND`. Control jumps to the matching handler; the `PUT_LINE` after the `SELECT` never runs.',
       },
+      {
+        key: 'by-name',
+        tables: true,
+        code: `DECLARE
+  v_salary employees.salary%TYPE;
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('Looking up Bob');
+  SELECT salary INTO v_salary FROM employees WHERE name = 'Bob';
+  DBMS_OUTPUT.PUT_LINE('Salary: ' || v_salary);
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN
+    DBMS_OUTPUT.PUT_LINE('Several employees');
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No such employee');
+END;
+/`,
+        output: 'Looking up Bob\nNo such employee',
+        why: 'The first line prints before anything fails. No employee is called Bob, so the `SELECT … INTO` raises `NO_DATA_FOUND`; the handler with that name runs, and the salary line is skipped.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -256,6 +404,21 @@ END;
 /`,
         output: 'Cannot divide by zero',
         why: '`10 / 0` raises the predefined `ZERO_DIVIDE` (ORA-01476), which the handler catches.',
+      },
+      {
+        key: 'mid-loop',
+        code: `BEGIN
+  FOR i IN REVERSE 0..2 LOOP
+    DBMS_OUTPUT.PUT_LINE(6 / i);
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('loop finished');
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    DBMS_OUTPUT.PUT_LINE('stopped at zero');
+END;
+/`,
+        output: '3\n6\nstopped at zero',
+        why: 'The loop counts 2, 1, 0: 6 / 2 and 6 / 1 print, then 6 / 0 raises `ZERO_DIVIDE`. Control leaves the loop for the handler, so loop finished never prints; the lines printed before the error stay.',
       },
     ],
   ),
@@ -280,6 +443,22 @@ END;
 /`,
         blanks: { exc: ['TOO_MANY_ROWS'] },
         why: '`SELECT … INTO` raises `TOO_MANY_ROWS` (ORA-01422) when more than one row matches; department 10 has two employees.',
+      },
+      {
+        key: 'no-row',
+        tables: true,
+        prompt: 'Name the exception this handler must catch when the query returns no row at all.',
+        template: `DECLARE
+  v_name employees.name%TYPE;
+BEGIN
+  SELECT name INTO v_name FROM employees WHERE dept_id = 30 AND salary > 4000;
+EXCEPTION
+  WHEN {{blank:exc}} THEN
+    DBMS_OUTPUT.PUT_LINE('Nobody matches');
+END;
+/`,
+        blanks: { exc: ['NO_DATA_FOUND'] },
+        why: '`SELECT … INTO` raises `NO_DATA_FOUND` (ORA-01403) when no row matches: the only employee in department 30, Alan, earns 3000.',
       },
     ],
   ),
@@ -307,6 +486,28 @@ END;
 /`,
         output: 'Salary too low',
         why: "Alan's salary is 3000, so the block raises its own exception and the handler for it runs.",
+      },
+      {
+        key: 'stop-loop',
+        tables: true,
+        code: `DECLARE
+  e_limit EXCEPTION;
+  v_count NUMBER := 0;
+BEGIN
+  FOR r IN (SELECT name FROM employees ORDER BY id) LOOP
+    v_count := v_count + 1;
+    IF v_count > 2 THEN
+      RAISE e_limit;
+    END IF;
+    DBMS_OUTPUT.PUT_LINE(r.name);
+  END LOOP;
+EXCEPTION
+  WHEN e_limit THEN
+    DBMS_OUTPUT.PUT_LINE('Stopped after ' || (v_count - 1));
+END;
+/`,
+        output: 'Ada\nLinus\nStopped after 2',
+        why: 'Ada and Linus print. On the third row the count is 3, `RAISE e_limit` leaves the loop and jumps to the handler, which reports the two rows printed before it.',
       },
     ],
   ),
@@ -410,6 +611,29 @@ END;
         ],
         why: 'The division fails, the handler does nothing, and the block ends successfully: no message, no error, no data changed. Handle the errors you expect by name, and in `WHEN OTHERS` log and re-`RAISE`.',
       },
+      {
+        key: 'hidden-lookup',
+        tables: true,
+        question: 'What does this block print, and what is wrong with it?',
+        code: `DECLARE
+  v_salary employees.salary%TYPE;
+BEGIN
+  SELECT salary INTO v_salary FROM employees WHERE dept_id = 10;
+  DBMS_OUTPUT.PUT_LINE('Salary: ' || v_salary);
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+END;
+/`,
+        correct:
+          'Nothing: the query raises TOO_MANY_ROWS, the handler discards it, and the block looks successful',
+        wrong: [
+          'It prints Salary: 5000, the first row of department 10',
+          'It fails with ORA-01422, because WHEN OTHERS cannot catch TOO_MANY_ROWS',
+          'It does not compile: a handler must do more than NULL',
+        ],
+        why: 'Department 10 has two employees, so `SELECT … INTO` raises `TOO_MANY_ROWS`. `WHEN OTHERS THEN NULL` catches it and does nothing: no output, no error, and the real bug in the query stays hidden.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -432,6 +656,23 @@ END;
 /`,
         output: 'caught e_division',
         why: 'ORA-01476 is the error for dividing by zero. `EXCEPTION_INIT` binds it to `e_division`, so that handler catches it. This is how you name errors that have no predefined exception, such as ORA-02292 (child record found).',
+      },
+      {
+        key: 'child-rows',
+        tables: true,
+        code: `DECLARE
+  e_has_employees EXCEPTION;
+  PRAGMA EXCEPTION_INIT(e_has_employees, -2292);
+BEGIN
+  DELETE FROM departments WHERE id = 10;
+  DBMS_OUTPUT.PUT_LINE('deleted');
+EXCEPTION
+  WHEN e_has_employees THEN
+    DBMS_OUTPUT.PUT_LINE('Department 10 still has employees');
+END;
+/`,
+        output: 'Department 10 still has employees',
+        why: '`employees.dept_id` references `departments`, and Ada and Linus are in department 10, so the `DELETE` fails with ORA-02292 (child record found). That error has no predefined name; `EXCEPTION_INIT` maps -2292 to `e_has_employees`, so its handler runs.',
       },
     ],
   ),

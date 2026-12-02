@@ -64,8 +64,8 @@ test.describe('Skill Mastery', () => {
     // Next: a question from another family, still Beginner and not seen before.
     await page.getByRole('button', { name: 'Next question' }).click();
     await expect(page.locator('.question-meta')).toHaveText('Beginner');
-    await expect(prompt).toHaveText('What type does TypeScript infer for count?');
-    await page.getByRole('radio', { name: 'number', exact: true }).check();
+    await expect(prompt).toHaveText('What type does TypeScript infer for title?');
+    await page.getByRole('radio', { name: 'string', exact: true }).check();
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(page.getByRole('heading', { name: 'Correct' })).toBeVisible();
     await expect(page.getByText('Mastery 6 → 12')).toBeVisible();
@@ -110,23 +110,22 @@ test.describe('Skill Mastery', () => {
 
   test('hints are tracked, and wrong answers reveal the correct one', async ({ page }) => {
     await page.goto('/skills/typescript/ts-union-types/practice');
-    await expect(
-      page.getByText('Which declarations compile? Select all that apply.'),
-    ).toBeVisible();
+    // Selection is deterministic, so the first question is known (options are shuffled).
+    await expect(page.locator('app-instruction-blocks.prompt')).toHaveText(
+      'Which value can not be assigned to done?',
+    );
 
     await page.getByRole('button', { name: 'Hint (1 left)' }).click();
     await expect(
-      page.getByText('A value of a union type can be any one of its member types.'),
+      page.getByText('A union accepts a value of any one of its member types, and nothing else.'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'No more hints' })).toBeDisabled();
 
-    await page.getByRole('checkbox', { name: "const b: Size = 'Small';" }).check();
+    await page.getByRole('radio', { name: 'null', exact: true }).check();
     await page.getByRole('button', { name: 'Submit answer' }).click();
     await expect(page.getByRole('heading', { name: 'Not quite' })).toBeVisible();
-    await expect(page.locator('.option.correct, .option.missed').first()).toContainText(
-      "const a: Size = 'small';",
-    );
-    await expect(page.locator('.option.wrong')).toContainText("'Small'");
+    await expect(page.locator('.option.correct, .option.missed').first()).toContainText('0');
+    await expect(page.locator('.option.wrong')).toContainText('null');
 
     await page.goto('/skills/typescript/ts-union-types');
     await expect(page.locator('tbody tr').first()).toContainText('Incorrect');
@@ -139,11 +138,11 @@ test.describe('Skill Mastery', () => {
     const prompt = page.locator('app-instruction-blocks.prompt');
     await expect(prompt).toContainText('Inside the');
     await page.getByRole('button', { name: /^Hint/ }).click();
-    await expect(page.locator('.hints')).toContainText('narrows the union');
+    await expect(page.locator('.hints')).toContainText('whatever the if check did not match');
 
     await page.reload();
     await expect(prompt).toContainText('Inside the');
-    await expect(page.locator('.hints')).toContainText('narrows the union');
+    await expect(page.locator('.hints')).toContainText('whatever the if check did not match');
   });
 
   test('PostgreSQL: run queries on sample data, then submit for grading', async ({ page }) => {

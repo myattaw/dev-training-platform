@@ -72,14 +72,20 @@ lesson has enough entries to need it. The panel only exists when the skill has a
 
 | | Learn & Practice | Knowledge Check |
 | --- | --- | --- |
-| Reference panel | Yes, free to use | Hidden |
+| Reference panel | Yes; starts closed. Opening it while answering reduces that question's gain like one hint | Hidden |
 | Hints | Yes; each reduces the gain (unchanged) | Not available (the API refuses) |
 | Feedback | After each answer: result, correct answer, explanation, what to review | Only in the review at the end |
 | Live mastery, tier, XP | Shown | Hidden while answering (they would reveal results) |
-| Length | Open-ended | 5 questions (fewer if a skill has fewer) |
+| Questions | Unseen first; missed ones return for review; repeats once everything is seen | Only questions never answered (in either mode): unseen concepts first, then unseen variants of concepts answered before. Never a repeat or review |
+| Length | Open-ended | 5 questions (fewer if fewer unseen questions are left; none left: the check can't start, and the page says why) |
 | Scoring | Existing rules | Existing rules, always hint-free |
 
-Opening the reference never affects the score; hints are the answer-revealing help, recorded per
+Opening the reference while answering a question costs as much as one hint for that answer
+(`referenceUsed` in the answer request, recorded on the attempt; it stacks with hints, and like a
+hint the answer no longer counts toward promotion or reaching 100). Any moment it is visible
+counts, even if it is closed before submitting; it starts closed and only stays open if the
+learner keeps it open. The page reports it, so it is an honest signal, not proof. Hints are the
+answer-revealing help, recorded per
 answer as before (`hintsUsed`) and summarized on the skill page ("Answered with hints").
 Knowledge Check results are kept apart: `MasteryRecord.knowledgeCheck` (completed, last result,
 best percentage), shown on the skill page and in the review.

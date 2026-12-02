@@ -382,6 +382,20 @@ export const handler = async (event: SQSEvent) => {
         ],
         why: 'Non-secret, per-environment configuration (resource names, log levels, feature flags) is exactly what environment variables are for. Secrets belong in Secrets Manager or Parameter Store and are fetched at runtime by the execution role; plaintext values in environment variables are visible in the console and in infrastructure templates. AWS credentials for the function come from its execution role, never from keys.',
       },
+      {
+        key: 'secrets-store',
+        question:
+          'A function needs the values below. Which should be kept in AWS Secrets Manager (or a Parameter Store SecureString) and read at runtime, instead of being set as plain environment variables?',
+        right: [
+          'The secret key for a third-party payment API',
+          'The client secret the function uses to get OAuth tokens from a partner',
+        ],
+        wrong: [
+          'The URL of the SQS queue the function sends messages to, e.g. `QUEUE_URL=https://sqs.us-east-1.amazonaws.com/123456789012/orders`',
+          'A feature flag, e.g. `ENABLE_REFUNDS=true`',
+        ],
+        why: 'Credentials for other systems are secrets: anyone who can read the function configuration or the infrastructure template would see them as plain environment variables, and rotating them would need a redeploy. Secrets Manager or a SecureString parameter keeps them encrypted, access-controlled through the execution role and rotatable. A queue URL and a feature flag are not secret, so environment variables are the simple, right place for them.',
+      },
     ],
   ),
 ];

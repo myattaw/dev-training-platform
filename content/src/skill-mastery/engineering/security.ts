@@ -97,6 +97,21 @@ static string BuildQuery(string sort)
         ],
         why: '`FromSql` takes a `FormattableString` and turns each interpolated value into a database parameter, and `FromSqlRaw` turns `{0}` placeholders with separate arguments into parameters. LINQ queries are always parameterized. But passing an already interpolated or concatenated string to `FromSqlRaw` builds the SQL text from user input before EF Core sees it. The two look almost the same, which is why raw SQL needs careful review.',
       },
+      {
+        key: 'format-and-execute',
+        question:
+          'These are C# EF Core calls, where `status` comes from the user. Which of them are vulnerable to SQL injection?',
+        right: [
+          '`db.Orders.FromSqlRaw(string.Format("SELECT * FROM Orders WHERE Status = \'{0}\'", status))`',
+          '`db.Database.ExecuteSqlRaw($"DELETE FROM Orders WHERE Status = \'{status}\'")`',
+        ],
+        wrong: [
+          '`db.Database.ExecuteSql($"DELETE FROM Orders WHERE Status = {status}")`',
+          '`db.Orders.FromSqlInterpolated($"SELECT * FROM Orders WHERE Status = {status}")`',
+          '`db.Orders.FromSqlRaw("SELECT * FROM Orders WHERE Status = @status", new SqlParameter("@status", status))`',
+        ],
+        why: '`string.Format` and an interpolated string passed to a `Raw` method both build the final SQL text before EF Core sees it, so the user value becomes part of the statement. `ExecuteSql` and `FromSqlInterpolated` receive a `FormattableString` and send each interpolated value as a parameter, and an explicit `SqlParameter` referenced as `@status` is a parameter too. The `{0}` placeholder is only safe when `FromSqlRaw` itself fills it from a separate argument.',
+      },
     ],
   ),
 
@@ -384,6 +399,27 @@ static string HashPassword(string password) =>
         ],
         why: 'Password hashing needs a unique random salt per password, so precomputed tables and identical-password matches fail, and a slow, tunable work factor, so each guess is expensive. General-purpose hashes like SHA-256 and SHA-512 are designed to be fast. Encryption is worse: whoever gets the key gets every password. Collision resistance is not the property that matters here.',
       },
+      {
+        key: 'salted-sha256',
+        question:
+          'This C# code adds a random salt to each password before hashing it, and stores the salt next to the hash. What is still wrong with it?',
+        code: cs(`using System.Security.Cryptography;
+
+var first = HashPassword("correct horse", RandomNumberGenerator.GetBytes(16));
+var second = HashPassword("correct horse", RandomNumberGenerator.GetBytes(16));
+Console.WriteLine(first == second);
+
+static string HashPassword(string password, byte[] salt) =>
+    Convert.ToHexString(SHA256.HashData([.. salt, .. Encoding.UTF8.GetBytes(password)]));`),
+        correct:
+          'One SHA-256 pass is fast, so an attacker with the stolen hashes can still test billions of guesses per second against each one; use a deliberately slow, tunable algorithm such as PBKDF2, bcrypt, scrypt or Argon2',
+        wrong: [
+          'The salt must be kept secret, so storing it next to the hash breaks the scheme',
+          'Nothing: with a random salt per password, stolen hashes cannot be cracked',
+          'Every user should get the same salt, so that hashes can be compared at login',
+        ],
+        why: 'The per-password salt fixes one problem: equal passwords now give different hashes (the program prints `False`) and precomputed tables are useless. But each guess still costs a single fast hash, so weak passwords fall quickly to brute force. A password hashing algorithm adds a work factor that makes every guess expensive. Salts are not secret; a shared salt would bring back equal hashes for equal passwords.',
+      },
     ],
   ),
   ...selectFamily(
@@ -422,6 +458,30 @@ static bool Verify(string attempt, byte[] salt, byte[] expected)
           'With the right key, the stored hash can be decrypted to recover the password',
         ],
         why: 'Salts are stored next to the hash and need not be secret; their job is to make every hash unique, defeating precomputed tables and same-password matches. The iteration count is the work factor, raised over time as hardware gets faster. Hashing is one-way: there is no key to decrypt with, which is exactly why it beats encryption for passwords.',
+      },
+      {
+        key: 'pbkdf2-weak-setup',
+        question: 'Which statements about this C# password hashing code are true?',
+        code: cs(`using System.Security.Cryptography;
+
+byte[] stored = Hash("correct horse");
+Console.WriteLine(Verify("correct horse", stored));
+Console.WriteLine(Verify("wrong horse", stored));
+
+static byte[] Hash(string password) =>
+    Rfc2898DeriveBytes.Pbkdf2(password, "shop-salt"u8.ToArray(), 1_000, HashAlgorithmName.SHA256, 32);
+
+static bool Verify(string attempt, byte[] expected) => Hash(attempt).SequenceEqual(expected);`),
+        right: [
+          'Every user gets the same salt, so two users with the same password have the same hash',
+          '1,000 iterations is far below current guidance for PBKDF2 with SHA-256, so each guess is cheap',
+          '`SequenceEqual` stops at the first different byte, so its timing is not constant',
+        ],
+        wrong: [
+          'Because PBKDF2 is used, a fixed salt does no harm',
+          'Making the output 64 bytes instead of 32 would fix the weaknesses',
+        ],
+        why: 'A salt only helps if it is unique per password; a fixed one makes equal passwords produce equal hashes and lets an attacker crack all of them at once. OWASP currently recommends about 600,000 iterations for PBKDF2-HMAC-SHA256, so 1,000 makes brute force hundreds of times cheaper. `CryptographicOperations.FixedTimeEquals` compares in constant time. A longer output changes none of this: the cost of a guess and the shared salt stay the same.',
       },
     ],
   ),

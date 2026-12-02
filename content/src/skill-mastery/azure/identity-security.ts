@@ -320,6 +320,28 @@ Aliases: storders.blob.core.windows.net
         ],
         why: 'The CNAME to the privatelink name is there, but nothing answers that name with the private IP, so it falls through to a public address. Link the `privatelink.blob.core.windows.net` private DNS zone to the VNet (or forward to it from your DNS server). A missing role would also give 403, but the public IP in the lookup already shows the request never reaches the private endpoint.',
       },
+      {
+        key: 'custom-dns-no-forwarder',
+        question:
+          'A key vault has public network access disabled and a private endpoint at 10.20.1.5 in `vnet-hub`. The `privatelink.vaultcore.azure.net` private DNS zone holds the A record for `kv-billing` and is linked to `vnet-hub`. The VNet’s DNS servers setting points to a custom DNS server VM in `vnet-hub` (10.20.0.4) that forwards every query to the company’s on-premises DNS servers. A VM in `vnet-hub` sees this. What is the fix?',
+        code: plain(`> nslookup kv-billing.vault.azure.net
+Server:  dns01.corp.local
+Address: 10.20.0.4
+
+Non-authoritative answer:
+Name:    azkms-prod-weu-b.westeurope.cloudapp.azure.com
+Address: 52.157.240.18
+Aliases: kv-billing.vault.azure.net
+         kv-billing.privatelink.vaultcore.azure.net`),
+        correct:
+          'Add a conditional forwarder on the custom DNS server that sends `vault.azure.net` and `vaultcore.azure.net` queries to Azure DNS at 168.63.129.16, so the linked private zone answers with 10.20.1.5',
+        wrong: [
+          'Link the private DNS zone to `vnet-hub` a second time, with auto-registration enabled',
+          'Give the VM’s managed identity the Key Vault Secrets User role',
+          'Create the private endpoint in a separate subnet, because private endpoints cannot share a VNet with DNS servers',
+        ],
+        why: 'A private DNS zone linked to a VNet is answered by Azure DNS (168.63.129.16), but only queries that reach Azure DNS see it. Here the VNet uses a custom DNS server that sends everything on-premises, where the public answer is returned, so the client goes to the blocked public endpoint. Forwarding the Key Vault zones from the custom DNS server to 168.63.129.16 (which it can reach because it runs in an Azure VNet linked to the zone) returns the private IP. A role assignment does not change name resolution.',
+      },
     ],
   ),
   ...scenarioFamily(

@@ -301,6 +301,53 @@ ${APPLY}`),
         ],
         why: 'Historical models reproduce fields, relations and `Meta` options as of that migration, not your current Python code (custom managers only when `use_in_migrations = True`). Importing the real model would be worse: later field changes would break old migrations. Copy the logic you need into the migration file.',
       },
+      {
+        key: 'custom-manager',
+        question:
+          'The real `Article` model has a `published` manager, but the data migration fails. Why?',
+        code: dbProgram(`${MIGRATION_IMPORTS}
+
+class PublishedManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_published=True)
+
+class Article(models.Model):  # the current model in models.py
+    title = models.CharField(max_length=50)
+    is_published = models.BooleanField(default=False)
+    views = models.IntegerField(default=0)
+
+    objects = models.Manager()
+    published = PublishedManager()
+
+    class Meta:
+        app_label = "cms"
+
+def reset_views(apps, schema_editor):
+    Article = apps.get_model("cms", "Article")
+    Article.published.update(views=0)
+
+class Migration(migrations.Migration):
+    operations = [
+        migrations.CreateModel("Article", [
+            ("id", models.AutoField(primary_key=True)),
+            ("title", models.CharField(max_length=50)),
+            ("is_published", models.BooleanField(default=False)),
+            ("views", models.IntegerField(default=0)),
+        ]),
+        migrations.RunPython(reset_views),
+    ]
+
+${APPLY}`),
+        error: "AttributeError: type object 'Article' has no attribute 'published'",
+        correct:
+          'Historical models only get custom managers that set `use_in_migrations = True`; here only the default manager exists, so filter explicitly with `Article.objects.filter(is_published=True)`.',
+        wrong: [
+          '`update()` cannot be called inside a `RunPython` function.',
+          'The manager is attached only after the migration has been committed.',
+          '`apps.get_model()` returns the current model, so `published` must be misspelled.',
+        ],
+        why: 'The migration state records fields and `Meta` options, and managers only when they opt in with `use_in_migrations = True` (the autodetector then writes them into the migration). Without that, the historical `Article` has just a default `objects` manager. Spelling out the filter in the migration also protects it from later changes to the manager’s logic.',
+      },
     ],
   ),
   ...b.concept('dj-mig-reading', 3, 'Read the dependencies and each operation in order.', [

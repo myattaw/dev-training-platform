@@ -209,6 +209,26 @@ jobs:
         blanks: { 'id-token': ['write'] },
         why: '`id-token: write` lets the job request an OIDC token from GitHub, which `configure-aws-credentials` exchanges with STS for temporary credentials. Without it the action cannot get a token and fails to load credentials. Once you set any permission explicitly, the others default to none, so `contents: read` is needed for checkout.',
       },
+      {
+        key: 'permission-name',
+        prompt:
+          'This job deploys to a staging account with role assumption through OIDC. Fill in the name of the permission the job needs to get its token.',
+        template: yaml(`jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    permissions:
+      {{blank:permission}}: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::210987654321:role/github-deploy-staging
+          aws-region: us-east-1
+      - run: npx cdk deploy --all --require-approval never`),
+        blanks: { permission: ['id-token'] },
+        why: 'The `id-token` permission (set to `write`) lets the job request a signed OIDC token from GitHub; `configure-aws-credentials` sends it to STS `AssumeRoleWithWebIdentity` to get short-lived credentials, so no access keys are stored in GitHub. Permissions can be set per job, as here, which keeps other jobs in the workflow without token access.',
+      },
     ],
   ),
   ...scenarioFamily(

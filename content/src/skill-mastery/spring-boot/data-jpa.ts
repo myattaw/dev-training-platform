@@ -220,6 +220,21 @@ class BookReport {
         ],
         why: '`JpaRepository` provides CRUD, paging and sorting methods implemented by `SimpleJpaRepository`. `findById` returns an `Optional`, so handle the empty case explicitly (for example `orElseThrow`). `save` decides between persist and merge based on whether the entity is new.',
       },
+      {
+        key: 'return-types',
+        question:
+          'Which statements about the methods inherited by `interface InvoiceRepository extends JpaRepository<Invoice, Long>` are true?',
+        correct: [
+          '`findAll()` returns a `List<Invoice>`, not just an `Iterable`.',
+          '`existsById(id)` returns a `boolean`.',
+          '`count()` returns the number of rows as a `long`.',
+        ],
+        wrong: [
+          '`getReferenceById(id)` runs a SELECT immediately and returns `null` when no row exists.',
+          '`saveAll(invoices)` returns `void`, so generated ids must be read from the database again.',
+        ],
+        why: '`JpaRepository` refines the `CrudRepository` methods to return `List`, and adds `existsById` and `count` for cheap checks. `getReferenceById` returns a lazy proxy without querying; a missing row only shows up as `EntityNotFoundException` when the proxy is first used. `saveAll` returns the saved entities, with their ids, like `save` does.',
+      },
     ],
   ),
   ...b.codeChoice(
@@ -366,6 +381,37 @@ class BookReport {
           'Startup fails because the column is called `published`, not `year`.',
         ],
         why: 'JPQL queries the `Book` entity and its `year` property (Hibernate maps it to the `published` column). `between` is inclusive, a query can select a single property such as `title`, and aggregates with `group by`/`having` work like SQL.',
+      },
+      {
+        key: 'case-insensitive-and-count',
+        question: 'What does `print` write when it is called with the repository bean?',
+        code: `${JPA_IMPORTS}
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+${BOOK_ENTITY}
+
+interface BookRepository extends JpaRepository<Book, Long> {
+    @Query("select b from Book b where lower(b.author) = lower(:author) order by b.title desc")
+    List<Book> byAuthor(@Param("author") String author);
+
+    @Query("select count(b) from Book b where b.year < :year")
+    long olderThan(@Param("year") int year);
+}
+
+${BOOKS_SAVED}
+class BookReport {
+    void print(BookRepository books) {
+        System.out.println(books.byAuthor("AUSTEN").stream().map(b -> b.title).toList() + " " + books.olderThan(1900));
+    }
+}`,
+        correct: '`[Persuasion, Emma] 2`',
+        wrong: [
+          '`[] 2`',
+          '`[Emma, Persuasion] 2`',
+          'Startup fails because a `count` query cannot return a primitive `long`.',
+        ],
+        why: '`lower()` on both sides makes the comparison case-insensitive, so `AUSTEN` finds both of Austen’s books, sorted by title in descending order. `count(b)` returns a `Long`, which Spring Data unboxes for a `long` return type, and only Emma (1815) and Persuasion (1817) are older than 1900. The `year` property maps to the `published` column, but JPQL never mentions the column.',
       },
     ],
   ),
@@ -725,6 +771,45 @@ class StockEditor {
           'Ann’s save fails, because Bob loaded the product after her.',
         ],
         why: 'Each update runs `... where id = ? and version = ?` with the version that was loaded. Ann’s update matches version 0 and increments it; Bob’s still says version 0, matches no row, and Spring translates the failure into `ObjectOptimisticLockingFailureException`, so his stale write cannot silently overwrite Ann’s. The API usually answers 409 and the client reloads.',
+      },
+      {
+        key: 'kept-old-instance',
+        question:
+          'Ann loads a product (version 0) and saves two changes in a row, keeping her own `product` variable instead of the value `save` returns. What happens?',
+        code: `${JPA_IMPORTS}
+
+@Entity
+class Product {
+    @Id @GeneratedValue Long id;
+    @Version long version;
+    String name;
+    int stock;
+
+    protected Product() {}
+    Product(String name, int stock) { this.name = name; this.stock = stock; }
+}
+
+interface ProductRepository extends JpaRepository<Product, Long> {}
+
+class StockEditor {
+    void adjustTwice(ProductRepository products, long id) {
+        Product product = products.findById(id).orElseThrow();
+
+        product.stock = 9;
+        products.save(product);
+
+        product.stock = 8;
+        products.save(product);
+    }
+}`,
+        correct:
+          'The first save succeeds and the row gets version 1, but `product` still holds version 0; the second save fails with `ObjectOptimisticLockingFailureException`, so the stock stays 9.',
+        wrong: [
+          'Both saves succeed: the stock ends at 8 and the version at 2.',
+          'The first save fails, because the version is only set by `persist`, not by `findById`.',
+          'The second save waits for the first transaction to release its lock, then succeeds with stock 8.',
+        ],
+        why: 'Outside a transaction each repository call runs in its own, so `product` is detached and `save` merges it: the update runs on a managed copy, which `save` returns with version 1, while `product` keeps version 0. The second merge carries that stale version and is rejected exactly like a concurrent edit. Continue with the returned instance (`product = products.save(product)`) or make both changes in one `@Transactional` method.',
       },
     ],
   ),

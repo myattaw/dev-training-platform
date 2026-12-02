@@ -297,6 +297,46 @@ class OrderService(IPayments payments, IEmailSender email)
         output: 'Declined\n1',
         why: 'The stub declines the payment, so `PlaceOrder` returns "Declined" after sending only "Order received". The spy shows a real bug this test can now catch: a customer whose payment failed was still told their order was received. The stub controls the input, and the spy exposes the side effect.',
       },
+      {
+        key: 'limit-stub',
+        code: `var email = new SpyEmailSender();
+var service = new OrderService(new StubPayments(limit: 50m), email);
+
+Console.WriteLine(service.PlaceOrder("ana@example.com", 40m));
+Console.WriteLine(service.PlaceOrder("ben@example.com", 75m));
+Console.WriteLine(email.Sent.Count);
+Console.WriteLine(email.Sent[^1]);
+
+interface IPayments { bool Charge(decimal amount); }
+interface IEmailSender { void Send(string to, string subject); }
+
+class StubPayments(decimal limit) : IPayments
+{
+    public bool Charge(decimal amount) => amount <= limit;
+}
+
+class SpyEmailSender : IEmailSender
+{
+    public List<string> Sent { get; } = [];
+    public void Send(string to, string subject) => Sent.Add($"{to}: {subject}");
+}
+
+class OrderService(IPayments payments, IEmailSender email)
+{
+    public string PlaceOrder(string customer, decimal amount)
+    {
+        if (!payments.Charge(amount))
+        {
+            email.Send(customer, "Payment failed");
+            return "Declined";
+        }
+        email.Send(customer, "Order confirmed");
+        return "Confirmed";
+    }
+}`,
+        output: 'Confirmed\nDeclined\n2\nben@example.com: Payment failed',
+        why: 'The stub approves 40 (at most 50) and declines 75, so the orders print "Confirmed" and then "Declined". Each call sends exactly one email, so the spy holds 2 entries, and the last one is the failure notice to Ben. The stub decides the outcome of each charge; the spy records what the service did because of it.',
+      },
     ],
   ),
 
@@ -423,6 +463,22 @@ public async Task Sends_reminder_after_signup()
           'The test uses a stub for the clock',
         ],
         why: 'Shared state with parallel tests, the clock and a real network service all vary between runs: data left by other tests, the date and time, and the availability and speed of the remote service. A clean structure, descriptive names and a stubbed clock do not cause flakiness; the stub removes one of its causes.',
+      },
+      {
+        key: 'different-tests-fail',
+        question:
+          'A C# integration test suite fails now and then, and a different test fails each time. Which of these are plausible causes?',
+        right: [
+          'A test asserts the order of rows returned by a query that has no `ORDER BY`',
+          'A test relies on data created by another test, but the runner does not guarantee test order',
+          'A test builds input with `new Random()` and some generated values hit an edge case',
+        ],
+        wrong: [
+          'The tests create their data with the test data builder pattern',
+          'Each test creates uniquely named records and deletes them afterward',
+          'The tests are grouped into classes by feature',
+        ],
+        why: 'Unordered query results, hidden dependencies on test order and unseeded random data all change from run to run: the database may return rows in another order, the runner may schedule tests differently, and the random values differ each time. Builders, isolated per-test data and grouping by feature do not introduce variation; isolated data removes a common cause.',
       },
     ],
   ),

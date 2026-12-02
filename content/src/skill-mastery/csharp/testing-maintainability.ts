@@ -224,6 +224,14 @@ static class Check
         ],
         why: 'A name in the form “unit, scenario, expected outcome” reads as a specification and makes a failure report self-explanatory. `TestWithdraw2` and `WithdrawWorksCorrectly` say nothing about the case. Naming the internal steps (`CallsValidateThenWritesBalanceField`) describes the implementation, so the name goes stale as soon as the code is refactored, even though the behavior is unchanged.',
       },
+      {
+        key: 'empty-cart',
+        question:
+          'A test checks that `Cart.Total()` returns 0 for a cart with no items. Which name is best?',
+        correct: '`Total_EmptyCart_ReturnsZero`',
+        wrong: ['`CartTest1`', '`TestTotalMethod`', '`Total_LoopsOverItemsAndAddsPrices`'],
+        why: 'The “unit, scenario, expected outcome” form tells you which case broke straight from the test report. `CartTest1` and `TestTotalMethod` only say what is being tested, not which case or what should happen. `LoopsOverItemsAndAddsPrices` describes the implementation, so it goes stale if the total is ever computed another way.',
+      },
     ],
   ),
   ...csCodeChoiceFamily(
@@ -253,6 +261,30 @@ ${CHECK}`,
           'Running `Discount.Rate(25)` a second time to check it is stable',
         ],
         why: 'Values far from the threshold (3, 5, 25, 1000) all land on the same side under `>` and `>=`, so they cannot tell the two apart. Only the boundary value 10 does: the rule says 10 gets the discount, the code says it does not. Pick test inputs at, just below and just above each boundary, not just “typical” ones.',
+      },
+      {
+        key: 'password-length',
+        question:
+          'The rule is “passwords must be 8 to 64 characters long, both included”. Both tests pass. Which extra test would expose the bug?',
+        code: `Run("long password accepted", () => Check.Equal(true, Password.IsValid("correct-horse-battery")));
+Run("short password rejected", () => Check.Equal(false, Password.IsValid("abc")));
+
+${RUN}
+
+static class Password
+{
+    public static bool IsValid(string value) => value.Length >= 8 && value.Length < 64;
+}
+
+${CHECK}`,
+        correct:
+          "`Check.Equal(true, Password.IsValid(new string('x', 64)))`: exactly the maximum length",
+        wrong: [
+          "`Check.Equal(true, Password.IsValid(new string('x', 8)))`: exactly the minimum length",
+          '`Check.Equal(false, Password.IsValid(""))`: an empty password',
+          "`Check.Equal(true, Password.IsValid(new string('x', 30)))`: a typical length",
+        ],
+        why: 'The upper bound uses `<` where the rule says “64 included”, so only a 64-character password shows the difference. The minimum-length test is a good boundary test too, but that boundary is coded correctly, so it passes; the empty and typical inputs are far from either edge. Every boundary needs its own at-the-limit test.',
       },
     ],
   ),
@@ -548,6 +580,48 @@ ${CHECK}`,
         ],
         why: 'Good tests survive refactoring: they check observable behavior (the price returned) and fail only when that behavior breaks. Counting repository calls over-specifies the interaction, so it fails on a harmless change; changing the number to 1 just pins the new implementation, and the next refactoring breaks it again. Assert on interactions only when the interaction is the requirement (for example “never call the paid API twice for the same SKU”), and name the test after that requirement.',
       },
+      {
+        key: 'private-field',
+        question:
+          'A colleague changed `Cart` to store its lines in a dictionary. Quantities are still correct, but the second test now fails. What is the best response?',
+        code: `using System.Reflection;
+
+Run("adds quantities for the same item", () =>
+{
+    var cart = new Cart();
+    cart.Add("pen", 2);
+    cart.Add("pen", 1);
+    Check.Equal(3, cart.QuantityOf("pen"));
+});
+Run("keeps lines in a list", () =>
+{
+    var cart = new Cart();
+    cart.Add("pen", 2);
+    var field = typeof(Cart).GetField("_lines", BindingFlags.NonPublic | BindingFlags.Instance);
+    Check.Equal(true, field?.GetValue(cart) is List<(string, int)>);
+});
+
+${RUN}
+
+class Cart
+{
+    private readonly Dictionary<string, int> _lines = [];
+
+    public void Add(string sku, int quantity) => _lines[sku] = QuantityOf(sku) + quantity;
+
+    public int QuantityOf(string sku) => _lines.GetValueOrDefault(sku);
+}
+
+${CHECK}`,
+        correct:
+          'Delete the second test: it inspects a private field that no caller can see, so it fails on a correct refactoring, and the first test already covers the behavior',
+        wrong: [
+          'Update the second test to expect a `Dictionary<string, int>` instead of a list',
+          'Make `_lines` public so the test no longer needs reflection',
+          'Go back to the list: the test documents the intended design',
+        ],
+        why: 'A test that reaches into private state checks how the class works, not what it does, so every internal change breaks it even when callers see no difference. Updating it to the dictionary just pins the new implementation, and making the field public leaks it to every caller. Test through the public API (`Add`, `QuantityOf`) and refactorings stay free.',
+      },
     ],
   ),
   ...csCodeChoiceFamily(
@@ -688,6 +762,25 @@ static class Bill
           'Wrap `Split` in a `try`/`catch` so the error is logged',
         ],
         why: 'A failing test that reproduces the report proves you understand the bug, proves the fix works (red turns green), and stops the bug from quietly coming back. Here the rounding mode is not the cause (3.333… rounds to 3.33 either way): the remainder cent must go to one of the shares, which a reproducing test would have made clear. Tests with inputs that divide evenly pass already and prove nothing, and nothing is thrown, so a `try`/`catch` changes nothing.',
+      },
+      {
+        key: 'empty-ratings',
+        question:
+          'Bug report: “the product page crashes for products that have no reviews yet.” The team agrees such products should show an average of 0. What should you do first?',
+        code: `Console.WriteLine(Ratings.Average([4, 5]));
+
+static class Ratings
+{
+    public static double Average(int[] stars) => stars.Average();
+}`,
+        correct:
+          'Write a test that `Average([])` returns 0, watch it fail with the same exception the page hits, then fix the code and keep the test as a regression test',
+        wrong: [
+          'Wrap the call on the product page in a `try`/`catch` and show nothing when it fails',
+          'Add tests for `Average([1, 2, 3])` and `Average([5])` to raise coverage',
+          'Change the parameter to `List<int>` and check the product page again by hand',
+        ],
+        why: 'Reproducing the report as a failing test confirms the cause (LINQ `Average` throws `InvalidOperationException` on an empty sequence), proves the fix, and keeps the bug from coming back. Catching the exception on the page hides the symptom in one caller only, tests with non-empty input already pass, and a manual check protects nothing in the future.',
       },
     ],
   ),
@@ -872,6 +965,29 @@ class CustomerImporter
         ],
         why: 'The class mixes parsing, persistence and notification: three reasons to change, and you cannot test the parsing without the “database” and the email. Separate classes with injected interfaces let each part change and be tested alone, and the importer becomes a short coordinator. Private methods improve readability but keep all three concerns (and their dependencies) in one class; a base class with virtual hooks couples them through inheritance instead.',
       },
+      {
+        key: 'invoice',
+        question:
+          'Tax rules, the HTML layout and the email provider change at different times, by different people. Which change best follows the single responsibility principle?',
+        code: `var invoice = new Invoice([120m, 80m]);
+Console.WriteLine(invoice.Total());
+Console.WriteLine(invoice.Render());
+
+class Invoice(decimal[] lines)
+{
+    public decimal Total() => lines.Sum() * 1.2m;
+    public string Render() => $"<h1>Invoice</h1><p>{Total():0.00}</p>";
+    public void Send(string email) => Console.WriteLine($"SMTP {email}: {Render()}");
+}`,
+        correct:
+          'Keep the total calculation in `Invoice`, and move rendering into an `InvoiceHtmlRenderer` and sending into an `IInvoiceSender`',
+        wrong: [
+          'Merge `Total`, `Render` and `Send` into one `Process` method so callers make a single call',
+          'Make `Invoice` a `partial` class and put each method in its own file',
+          'Make all three methods `virtual` so each team can override the one it owns',
+        ],
+        why: 'The class has three reasons to change: tax rules, layout and delivery. Separating them lets each change, and be tested, without touching the others: the renderer can be checked without an SMTP server. A `partial` class is still one class, merging the methods makes it worse, and virtual methods spread the concerns over an inheritance hierarchy instead of separating them.',
+      },
     ],
   ),
   ...csCodeChoiceFamily(
@@ -903,6 +1019,27 @@ class SalesReport(SqlSalesStore store)
           'Move the SQL query into `SalesReport` so there is only one class',
         ],
         why: 'Dependency inversion: high-level policy (the report) should not depend on low-level detail (SQL); both depend on an abstraction, and the abstraction belongs to the high-level side. Then the report can be tested with an in-memory store and the storage can change without touching it. Inheriting from or merging with the SQL class couples them even more tightly; `new` inside hides the coupling but keeps it.',
+      },
+      {
+        key: 'clock',
+        question:
+          '`LateFeePolicy` reads the system clock directly, so its tests give different results depending on the day they run. Which change applies the dependency inversion principle?',
+        code: `var policy = new LateFeePolicy();
+Console.WriteLine(policy.FeeFor(new DateOnly(2026, 1, 10)));
+
+class LateFeePolicy
+{
+    public decimal FeeFor(DateOnly due) =>
+        DateOnly.FromDateTime(DateTime.Now) > due ? 5m : 0m;
+}`,
+        correct:
+          'Pass an abstraction of the clock into the constructor, such as `TimeProvider` or an `IClock` the policy defines; production passes the system clock and tests pass a fixed one',
+        wrong: [
+          'Make `FeeFor` static so tests can call it without creating a policy',
+          'Replace `DateTime.Now` with `DateTime.UtcNow` so the result no longer depends on the time zone',
+          'In the tests, subclass `LateFeePolicy` and copy `FeeFor` with a hard-coded date',
+        ],
+        why: 'The business rule depends on a low-level detail, the machine clock. Inverting that dependency (the policy asks for a clock abstraction and someone else supplies it) makes the rule testable for any date and keeps it unaware of where time comes from. `UtcNow` still changes every day, `static` changes nothing about the hidden dependency, and copying the method in a test no longer tests the real code.',
       },
     ],
   ),
@@ -1080,6 +1217,39 @@ class AuditLog(RequestContext context)
         output: 'anonymous: viewed order\nanonymous: viewed order',
         why: 'This is a captive dependency: the singleton `AuditLog` is built once, from the root provider, so it captures a `RequestContext` from the root scope, not the one belonging to the current request. Each request sets the user on its own context, which the log never sees. Without scope validation (off by default outside ASP.NET Core’s Development environment) nothing warns you. Fix it by making `AuditLog` scoped too, or by passing the user as a method argument.',
       },
+      {
+        key: 'validate-scopes',
+        code: `${DI}
+
+var services = new ServiceCollection();
+services.AddScoped<RequestContext>();
+services.AddSingleton<AuditLog>();
+using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+using var scope = provider.CreateScope();
+try
+{
+    scope.ServiceProvider.GetRequiredService<AuditLog>();
+    Console.WriteLine("resolved");
+}
+catch (InvalidOperationException)
+{
+    Console.WriteLine("rejected");
+}
+Console.WriteLine(scope.ServiceProvider.GetRequiredService<RequestContext>().User);
+
+class RequestContext
+{
+    public string User { get; set; } = "anonymous";
+}
+
+class AuditLog(RequestContext context)
+{
+    public string Write(string action) => $"{context.User}: {action}";
+}`,
+        output: 'rejected\nanonymous',
+        why: 'With `ValidateScopes` on, the container refuses to build a singleton that depends on a scoped service and throws `InvalidOperationException` ("Cannot consume scoped service … from singleton …"), even when you resolve it from inside a scope. The scoped `RequestContext` itself still resolves normally. ASP.NET Core turns this check on in the Development environment, which is how a captive dependency is caught before it silently uses the wrong scope.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -1192,6 +1362,35 @@ class ArchiveStore : IDocumentStore
           'Catch `NotImplementedException` in every caller that writes or deletes',
         ],
         why: 'A fat interface forces implementers to fake members they cannot support and forces callers to depend on members they never call. Smaller, client-focused interfaces make the capabilities explicit: a method that needs to delete asks for an `IDocumentWriter`, and the compiler then stops you passing an archive. Silent no-ops lie (a “deleted” file still exists), and default methods that throw only move the trap.',
+      },
+      {
+        key: 'printer',
+        question:
+          'Most offices only have printers. A new `PrintQueue` class only ever calls `Print`, but takes an `IMachine`. What is the best fix?',
+        code: `IMachine printer = new BasicPrinter();
+printer.Print("report.pdf");
+
+interface IMachine
+{
+    void Print(string document);
+    void Scan(string document);
+    void Fax(string document, string number);
+}
+
+class BasicPrinter : IMachine
+{
+    public void Print(string document) => Console.WriteLine($"printing {document}");
+    public void Scan(string document) => throw new NotSupportedException();
+    public void Fax(string document, string number) => throw new NotSupportedException();
+}`,
+        correct:
+          'Split it into `IPrinter`, `IScanner` and `IFax`: `BasicPrinter` implements only `IPrinter`, a multifunction device implements all three, and `PrintQueue` asks for an `IPrinter`',
+        wrong: [
+          'Add `CanScan` and `CanFax` properties so callers check before calling',
+          'Turn `IMachine` into an abstract class whose `Scan` and `Fax` do nothing by default',
+          'Have `PrintQueue` cast its `IMachine` to `BasicPrinter` before printing',
+        ],
+        why: 'Clients should depend only on the members they use. Role interfaces let each device declare exactly what it can do, and the compiler then prevents handing a plain printer to code that needs to scan. Capability flags move the check to run time, do-nothing defaults hide failures, and a cast couples the queue to one concrete class.',
       },
     ],
   ),
@@ -1464,6 +1663,22 @@ static int Calc(DateOnly a, DateOnly b) => b.DayNumber - a.DayNumber;`,
         ],
         why: '`DaysBetween(start, end)` states what the method means and which argument goes first, and `rentalDays` tells the reader why the value exists. `CalcDiff` and `Helper` are vague, numbered names (`d1`, `date2`) hide the order, and a name that spells out the implementation (`SubtractDayNumberProperties`) goes stale when the implementation changes and repeats what the body already shows.',
       },
+      {
+        key: 'stock-check',
+        question: 'Which renaming makes this code clearest?',
+        code: `var r = Chk(12, 5);
+Console.WriteLine(r);
+
+static bool Chk(int q, int s) => s >= q;`,
+        correct:
+          '`var canFulfill = HasEnoughStock(ordered, inStock);` with `bool HasEnoughStock(int ordered, int inStock)`',
+        wrong: [
+          '`var flag = CheckValues(q1, q2);` with `bool CheckValues(int q1, int q2)`',
+          '`var boolResult = SecondIsGreaterOrEqual(a, b);` with `bool SecondIsGreaterOrEqual(int a, int b)`',
+          '`var x = Process(i, j);` with `bool Process(int i, int j)`',
+        ],
+        why: '`HasEnoughStock(ordered, inStock)` reads as a question about the business, says which number is which, and a `bool` named like `canFulfill` reads naturally in an `if`. `CheckValues`, `Process` and `flag` say nothing, numbered or single-letter parameters hide the order, and `SecondIsGreaterOrEqual` restates the comparison instead of its meaning.',
+      },
     ],
   ),
   ...csCodeChoiceFamily(
@@ -1492,6 +1707,28 @@ static decimal ShippingCost(decimal weightKg)
           'D: it marks where the method ends',
         ],
         why: 'Comments A, C and D repeat the code, so they add reading time and go stale when the code changes (A already would if the multiplier became 4). Comment B records a fact from outside the code, the carrier contract, that stops someone from “simplifying” the rounding away. Better still, also name the constant (`PricePerHalfKilo`) so the code explains the what by itself.',
+      },
+      {
+        key: 'outside-constraint',
+        question: 'Which comment is worth keeping?',
+        code: `Console.WriteLine(Normalize("  Ada Lovelace "));
+
+static string Normalize(string name)
+{
+    // A: trim the name
+    var trimmed = name.Trim();
+    // B: the old CRM rejects names longer than 40 characters, so cut them here
+    // C: changed by Sam on 2026-02-03
+    // D: return the result
+    return trimmed.Length > 40 ? trimmed[..40] : trimmed;
+}`,
+        correct: 'B: it records an outside constraint that explains the 40-character limit',
+        wrong: [
+          'A: it explains what `Trim` does for readers who do not know C#',
+          'C: it records who changed the code and when',
+          'D: it marks the line that produces the method’s result',
+        ],
+        why: 'A and D repeat the code. C duplicates what version control already records, more reliably, and goes stale with the next change. B states a fact the code cannot show, the CRM limit, which stops someone from removing the cut as pointless. Naming the constant (`MaxCrmNameLength`) would make the code say even more by itself.',
       },
     ],
   ),

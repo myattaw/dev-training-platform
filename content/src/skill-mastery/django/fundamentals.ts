@@ -429,6 +429,21 @@ Client().get("/")`,
         ],
         why: 'One long-running worker process handles many requests: the handler creates the request object, middleware wraps the resolver and the view, and the first matching pattern wins. Views render templates themselves (for example with `render()`); a plain dictionary is not a valid return value.',
       },
+      {
+        key: 'short-circuit-and-settings',
+        question: 'Which statements about the Django request/response cycle are correct?',
+        correct: [
+          'A middleware that returns a response without calling `get_response` skips the URL resolver and the view for that request.',
+          'Settings are loaded once when the process starts, not read again for every request.',
+          'The view receives the `HttpRequest` as its first argument.',
+        ],
+        wrong: [
+          'Middleware runs only for URLs that match one of the `urlpatterns`.',
+          'The response passes back through the middleware in the same order as the request did.',
+          'Each request runs in a fresh copy of the project, so module-level variables start over every time.',
+        ],
+        why: 'Middleware wraps the URL resolver, so it runs before any pattern is matched (and also for URLs that end in a 404); returning early cuts the chain short, which is how a middleware can block or answer a request itself. Responses unwind in reverse order. Settings and modules are loaded once per worker process and reused for many requests, which is why module-level state is shared between them.',
+      },
     ],
   ),
   ...b.output(

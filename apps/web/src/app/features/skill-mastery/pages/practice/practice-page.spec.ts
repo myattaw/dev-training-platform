@@ -283,6 +283,26 @@ describe('PracticePage: reference and Knowledge Check', () => {
     return { fixture, el, button, settle };
   }
 
+  it('reports that the reference was opened for the question, even if closed again', async () => {
+    const api = new FakeApiClient()
+      .on('POST /skill-mastery/practice/next', () => served())
+      .on('POST /skill-mastery/practice/answer', () => ({ ...answered, referenceUsed: true }));
+    const { el, button, settle } = await setupMode(api);
+    const toggle = el.querySelector<HTMLButtonElement>('[data-testid="reference-toggle"]')!;
+    toggle.click();
+    await settle();
+    toggle.click();
+    await settle();
+    el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    await settle();
+    button('Submit answer')!.click();
+    await settle();
+    expect(api.calls.find((c) => c.route.endsWith('/answer'))?.input).toMatchObject({
+      referenceUsed: true,
+    });
+    expect(el.textContent).toContain('You opened the reference for this question');
+  });
+
   it('offers the skill reference, which opens with concepts, examples and docs', async () => {
     const api = new FakeApiClient().on('POST /skill-mastery/practice/next', () => served());
     const { el, settle } = await setupMode(api);
@@ -294,7 +314,7 @@ describe('PracticePage: reference and Knowledge Check', () => {
     await settle();
     const drawer = el.querySelector('[role="dialog"]');
     expect(drawer?.textContent).toContain('Type annotation');
-    expect(drawer?.textContent).toContain('does not affect your score');
+    expect(drawer?.textContent).toContain('reduces the points for the current question');
     const tabs = [...el.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
     expect(tabs).toEqual(['Concepts', 'Examples', 'Mistakes', 'API', 'Docs']);
     // Keyboard: arrow keys move between tabs.

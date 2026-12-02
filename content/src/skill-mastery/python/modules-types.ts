@@ -341,6 +341,38 @@ import orders`,
         ],
         why: 'Python registers `orders` in `sys.modules` and starts running it; its first line imports `customers`, whose first line asks the half-loaded `orders` for `Order`, which does not exist yet. The message says "most likely due to a circular import". Move shared code to a third module, import the module instead of the name, or import inside the function that needs it.',
       },
+      {
+        key: 'module-attribute',
+        question: 'Both modules use plain `import`. Why does importing `invoices` still fail?',
+        code: `${SETUP}
+(root / "invoices.py").write_text('''
+import taxes
+
+RATE = 0.2
+
+def total(amount):
+    return amount + taxes.tax(amount)
+''')
+(root / "taxes.py").write_text('''
+import invoices
+
+DEFAULT_RATE = invoices.RATE
+
+def tax(amount):
+    return amount * DEFAULT_RATE
+''')
+
+import invoices`,
+        error: 'AttributeError',
+        correct:
+          '`taxes` runs while `invoices` is still at its first line, so reading `invoices.RATE` at import time finds a partially initialized module without `RATE`',
+        wrong: [
+          '`import invoices` inside `taxes` imports a fresh copy of `invoices`, which has no `RATE` yet',
+          'Module-level constants cannot be read from another module; they must be passed as arguments',
+          '`import taxes` must come after `RATE = 0.2`, otherwise Python rejects the file before running it',
+        ],
+        why: "A plain `import invoices` succeeds because the half-loaded module is already in `sys.modules`, but `taxes` reads `invoices.RATE` at its top level, before `invoices` has reached that line. The error says \"partially initialized module 'invoices' has no attribute 'RATE' (most likely due to a circular import)\". Reading the attribute inside `tax()` instead, at call time, would work.",
+      },
     ],
   ),
   ...b.concept(
@@ -414,6 +446,22 @@ invoice-cli = "invoices.cli:main"`),
           'Put all code in `__init__.py` so imports are shorter',
         ],
         why: 'Imports should be cheap and predictable, scripts should be guarded, and a deliberate public API makes refactoring safe. Star imports hide where names come from, and shadowing a standard library module breaks every import of it in that directory.',
+      },
+      {
+        key: 'growing-utils',
+        question:
+          'A project’s single `utils.py` has grown to 2,000 lines of date, money and HTTP helpers. Select every good way to reorganize it.',
+        correct: [
+          'Split it into a `utils` package with focused modules such as `dates.py`, `money.py` and `http.py`',
+          'Prefix helpers that are only used inside one module with an underscore, such as `_parse_cents`',
+          'Use absolute imports such as `from shop.utils.money import format_price` in application code',
+        ],
+        wrong: [
+          'Keep everything in one module, since Python loads a file faster than a package',
+          'Copy the helpers each module needs into that module to avoid imports',
+          'Add each new module’s folder to `sys.path` at the top of the files that use it',
+        ],
+        why: 'Small, cohesive modules are easier to find, test and change, a leading underscore signals that a name is internal, and absolute imports make it clear where a name comes from. Duplicated helpers drift apart, and editing `sys.path` by hand hides packaging problems instead of fixing them.',
       },
     ],
   ),

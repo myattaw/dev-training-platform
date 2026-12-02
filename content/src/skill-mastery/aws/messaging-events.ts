@@ -254,6 +254,19 @@ export const messagingFamilies: readonly QuestionSource[] = [
         ],
         why: 'EventBridge treats an array in the event as a set of values: the field matches if any element is one of the pattern’s values. This lets one rule pick out events tagged “priority” without caring about other tags or their order.',
       },
+      {
+        key: 'array-case',
+        question:
+          'A rule’s pattern contains `"detail": { "tags": ["priority"] }`. An event arrives with `"detail": { "tags": ["gift", "Priority"] }`. Does it match?',
+        correct:
+          'No: an array field matches only if some element equals a pattern value, and matching is case-sensitive, so `Priority` is not `priority`',
+        wrong: [
+          'Yes: string values in event patterns are compared without regard to case',
+          'Yes: an array field matches whenever the event array has at least as many elements as the pattern array',
+          'Yes, but only if the rule also contains `"exists": true` for `tags`',
+        ],
+        why: 'For an array in the event, EventBridge checks each element against the pattern’s values and matches if any element is equal. Exact matching is case-sensitive, so neither `gift` nor `Priority` equals `priority`. If case should not matter, normalize values in the producer or use the `equals-ignore-case` operator in the pattern.',
+      },
     ],
   ),
   ...scenarioFamily(

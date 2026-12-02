@@ -185,6 +185,19 @@ public class Customer
         ],
         why: 'A migration records the change (an `AddColumn` for a nullable `Phone`) and is applied to every environment the same way. `EnsureCreated` only creates a database that does not exist and never alters an existing one; recreating the database destroys the data.',
       },
+      {
+        key: 'production-script',
+        question:
+          'Your migrations are reviewed and merged. The DBAs want to read the exact SQL before it runs in production, and the same file must work on any database, whichever migration it is currently at. What do you give them?',
+        correct:
+          'The output of `dotnet ef migrations script --idempotent`, which checks the migrations history table before applying each migration',
+        wrong: [
+          'The output of `dotnet ef migrations add Production`, run against the production connection string',
+          'A call to `Database.EnsureCreated()` in `Program.cs`, so the app creates whatever is missing on startup',
+          'A SQL dump of the development database schema, to run over the production one',
+        ],
+        why: 'An idempotent script wraps each migration in a check against `__EFMigrationsHistory`, so it applies only what is missing and can be reviewed beforehand. `migrations add` creates new migration code and never touches a database; `EnsureCreated` does nothing to an existing database; replacing the schema with a dump loses data and history.',
+      },
     ],
   ),
   ...choiceFamily(

@@ -470,6 +470,55 @@ s.save()`,
         ],
         why: 'Validation succeeds (the nested data is valid), but the default `create()` refuses: "The `.create()` method does not support writable nested fields by default." DRF cannot guess whether to create, reuse or update related objects, so you write that logic, usually inside `transaction.atomic()`.',
       },
+      {
+        key: 'dotted-source-update',
+        question:
+          'The serializer exposes the customer’s city as a flat `city` field. Reading works, but saving an update fails. What is the cause?',
+        code: dbProgram(
+          `from django.db import connection, models
+from rest_framework import serializers
+
+class Address(models.Model):
+    city = models.CharField(max_length=50)
+
+    class Meta:
+        app_label = "crm"
+
+class Customer(models.Model):
+    name = models.CharField(max_length=50)
+    address = models.OneToOneField(Address, on_delete=models.CASCADE)
+
+    class Meta:
+        app_label = "crm"
+
+with connection.schema_editor() as editor:
+    editor.create_model(Address)
+    editor.create_model(Customer)
+
+class CustomerSerializer(serializers.ModelSerializer):
+    city = serializers.CharField(source="address.city")
+
+    class Meta:
+        model = Customer
+        fields = ["name", "city"]
+
+customer = Customer.objects.create(name="Acme", address=Address.objects.create(city="Lyon"))
+print(CustomerSerializer(customer).data)
+s = CustomerSerializer(customer, data={"name": "Acme", "city": "Paris"})
+s.is_valid(raise_exception=True)
+s.save()`,
+          drf,
+        ),
+        error: 'AssertionError',
+        correct:
+          '`ModelSerializer.update()` does not write through a dotted `source`; override `update()` to set `instance.address.city` and save the `Address` yourself.',
+        wrong: [
+          '`source` cannot follow a relation, so `city` has no value to validate.',
+          'Validation fails because `city` is not a field of the `Customer` model.',
+          'An update of a related field needs `partial=True`.',
+        ],
+        why: 'Reading works (`{\'name\': \'Acme\', \'city\': \'Lyon\'}`) and validation succeeds, producing `{"name": "Acme", "address": {"city": "Paris"}}`. The default `update()` then refuses with "The `.update()` method does not support writable dotted-source fields by default." Writing the city means changing another row, which DRF will not do implicitly; your own `update()` saves both objects, ideally inside `transaction.atomic()`.',
+      },
     ],
   ),
   ...b.concept('dj-drf-ser-concepts', 2, 'DRF is an add-on to Django, not part of it.', [
@@ -1005,6 +1054,67 @@ print(c.get("/notes/").json(), c.get("/notes/1/").status_code)`,
           'The router skips permissions for the list route unless `detail=False` is set.',
         ],
         why: 'The program prints Ada’s note in Bob’s list and 403 for the detail. DRF calls `has_object_permission()` only from `get_object()` (retrieve, update, destroy); filtering a list is the queryset’s job. Scoping `get_queryset()` fixes both: the list is filtered, and other users’ detail URLs answer 404 rather than revealing that the note exists. Permission classes are combined with AND by default.',
+      },
+      {
+        key: 'retrieve-bypasses-get-object',
+        question:
+          'Each note should be visible only to its owner, yet Bob gets status 200 and Ada’s note from the detail URL. What is wrong?',
+        code: dbProgram(
+          `from django.core.management import call_command
+from django.contrib.auth.models import User
+from django.db import connection, models
+from django.urls import path
+from rest_framework import generics, permissions, serializers
+from rest_framework.response import Response
+from rest_framework.test import APIClient
+
+call_command("migrate", verbosity=0)
+
+class Note(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    text = models.CharField(max_length=50)
+
+    class Meta:
+        app_label = "notes"
+
+with connection.schema_editor() as editor:
+    editor.create_model(Note)
+
+class IsOwner(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.owner == request.user
+
+class NoteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Note
+        fields = ["id", "text"]
+
+class NoteDetail(generics.RetrieveAPIView):
+    queryset = Note.objects.all()
+    serializer_class = NoteSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwner]
+
+    def retrieve(self, request, *args, **kwargs):
+        note = Note.objects.get(pk=kwargs["pk"])
+        return Response(self.get_serializer(note).data)
+
+urlpatterns = [path("notes/<int:pk>/", NoteDetail.as_view())]
+
+Note.objects.create(owner=User.objects.create_user("ada"), text="ada's secret")
+c = APIClient()
+c.force_authenticate(user=User.objects.create_user("bob"))
+response = c.get("/notes/1/")
+print(response.status_code, response.json())`,
+          api,
+        ),
+        correct:
+          'The overridden `retrieve()` loads the note itself and never calls `self.get_object()`, so `IsOwner.has_object_permission()` never runs; use `self.get_object()`.',
+        wrong: [
+          '`IsOwner` must also implement `has_permission()`, or DRF ignores the class.',
+          'Permission classes are combined with OR, so `IsAuthenticated` lets Bob through.',
+          'Object permissions are checked only for unsafe methods such as PUT and DELETE.',
+        ],
+        why: 'The program prints `200` and Ada’s note. `has_permission()` (inherited, returning `True`) runs for every request, but `has_object_permission()` runs only inside `check_object_permissions()`, which `get_object()` calls. A custom lookup skips it; call `self.get_object()` (or `self.check_object_permissions(request, note)`) and Bob gets 403. Permissions apply to safe methods too, and classes are combined with AND.',
       },
     ],
   ),
