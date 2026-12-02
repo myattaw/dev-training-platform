@@ -39,11 +39,12 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'Nothing: the output is empty',
   // Lessons (public): standard names a lesson must be able to say, which are also one
   // option or blank answer somewhere. A type, a DOM event binding, an Angular validator
-  // return type, a PL/SQL predefined exception, a .NET exception and HTTP status lines.
+  // return type, PL/SQL predefined exceptions, a .NET exception and HTTP status lines.
   'Array<number>',
   '(mouseenter)',
   'ValidationErrors | null',
   'TOO_MANY_ROWS',
+  'NO_DATA_FOUND',
   'NullReferenceException',
   '409 Conflict',
   '400 Bad Request',

@@ -58,6 +58,16 @@ Console.WriteLine(queue.Peek() + stack.Peek());`,
         output: 'ac\nbb',
         why: '`Dequeue` removes the oldest item (`a`) and `Pop` the newest (`c`). After that, the next in the queue is `b`, and the top of the stack is also `b`. `Peek` does not remove anything.',
       },
+      {
+        key: 'enumerate-after-pop',
+        code: `var queue = new Queue<int>(new[] { 1, 2, 3 });
+var stack = new Stack<int>(new[] { 1, 2, 3 });
+queue.Enqueue(stack.Pop());
+Console.WriteLine(string.Join(",", queue));
+Console.WriteLine(string.Join(",", stack));`,
+        output: '1,2,3,3\n2,1',
+        why: 'The `Stack<T>` constructor pushes the items in order, so 3 ends up on top and `Pop` returns it; the queue adds it at the back. Enumerating a queue goes from oldest to newest, while enumerating a stack goes from the top down, so the remaining stack prints as `2,1`, not `1,2`.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -127,6 +137,19 @@ Console.WriteLine(stock["pen"]);`,
           'Use `processed.Any(x => x == id)`, which LINQ turns into a hash lookup',
         ],
         why: '`List<T>.Contains` compares the value with every element until it finds it: O(n), so 200,000 × up to 50,000 comparisons. A `HashSet<T>` (or the keys of a `Dictionary<TKey,TValue>`) finds an item by its hash code in O(1) on average. Sorting does not help `Contains` (only `BinarySearch` uses the order), arrays scan just like lists, and `Any` is also a linear scan.',
+      },
+      {
+        key: 'price-by-sku',
+        question:
+          'Checkout looks up each of 10,000 cart lines with `products.First(p => p.Sku == sku)`, where `products` is a `List<Product>` of 80,000 items. It is slow. What is the best fix?',
+        correct:
+          'Build a `Dictionary<string, Product>` keyed by SKU once (for example `products.ToDictionary(p => p.Sku)`) and look each line up with `TryGetValue`',
+        wrong: [
+          'Use `FirstOrDefault` instead of `First`: it stops searching as soon as it finds a match',
+          'Call `products.ToArray()` before the loop so each lookup uses an index',
+          'Write `products.Where(p => p.Sku == sku).First()`, which LINQ answers from an index',
+        ],
+        why: '`First` with a predicate walks the list until it finds a match: O(n) per lookup, so up to 10,000 × 80,000 comparisons. Building a dictionary costs one pass, and then each lookup is O(1) on average. `First` already stops at the first match (as does `FirstOrDefault`, which only changes what happens when nothing matches), an array is scanned the same way, and `Where(...).First()` is the same linear scan.',
       },
     ],
   ),
@@ -415,6 +438,25 @@ class Rectangle(int width, int height)
         output: '30\n6',
         why: '`Area => Width * Height` is computed each time it is read, so it sees the new width (10 × 3). `InitialArea { get; } = ...` stores a value once, when the object is created (2 × 3). The two look alike but behave very differently.',
       },
+      {
+        key: 'constructor-snapshot',
+        code: `var cart = new Cart();
+cart.Prices.Add(5);
+cart.Prices.Add(7);
+Console.WriteLine(cart.Total);
+Console.WriteLine(cart.FirstTotal);
+
+class Cart
+{
+    public List<int> Prices { get; } = [10];
+    public int Total => Prices.Sum();
+    public int FirstTotal { get; }
+
+    public Cart() => FirstTotal = Total;
+}`,
+        output: '22\n10',
+        why: '`Total` is computed from the list every time it is read, so it sees all three prices (10 + 5 + 7). `FirstTotal` is a get-only property assigned once in the constructor, when the list held only 10; reading `Total` there copies the value, it does not link the two properties.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -449,6 +491,31 @@ class Circle(double radius) : IShape
 }`,
         output: 'square: 4.00\ncircle: 3.14',
         why: 'The loop only knows `IShape`, but each call runs the method of the real object: the square’s and then the circle’s `Area`. Code written against the interface works for any new shape without changes.',
+      },
+      {
+        key: 'notifiers',
+        code: `INotifier[] notifiers = [new Email("ann@example.com"), new Sms("555-0100"), new Email("bo@example.com")];
+foreach (var notifier in notifiers)
+{
+    Console.WriteLine(notifier.Send("hi"));
+}
+
+interface INotifier
+{
+    string Send(string message);
+}
+
+class Email(string address) : INotifier
+{
+    public string Send(string message) => $"mail {address}: {message}";
+}
+
+class Sms(string number) : INotifier
+{
+    public string Send(string message) => $"sms {number}: {message.ToUpper()}";
+}`,
+        output: 'mail ann@example.com: hi\nsms 555-0100: HI\nmail bo@example.com: hi',
+        why: 'Each element is declared as `INotifier`, but every call runs the `Send` of the element’s real class, in array order: the two emails keep the message as is, and the SMS upper-cases it. The loop never checks which class it has.',
       },
     ],
   ),
@@ -556,6 +623,29 @@ class Ticket
 }`,
         output: '1 3 3',
         why: 'Every `new Ticket()` increments the single shared `Issued` counter and stores the result in that instance’s own `Number`. So the tickets get 1, 2 and 3, and `Ticket.Issued` (accessed through the type, not an instance) is 3.',
+      },
+      {
+        key: 'shared-and-own',
+        code: `var a = new Counter();
+var b = new Counter();
+a.Add();
+a.Add();
+b.Add();
+Console.WriteLine($"{a.Mine} {b.Mine} {Counter.Total}");
+
+class Counter
+{
+    public static int Total;
+    public int Mine;
+
+    public void Add()
+    {
+        Mine++;
+        Total++;
+    }
+}`,
+        output: '2 1 3',
+        why: 'Each `Counter` has its own `Mine` field, so `a` counts its two calls and `b` its one. `Total` is static: all instances update the same field, so it counts every call, 3 in total.',
       },
     ],
   ),
@@ -783,6 +873,39 @@ class Report : Document
         output: 'Q3 by null\nQ3 by Ada',
         why: 'The base constructor calls the virtual `Describe`, which already dispatches to `Report.Describe`. At that moment `_title` is set (field initializers run before the base constructor), but `Report`’s constructor body has not run yet, so `_author` is still `null`. Avoid calling virtual members from constructors.',
       },
+      {
+        key: 'initializers-already-run',
+        code: `var log = new AuditLog();
+Console.WriteLine(log.Count);
+
+class Log
+{
+    public Log() => Write("created");
+    protected virtual void Write(string message) { }
+}
+
+class AuditLog : Log
+{
+    private readonly List<string> _entries = [];
+    private string _prefix = "?";
+
+    public AuditLog()
+    {
+        _prefix = "audit";
+        Write("ready");
+    }
+
+    public int Count => _entries.Count;
+
+    protected override void Write(string message)
+    {
+        _entries.Add($"{_prefix}:{message}");
+        Console.WriteLine(_entries[^1]);
+    }
+}`,
+        output: '?:created\naudit:ready\n2',
+        why: 'The `Log` constructor calls the virtual `Write`, which runs `AuditLog.Write` before the `AuditLog` constructor body. The field initializers have already run, so `_entries` exists (no `NullReferenceException`) and `_prefix` still has its initial `"?"`. The constructor body then sets the prefix and writes again, leaving two entries.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -884,6 +1007,21 @@ class C : B { public new virtual string Name() => "C"; }
 class D : C { public override string Name() => "D"; }`,
         output: 'B B D',
         why: '`C.Name` is `new virtual`: it hides `B.Name` and starts a separate virtual method, which `D` overrides. Calls through `A` or `B` use the original method, whose most derived override is `B.Name`; only a call through `C` (or `D`) reaches `D.Name`.',
+      },
+      {
+        key: 'new-after-override',
+        code: `A a = new D();
+B b = new D();
+C c = new D();
+D d = new D();
+Console.WriteLine($"{a.Name()} {b.Name()} {c.Name()} {d.Name()}");
+
+class A { public virtual string Name() => "A"; }
+class B : A { public new virtual string Name() => "B"; }
+class C : B { public override string Name() => "C"; }
+class D : C { public new string Name() => "D"; }`,
+        output: 'A C C D',
+        why: '`B.Name` is `new virtual`, so `A.Name` keeps a slot that nobody overrides: through `A` you get `"A"`. `C` overrides `B`’s slot. `D.Name` is a plain `new` method: it overrides nothing, so calls through `B` or `C` still end at `C.Name`, and only a call through a `D` variable picks `D.Name`.',
       },
     ],
   ),
@@ -1048,6 +1186,29 @@ foreach (var item in items)
 record Product(string Name, decimal Price);`,
         output: 'Pen\ncheap\nbook\nother\ncheap',
         why: '`var (name, _) = ...` calls the generated `Deconstruct` and discards the price. The positional patterns match in the same order as the record’s parameters, and arms are tried top to bottom: the 3-euro book is caught by `(_, < 5m)` before the `("Book", _)` arm is reached.',
+      },
+      {
+        key: 'swap-and-axes',
+        code: `var (x, y) = new Point(3, -4);
+(x, y) = (y, x);
+Console.WriteLine($"{x} {y}");
+
+Point[] points = [new(0, 0), new(0, 5), new(2, 0), new(-1, -1), new(1, 2)];
+foreach (var point in points)
+{
+    Console.WriteLine(point switch
+    {
+        (0, 0) => "origin",
+        (0, _) => "y-axis",
+        (_, 0) => "x-axis",
+        var (a, b) when a == b => "diagonal",
+        _ => "elsewhere",
+    });
+}
+
+record Point(int X, int Y);`,
+        output: '-4 3\norigin\ny-axis\nx-axis\ndiagonal\nelsewhere',
+        why: 'Deconstruction copies `X` and `Y` into two locals, and the tuple assignment swaps them. In the switch, positional patterns use `Deconstruct` in parameter order and arms are tried top to bottom: `(0, 0)` is caught before the axis arms, and `var (a, b)` binds both values so the `when` clause can compare them.',
       },
     ],
   ),

@@ -78,6 +78,26 @@ jobs:
         ],
         why: 'With `paths`, the workflow runs when at least one changed file matches a pattern, so a commit touching `src/app.ts` and `README.md` still runs it. A docs-only push does not. The `branches` filter applies at the same time, so a push to `feature/login` is excluded even though it changes `src/`. Path filters are a common way to skip CI for documentation changes.',
       },
+      {
+        key: 'paths-ignore-docs',
+        question: 'Which of these pushes start the workflow?',
+        code: yaml(`on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'`),
+        right: [
+          'A push to `main` that changes `README.md` and `src/app.ts`',
+          'A push to `main` that changes only `package.json`',
+        ],
+        wrong: [
+          'A push to `main` that changes only `docs/setup.md`',
+          'A push to `main` that changes only `src/guide/intro.md`',
+          'A push to `release/1.0` that changes `src/app.ts`',
+        ],
+        why: 'With `paths-ignore`, the workflow is skipped only when every changed file matches an ignore pattern; one file outside them, like `src/app.ts` or `package.json`, is enough to run it. `**.md` matches Markdown files in any folder, so `src/guide/intro.md` is ignored too. The `branches` filter still applies, so a push to `release/1.0` does not start it.',
+      },
     ],
   ),
 
@@ -213,6 +233,14 @@ Error: Process completed with exit code 1.`),
         right: ['`contents: read`', '`packages: write`', '`id-token: write`'],
         wrong: ['`contents: write`', '`pull-requests: write`', '`actions: write`'],
         why: 'Checkout needs `contents: read`; pushing to GitHub Container Registry with `GITHUB_TOKEN` needs `packages: write`; requesting an OIDC token needs `id-token: write`. Nothing in the job changes repository contents, pull requests or workflow runs, so granting those would only widen what a compromised step could do. When you set `permissions`, any scope you leave out is set to none.',
+      },
+      {
+        key: 'release-with-attestation',
+        question:
+          'A job checks out the repository, builds a binary, creates a build provenance attestation for it with `actions/attest-build-provenance`, and then publishes a GitHub Release with the binary attached using `gh release create`. Which `permissions` should the job have?',
+        right: ['`contents: write`', '`id-token: write`', '`attestations: write`'],
+        wrong: ['`packages: write`', '`pull-requests: write`', '`issues: write`'],
+        why: 'Creating a release and uploading its assets writes to the repository, so it needs `contents: write` (which also covers reading for checkout). The attestation action signs with a short-lived certificate obtained through an OIDC token (`id-token: write`) and stores the attestation through the attestations API (`attestations: write`). Nothing is pushed to a package registry or written to pull requests or issues.',
       },
     ],
   ),

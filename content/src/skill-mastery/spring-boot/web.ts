@@ -1920,6 +1920,37 @@ class ApiErrors extends ResponseEntityExceptionHandler {}`,
           '200\n400 {"detail":"Validation failure","instance":"/products","status":400,"title":"Bad Request"}',
         why: 'Spring MVC applies method validation when handler parameters carry constraints: `limit=500` violates `@Max(100)`, so the request fails with `HandlerMethodValidationException` and 400 before the method body runs. No `@Validated` on the class is needed for controller parameters.',
       },
+      {
+        key: 'path-variable-size',
+        code: `${MVC_PROBLEMS}
+${VALIDATION}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new CouponController())
+            .setControllerAdvice(new ApiErrors())
+            .build();
+        System.out.println(mvc.perform(get("/coupons/SAVE10")).andReturn().getResponse().getContentAsString());
+        var response = mvc.perform(get("/coupons/WELCOME2026")).andReturn().getResponse();
+        System.out.println(response.getStatus() + " " + response.getContentAsString());
+    }
+}
+
+@RestController
+class CouponController {
+    @GetMapping("/coupons/{code}")
+    String coupon(@PathVariable @Size(min = 4, max = 8) String code) {
+        return "coupon " + code;
+    }
+}
+
+// Turns Spring MVC exceptions into ProblemDetail responses.
+@RestControllerAdvice
+class ApiErrors extends ResponseEntityExceptionHandler {}`,
+        output:
+          'coupon SAVE10\n400 {"detail":"Validation failure","instance":"/coupons/WELCOME2026","status":400,"title":"Bad Request"}',
+        why: '`SAVE10` has 6 characters and passes. `WELCOME2026` has 11, which violates `@Size(max = 8)` on the path variable, so method validation rejects the request with `HandlerMethodValidationException` and a 400 problem response before the method body runs. Path variables are validated exactly like request parameters.',
+      },
     ],
   ),
 ];
@@ -2053,6 +2084,47 @@ class PaymentErrors {
           handler: ['ExceptionHandler'],
         },
         why: '`@RestControllerAdvice` (or `@ControllerAdvice`; a `ProblemDetail` return value is written as the body either way) applies the class’s handlers to all controllers, and `@ExceptionHandler(Type.class)` selects the exceptions a method handles.',
+      },
+      {
+        key: 'advice-handler-status',
+        prompt:
+          'Complete the code so that `OutOfStockException` from any controller becomes a 409 response whose body is the exception message.',
+        template: `${MVC}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new OrderController())
+            .setControllerAdvice(new StockErrors())
+            .build();
+        var response = mvc.perform(post("/orders").param("sku", "PEN")).andReturn().getResponse();
+        System.out.println(response.getStatus() + " " + response.getContentAsString());
+    }
+}
+
+class OutOfStockException extends RuntimeException {
+    OutOfStockException(String sku) { super("Out of stock: " + sku); }
+}
+
+@RestController
+class OrderController {
+    @PostMapping("/orders")
+    String order(@RequestParam String sku) { throw new OutOfStockException(sku); }
+}
+
+@{{blank:advice}}
+class StockErrors {
+    @{{blank:handler}}(OutOfStockException.class)
+    @{{blank:status}}(HttpStatus.CONFLICT)
+    String outOfStock(OutOfStockException e) {
+        return e.getMessage();
+    }
+}`,
+        blanks: {
+          advice: ['RestControllerAdvice'],
+          handler: ['ExceptionHandler'],
+          status: ['ResponseStatus'],
+        },
+        why: '`@RestControllerAdvice` applies the handler to all controllers and writes the returned `String` as the response body (with plain `@ControllerAdvice` it would be taken as a view name). `@ExceptionHandler` selects the exception type, and `@ResponseStatus(HttpStatus.CONFLICT)` sets 409 for this handler, so the program prints `409 Out of stock: PEN`.',
       },
     ],
   ),

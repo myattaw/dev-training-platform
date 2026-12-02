@@ -81,6 +81,19 @@ Console.WriteLine(readings.Skip(5).Take(10).Count());`,
         output: '[4,7]\n[1,9]\n[2]\n2',
         why: '`Distinct` drops the repeated 4 and 7 and yields the rest in order of first appearance: 4, 7, 1, 9, 2. `Chunk(2)` groups them in pairs, and the last chunk holds the single leftover element. `Skip(5)` leaves two readings, and `Take(10)` simply returns both: asking for more than exists is not an error.',
       },
+      {
+        key: 'paging',
+        code: `string[] names = ["Ann", "Bo", "Cy", "Di", "Ed"];
+const int pageSize = 2;
+for (int page = 1; page <= 4; page++)
+{
+    var items = names.Skip((page - 1) * pageSize).Take(pageSize);
+    Console.WriteLine($"{page}: [{string.Join(",", items)}]");
+}
+Console.WriteLine(names.Chunk(3).Count());`,
+        output: '1: [Ann,Bo]\n2: [Cy,Di]\n3: [Ed]\n4: []\n2',
+        why: 'Page 3 skips four names and gets the one that is left. Page 4 skips six, more than exist, which is not an error: `Skip` just yields nothing and `Take` returns an empty sequence. `Chunk(3)` makes one full chunk of three and a shorter last chunk of two, so there are 2 chunks.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -531,6 +544,20 @@ catch (Exception e)
         output: 'IndexOutOfRangeException',
         why: 'Both lambdas capture the same variable `i`, and they only run when `string.Join` enumerates the query. By then the loop has finished and `i` is 2, so `excluded[i]` is out of range. Copy the value inside the loop (`var value = excluded[i];`) or use `foreach`, whose variable is fresh on every iteration.',
       },
+      {
+        key: 'copy-vs-counter',
+        code: `int[] prices = [5, 15, 25, 35];
+var queries = new List<IEnumerable<int>>();
+for (int min = 0; min < 30; min += 10)
+{
+    int copy = min;
+    queries.Add(prices.Where(p => p > copy));
+    queries.Add(prices.Where(p => p > min));
+}
+Console.WriteLine(string.Join(" ", queries.Select(q => q.Count())));`,
+        output: '4 1 3 1 2 1',
+        why: 'The queries only run when `Count` enumerates them, after the loop. `copy` is declared inside the body, so each iteration has its own copy (0, 10, 20) and those queries count 4, 3 and 2 prices. All the `min` lambdas share the single loop counter, which is 30 when the loop ends, so each of them counts only the price above 30.',
+      },
     ],
   ),
   ...csCodeChoiceFamily(
@@ -954,6 +981,40 @@ static int ParseRow(string row) => int.Parse(row);`,
         ],
         why: '`throw ex;` throws the same object (the caller still sees `FormatException`, as the program prints), but the stack trace now starts at the `throw ex;` line, so the frames inside `ParseRow` and `int.Parse` are lost. `throw;` keeps them. To add context, throw a new exception and pass the original as `innerException`.',
       },
+      {
+        key: 'wrap-inner',
+        question: 'The `catch` in `Import` now throws a new exception. Which statement is true?',
+        code: `try
+{
+    Import();
+}
+catch (Exception e)
+{
+    Console.WriteLine($"{e.GetType().Name} caused by {e.InnerException?.GetType().Name}");
+}
+
+static void Import()
+{
+    try
+    {
+        ParseRow("x");
+    }
+    catch (FormatException ex)
+    {
+        throw new InvalidOperationException("Row 1 could not be imported", ex);
+    }
+}
+
+static int ParseRow(string row) => int.Parse(row);`,
+        correct:
+          'The caller catches an `InvalidOperationException` with added context, and the original `FormatException`, stack trace included, is kept in `InnerException`',
+        wrong: [
+          'The original `FormatException` and its stack trace are lost, just as with `throw ex;`',
+          'The outer `catch` cannot catch it, because it is thrown from inside a `catch` block',
+          'The caller catches the `FormatException`, because the original exception is rethrown after the new one',
+        ],
+        why: 'Passing `ex` as `innerException` wraps the original instead of replacing it: the program prints `InvalidOperationException caused by FormatException`, and logging the outer exception shows the inner one with its full stack trace through `ParseRow`. Use this when you add context; use `throw;` when you only log and rethrow. An exception thrown in a `catch` block propagates like any other.',
+      },
     ],
   ),
   ...csCompilesFamily(
@@ -1038,6 +1099,27 @@ class Log : IDisposable
         output: 'query\nflush log\nclose connection\nafter',
         why: 'At the end of `RunAsync`, the declarations are disposed in reverse order: `log` (synchronously) first, then `connection`, whose `DisposeAsync` is awaited. Because it is awaited, `RunAsync` does not complete until the connection is closed, so `"after"` comes last.',
       },
+      {
+        key: 'nested-scopes',
+        code: `await using (var outer = new Resource("outer"))
+{
+    await using var inner = new Resource("inner");
+    Console.WriteLine("work");
+}
+Console.WriteLine("done");
+
+class Resource(string name) : IAsyncDisposable
+{
+    public async ValueTask DisposeAsync()
+    {
+        Console.WriteLine($"start {name}");
+        await Task.Delay(1);
+        Console.WriteLine($"end {name}");
+    }
+}`,
+        output: 'work\nstart inner\nend inner\nstart outer\nend outer\ndone',
+        why: '`inner` is declared inside the block, so it is disposed when the block ends, before `outer`. Each `DisposeAsync` is awaited to completion before the next one starts, so the start and end lines never interleave, and `"done"` is printed only after both are closed.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -1121,6 +1203,36 @@ static bool Log(string message)
 }`,
         output: 'filter\ninner finally\nhandler',
         why: 'Exception handling has two passes. First the runtime looks for a handler, running `when` filters while the throwing frame is still intact, which is why filters are useful for logging the original state. Then it unwinds, running the inner `finally`, and finally enters the handler. Expecting `finally` to run before the filter is the common mistake.',
+      },
+      {
+        key: 'false-filter-then-outer',
+        code: `try
+{
+    try
+    {
+        throw new InvalidOperationException();
+    }
+    catch (Exception) when (Log("inner filter", false))
+    {
+        Console.WriteLine("inner handler");
+    }
+    finally
+    {
+        Console.WriteLine("inner finally");
+    }
+}
+catch (Exception) when (Log("outer filter", true))
+{
+    Console.WriteLine("outer handler");
+}
+
+static bool Log(string message, bool result)
+{
+    Console.WriteLine(message);
+    return result;
+}`,
+        output: 'inner filter\nouter filter\ninner finally\nouter handler',
+        why: 'In the first pass the runtime evaluates filters from the inside out: the inner filter returns `false`, so it moves on and the outer filter accepts the exception. Only then does it unwind, running the inner `finally` on the way, and enter the outer handler. A `finally` next to a rejecting filter still runs after the outer filter.',
       },
     ],
   ),

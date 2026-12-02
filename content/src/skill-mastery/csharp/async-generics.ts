@@ -521,6 +521,19 @@ static int Count(params object[] values) => values.Length;`,
         output: '3\n1\n0\n3',
         why: '`items` is already an `object[]`, so it becomes `values` directly (3 elements). Cast to `object`, it is a single argument and gets wrapped in a new one-element array. With no arguments, `values` is an empty array, not `null`. Separate arguments are collected into an array of their count.',
       },
+      {
+        key: 'value-type-array',
+        code: `int[] numbers = [1, 2, 3];
+Console.WriteLine(Total(numbers));
+Console.WriteLine(Total(10, 20));
+Console.WriteLine(Describe(numbers));
+Console.WriteLine(Describe("a", "b"));
+
+static int Total(params int[] values) => values.Sum();
+static string Describe(params object[] values) => $"{values.Length} {values[0].GetType().Name}";`,
+        output: '6\n30\n1 Int32[]\n2 String',
+        why: '`numbers` is an `int[]`, so `Total` receives it as `values` directly, and separate ints are collected into a new array. `Describe` takes `object[]`, and an `int[]` is not an `object[]` (array covariance does not apply to value types), so the whole array becomes a single argument wrapped in a one-element array. The two strings are collected as two separate elements.',
+      },
     ],
   ),
   ...csOutputFamily(
@@ -576,6 +589,22 @@ class Tracker<T>
 }`,
         output: '2\n1\n0',
         why: 'Static members belong to each closed generic type, not to the generic definition: `Tracker<int>` and `Tracker<string>` are different types with their own `Created` counter. `Tracker<double>` was never constructed, so its counter is still `0`. A generic class is not a shared singleton across its type arguments.',
+      },
+      {
+        key: 'static-field-per-type-argument',
+        code: `Console.WriteLine(Registry<int>.Name);
+Console.WriteLine(Registry<string>.Name);
+Registry<int>.Name = "changed";
+Console.WriteLine(Registry<int>.Name);
+Console.WriteLine(Registry<string>.Name);
+Console.WriteLine(Registry<double>.Name);
+
+class Registry<T>
+{
+    public static string Name = typeof(T).Name;
+}`,
+        output: 'Int32\nString\nchanged\nString\nDouble',
+        why: 'Every closed type (`Registry<int>`, `Registry<string>`, `Registry<double>`) has its own static `Name`, initialized from its own `T`. Changing `Registry<int>.Name` does not affect the field of `Registry<string>`. `typeof(T).Name` gives the runtime type names `Int32`, `String` and `Double`, not the C# keywords.',
       },
     ],
   ),
@@ -1009,6 +1038,19 @@ Console.WriteLine(scale(2));`,
           'A lambda can be recursive, but a local function cannot call itself',
         ],
         why: 'A local function is a real method declared inside another one: it can have type parameters, call itself, and be called anywhere in its scope. A lambda has no type parameters, and its variable must be assigned before use. Both can capture enclosing variables (unless marked `static`). A local function only becomes a delegate when you convert it to one; called directly it needs no delegate allocation, which makes it a good default for helpers inside a method.',
+      },
+      {
+        key: 'static-capture',
+        question:
+          'Inside a method with a local variable `factor`, you write the local function `static int Scale(int x) => x * factor;`. What happens?',
+        correct:
+          'A compile error: a `static` local function cannot capture locals of the enclosing method, so `factor` must be passed as a parameter',
+        wrong: [
+          'It compiles, and `factor` is copied into `Scale` once, when the enclosing method starts',
+          'It compiles, but `Scale` can then only be called after the line that declares it',
+          'A compile error: no local function can use the enclosing method’s locals, `static` or not',
+        ],
+        why: 'Without `static`, a local function captures enclosing locals just like a lambda does. Marking it `static` (also allowed on lambdas since C# 9) forbids any capture, which guarantees no hidden state or closure allocation; the compiler reports the use of `factor`. A local function can still be called anywhere in its scope, `static` or not.',
       },
     ],
   ),

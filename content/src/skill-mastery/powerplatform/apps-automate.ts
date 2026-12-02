@@ -242,6 +242,19 @@ Filter(colTickets, Len(Title) > 50)`),
         ],
         why: "Comparisons (`=`, `<>`, `<`, `>`, `<=`, `>=`) combined with `And`/`Or`, and `StartsWith` on a text column, delegate to Dataverse. A value that does not depend on the row, such as `varUser.Email`, is computed once in the app and sent as a constant, so it is fine. `Upper('Customer Name')` and `Len(Notes)` must be evaluated per row on a column value, which Dataverse cannot do for Power Apps, so those formulas only see the first rows up to the data row limit.",
       },
+      {
+        key: 'dates-and-functions',
+        question:
+          'Which of these gallery formulas over a large Dataverse table `Orders` can be fully delegated to Dataverse?',
+        options: [
+          ["`Filter(Orders, Year('Order Date') = 2025)`", false],
+          ['`Filter(Orders, Status = "Open" Or Status = "On hold")`', true],
+          ["`Filter(Orders, 'Order Date' >= DateAdd(Today(), -30))`", true],
+          ['`Filter(Orders, Left(\'Customer Name\', 3) = "Con")`', false],
+          ['`Filter(Orders, Amount > Value(txtMin.Text))`', true],
+        ],
+        why: "Comparisons combined with `Or`, and comparisons against values that do not depend on the row, delegate: `DateAdd(Today(), -30)` and `Value(txtMin.Text)` are computed once in the app and sent as constants. `Year('Order Date')` and `Left('Customer Name', 3)` transform the column value of every row, which Dataverse cannot do for Power Apps, so those formulas only see the first rows up to the data row limit. To filter one year delegably, compare the date with the first and last day of that year.",
+      },
     ],
   ),
   ...ppChoiceFamily(

@@ -801,6 +801,35 @@ run(StockTests)`),
         wrong: ['2 1 0', '2 0 1', '1 0 0'],
         why: 'Database changes are rolled back after each test, and since Django 3.2 the objects assigned in `setUpTestData()` are also deep-copied for each test, so modifying `self.pen` in memory in one test does not leak into the next. Before that, tests sharing class-level instances could affect each other.',
       },
+      {
+        key: 'class-attribute-not-copied',
+        code: dbProgram(`${RUN}
+
+from django.test import TestCase
+
+class CartTests(TestCase):
+    audit = []  # a plain class attribute
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.items = []
+
+    def test_a_add(self):
+        self.items.append("pen")
+        self.audit.append("pen added")
+        self.assertEqual(len(self.items), 1)
+
+    def test_b_items_empty(self):
+        self.assertEqual(self.items, [])
+
+    def test_c_audit_empty(self):
+        self.assertEqual(self.audit, [])
+
+run(CartTests)`),
+        correct: '3 1 0',
+        wrong: ['3 0 0', '3 2 0', '3 1 1'],
+        why: 'Only attributes assigned in `setUpTestData()` are deep-copied for each test, so `test_b_items_empty` sees a fresh empty `items` list. `audit` is an ordinary class attribute: the list appended to in `test_a_add` is the same object in `test_c_audit_empty`, which fails. Nothing rolls back Python objects except that copy, so shared mutable state belongs in `setUpTestData()` or `setUp()`.',
+      },
     ],
   ),
   ...b.output(
@@ -847,6 +876,45 @@ run(DuplicateTests)`),
         output: '2 0 1',
         why: 'Because `TestCase` wraps each test in `atomic()`, the caught `IntegrityError` leaves the transaction broken and the next query raises `TransactionManagementError`: an error in `test_without_savepoint`. Wrapping the failing statement in its own `transaction.atomic()` creates a savepoint, which is rolled back on its own, so the count query works.',
       },
+      {
+        key: 'assert-raises-no-savepoint',
+        code: dbProgram(`${RUN}
+
+from django.db import IntegrityError, connection, models, transaction
+from django.test import TestCase
+
+class Tag(models.Model):
+    slug = models.CharField(max_length=30, unique=True)
+
+    class Meta:
+        app_label = "blog"
+
+with connection.schema_editor() as editor:
+    editor.create_model(Tag)
+
+class TagTests(TestCase):
+    def test_check_after(self):
+        Tag.objects.create(slug="django")
+        with self.assertRaises(IntegrityError):
+            Tag.objects.create(slug="django")
+        self.assertEqual(Tag.objects.count(), 1)
+
+    def test_last_statement(self):
+        Tag.objects.create(slug="python")
+        with self.assertRaises(IntegrityError):
+            Tag.objects.create(slug="python")
+
+    def test_savepoint(self):
+        Tag.objects.create(slug="sql")
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Tag.objects.create(slug="sql")
+        self.assertEqual(Tag.objects.count(), 1)
+
+run(TagTests)`),
+        output: '3 0 1',
+        why: '`assertRaises` catches the exception but creates no savepoint, so in `test_check_after` the next query raises `TransactionManagementError`: an error. `test_last_statement` passes because it runs no query after the failure, and the broken transaction is simply rolled back when the test ends. `test_savepoint` uses `transaction.atomic()` inside `assertRaises`, so only the savepoint is rolled back and the count works.',
+      },
     ],
   ),
 ];
@@ -874,6 +942,23 @@ print(len(ctx.captured_queries), result)`,
         output: "2 [['Ada II'], ['Grace II'], ['Linus II']]",
         why: 'The filtered prefetch still costs one extra query for all authors, and `to_attr="sequels"` stores the filtered books as a list, leaving `a.books` untouched (so the two cannot be confused). This replaces a per-author `a.books.filter(...)`, which would run one query per author.',
       },
+      {
+        key: 'to-attr-leaves-manager',
+        code: library(
+          `with CaptureQueriesContext(connection) as ctx:
+    authors = list(Author.objects.order_by("name").prefetch_related(
+        Prefetch("books", queryset=Book.objects.order_by("-title"), to_attr="newest_first")
+    ))
+    latest = [a.newest_first[0].title for a in authors]
+print(len(ctx.captured_queries), latest)
+with CaptureQueriesContext(connection) as ctx:
+    counts = [a.books.count() for a in authors]
+print(len(ctx.captured_queries), counts)`,
+          'from django.db.models import Prefetch',
+        ),
+        output: "2 ['Ada II', 'Grace II', 'Linus II']\n3 [2, 2, 2]",
+        why: 'The `Prefetch` queryset decides the order of the prefetched books, so `newest_first[0]` is each author’s last title, all in two queries. Because of `to_attr`, the prefetched list lives only in `newest_first`; `a.books` is the untouched related manager, and `count()` on it runs one query per author.',
+      },
     ],
   ),
   ...b.output(
@@ -894,6 +979,24 @@ print(len(ctx.captured_queries), counted)`,
         ),
         output: '2 [2, 2, 2]\n1 [2, 2, 2]',
         why: 'Prefetching loads every book row into Python only to count them (2 queries, and all rows transferred). `annotate(Count("books"))` computes the counts in one grouped query and transfers three numbers. Prefetch when you need the related objects; annotate when you need only aggregates.',
+      },
+      {
+        key: 'filtered-count',
+        code: library(
+          `Book.objects.create(title="Ada III", author=Author.objects.get(name="Ada"))
+with CaptureQueriesContext(connection) as ctx:
+    looped = [
+        a.books.filter(title__endswith="II").count() for a in Author.objects.order_by("name")
+    ]
+print(len(ctx.captured_queries), looped)
+with CaptureQueriesContext(connection) as ctx:
+    sequels = Count("books", filter=Q(books__title__endswith="II"))
+    counted = [a.n for a in Author.objects.annotate(n=sequels).order_by("name")]
+print(len(ctx.captured_queries), counted)`,
+          'from django.db.models import Count, Q',
+        ),
+        output: '4 [2, 1, 1]\n1 [2, 1, 1]',
+        why: 'Both "Ada II" and "Ada III" end with "II", so Ada has two. The loop runs one query for the authors and one `COUNT` per author (4 in total); `Count(..., filter=Q(...))` computes the filtered count for every author in one grouped query. A conditional aggregate replaces a per-row query just like a plain `Count` does.',
       },
     ],
   ),

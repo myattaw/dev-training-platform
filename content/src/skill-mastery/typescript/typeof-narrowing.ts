@@ -27,6 +27,33 @@ export const typeofNarrowingQuestions: readonly QuestionSource[] = [
     ),
   },
   {
+    id: 'ts-narrowing-typeof-branch-v2',
+    family: 'ts-narrowing-typeof-branch',
+    version: 1,
+    difficulty: 1,
+    format: 'multiple-choice',
+    prompt: text('Inside the `else` block, what is the type of `input`?'),
+    code: ts(`function read(input: string | number | boolean) {
+  if (typeof input === 'boolean') {
+    // ...
+  } else {
+    // here
+  }
+}`),
+    options: [
+      { id: 'a', text: '`boolean`' },
+      { id: 'b', text: '`string | number | boolean`' },
+      { id: 'c', text: '`unknown`' },
+      { id: 'd', text: '`string | number`' },
+    ],
+    selection: 'single',
+    answer: { correct: ['d'] },
+    hints: ['The `else` branch gets whatever the `if` check did not match.'],
+    explanation: text(
+      'Narrowing works in both branches: the `if` block gets `boolean`, and the `else` block gets the remaining members, `string | number`.',
+    ),
+  },
+  {
     id: 'ts-narrowing-typeof-number',
     version: 1,
     difficulty: 2,
@@ -45,6 +72,25 @@ export const typeofNarrowingQuestions: readonly QuestionSource[] = [
     ),
   },
   {
+    id: 'ts-narrowing-typeof-number-v2',
+    family: 'ts-narrowing-typeof-number',
+    version: 1,
+    difficulty: 2,
+    format: 'fill-in-blank',
+    prompt: text('Complete the check so the function compiles.'),
+    template: ts(`function shout(x: string | number): string {
+  if (typeof x === {{blank:kind}}) {
+    return x.toUpperCase() + '!';
+  }
+  return x.toFixed(0) + '!';
+}`),
+    answer: { blanks: { kind: { accepted: ["'string'", '"string"'] } } },
+    hints: ['Which member of the union has a `toUpperCase` method?'],
+    explanation: text(
+      'Comparing `typeof x` with `"string"` narrows `x` to `string` in the `if` block, and to `number` after it, so both `toUpperCase` and `toFixed` type-check.',
+    ),
+  },
+  {
     id: 'ts-narrowing-truthiness',
     version: 1,
     difficulty: 3,
@@ -59,6 +105,27 @@ console.log([describe(0), describe('a'), describe(null), describe(7)].join(','))
     hints: ['Which values are falsy in JavaScript?'],
     explanation: text(
       '`0`, `""` and `null` are all falsy, so `describe(0)` returns `"empty"` even though `0` is a number. Truthiness checks can narrow away more than you intend.',
+    ),
+  },
+  {
+    id: 'ts-narrowing-truthiness-v2',
+    family: 'ts-narrowing-truthiness',
+    version: 1,
+    difficulty: 3,
+    format: 'predict-output',
+    prompt: text('What does this program print?'),
+    code: ts(`function label(name: string | undefined): string {
+  if (name) return name.toUpperCase();
+  return name === '' ? 'blank' : 'missing';
+}
+console.log([label('ann'), label(''), label(undefined), label('0')].join(','));`),
+    answer: { output: 'ANN,blank,missing,0' },
+    hints: [
+      'Only the empty string is falsy; any other string is truthy, whatever it contains.',
+      'After `if (name)`, `name` can still be `""` or `undefined`.',
+    ],
+    explanation: text(
+      '`"ann"` is truthy and is upper-cased. `""` and `undefined` are both falsy, so they reach the second line, which tells them apart. `"0"` is a non-empty string, so it is truthy even though the number `0` is falsy.',
     ),
   },
   {
@@ -87,6 +154,31 @@ console.log([describe(0), describe('a'), describe(null), describe(7)].join(','))
     ),
   },
   {
+    id: 'ts-narrowing-typeof-null-v2',
+    family: 'ts-narrowing-typeof-null',
+    version: 1,
+    difficulty: 4,
+    format: 'multiple-choice',
+    prompt: text('What does `kind(null)` return?'),
+    code: ts(`function kind(x: unknown): string {
+  if (typeof x === 'object') return 'object';
+  if (x === null) return 'null';
+  return typeof x;
+}`),
+    options: [
+      { id: 'a', text: "`'null'`" },
+      { id: 'b', text: "`'undefined'`" },
+      { id: 'c', text: "`'object'`" },
+      { id: 'd', text: 'It throws a `TypeError`' },
+    ],
+    selection: 'single',
+    answer: { correct: ['c'] },
+    hints: ['Which check runs first, and what is `typeof null`?'],
+    explanation: text(
+      '`typeof null` is `"object"`, so `null` is caught by the first check and the `x === null` line is never reached for it. Check for `null` before checking for objects.',
+    ),
+  },
+  {
     id: 'ts-narrowing-pad',
     version: 1,
     difficulty: 5,
@@ -106,6 +198,28 @@ console.log(pad(3), pad('ab'), pad(2.25));`),
     ],
     explanation: text(
       'Numbers are formatted with one decimal place: `3` becomes `"3.0"` and `2.25` rounds to `"2.3"`. The string `"ab"` is padded on the left to length 4.',
+    ),
+  },
+  {
+    id: 'ts-narrowing-pad-v2',
+    family: 'ts-narrowing-pad',
+    version: 1,
+    difficulty: 5,
+    format: 'predict-output',
+    prompt: text('What does this program print?'),
+    code: ts(`function fmt(value: string | number | boolean): string {
+  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'number') return value.toFixed(2);
+  return value.trim().slice(0, 3);
+}
+console.log(fmt(1.005), fmt('  hello '), fmt(false));`),
+    answer: { output: '1.00 hel no' },
+    hints: [
+      'Each `typeof` check removes one member of the union for the lines after it.',
+      '`1.005` cannot be stored exactly in binary floating point.',
+    ],
+    explanation: text(
+      '`1.005` is stored as slightly less than 1.005, so `toFixed(2)` gives `"1.00"`. The string is trimmed to `"hello"` and cut to its first three characters, and `false` becomes `"no"`.',
     ),
   },
 ];

@@ -196,6 +196,37 @@ run(CouponTests)`),
         wrong: ['3 2 0', '3 0 2', '2 1 0'],
         why: '`test_lookup` raises `Coupon.DoesNotExist` (no such coupon): an error, meaning the test itself broke. `test_upper` fails its assertion (`"SPRING"` is not `"Spring"`): a failure. `test_count` passes.',
       },
+      {
+        key: 'expected-exception',
+        code: djangoProgram(`${RUN}
+
+from django.test import SimpleTestCase
+
+def parse_cents(text):
+    return round(float(text.replace("$", "")) * 100)
+
+class PriceTests(SimpleTestCase):
+    def test_dollars(self):
+        self.assertEqual(parse_cents("$4.50"), 450)
+
+    def test_thousands(self):
+        self.assertEqual(parse_cents("1,200"), 120000)
+
+    def test_empty(self):
+        with self.assertRaises(ValueError):
+            parse_cents("$")
+
+    def test_negative(self):
+        self.assertGreater(parse_cents("-1"), 0)
+
+    def test_missing(self):
+        self.assertIsNone(parse_cents(None))
+
+run(PriceTests)`),
+        correct: '5 1 2',
+        wrong: ['5 3 0', '5 2 1', '5 1 3'],
+        why: '`test_thousands` raises `ValueError` (`float()` rejects the comma) and `test_missing` raises `AttributeError` (`None` has no `replace()`): two errors. `test_negative` fails its assertion (-100 is not greater than 0): one failure. `test_empty` passes, because an exception that `assertRaises` expects is the test’s success condition, not an error.',
+      },
     ],
   ),
   ...b.fails(
@@ -300,6 +331,49 @@ run(PublishTests)`,
         output: '2 1 0',
         why: 'The authenticated test passes. The first test expects 401, but with DRF’s default authentication classes (session first) an anonymous request gets 403, so the assertion fails. Tests like this pin down the real API contract.',
       },
+      {
+        key: 'fresh-client-per-test',
+        code: dbProgram(
+          `${RUN}
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.urls import path
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+from rest_framework.test import APITestCase
+
+call_command("migrate", verbosity=0)
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticatedOrReadOnly])
+def notes(request):
+    if request.method == "POST":
+        return Response({"text": request.data["text"]}, status=201)
+    return Response([])
+
+urlpatterns = [path("notes/", notes)]
+
+class NoteTests(APITestCase):
+    def test_a_read_anonymous(self):
+        self.assertEqual(self.client.get("/notes/").status_code, 200)
+
+    def test_b_write_logged_in(self):
+        self.client.force_authenticate(User.objects.create_user("ada"))
+        response = self.client.post("/notes/", {"text": "hi"}, format="json")
+        self.assertEqual(response.status_code, 201)
+
+    def test_c_write_again(self):
+        response = self.client.post("/notes/", {"text": "again"}, format="json")
+        self.assertEqual(response.status_code, 201)
+
+run(NoteTests)`,
+          { apps: drfApps, urls: true },
+        ),
+        output: '3 1 0',
+        why: 'Anonymous reads are allowed by `IsAuthenticatedOrReadOnly`, and the authenticated POST returns 201. But every test gets a new `self.client`, so the `force_authenticate()` from `test_b_write_logged_in` does not carry over: `test_c_write_again` posts anonymously, gets 403, and fails. Each test must set up its own authentication (for example in `setUp()`).',
+      },
     ],
   ),
   ...b.output(
@@ -350,6 +424,51 @@ class QueryTests(TestCase):
 run(QueryTests)`),
         output: '2 1 0',
         why: 'The plain loop runs 1 query for the books plus 1 per author (4 in total), so `test_plain` fails. `select_related("author")` joins the authors into the single query. `assertNumQueries` keeps such regressions from creeping back.',
+      },
+      {
+        key: 'prefetch-and-count',
+        code: dbProgram(`${RUN}
+
+from django.db import connection, models
+from django.test import TestCase
+
+class Author(models.Model):
+    name = models.CharField(max_length=50)
+
+    class Meta:
+        app_label = "library"
+
+class Book(models.Model):
+    author = models.ForeignKey(Author, on_delete=models.CASCADE)
+
+    class Meta:
+        app_label = "library"
+
+with connection.schema_editor() as editor:
+    editor.create_model(Author)
+    editor.create_model(Book)
+
+class QueryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        for name in ["Ada", "Grace", "Linus"]:
+            Book.objects.create(author=Author.objects.create(name=name))
+
+    def test_prefetch(self):
+        with self.assertNumQueries(2):
+            [len(a.book_set.all()) for a in Author.objects.prefetch_related("book_set")]
+
+    def test_count_in_loop(self):
+        with self.assertNumQueries(1):
+            [a.book_set.count() for a in Author.objects.all()]
+
+    def test_values(self):
+        with self.assertNumQueries(1):
+            list(Book.objects.values("author__name"))
+
+run(QueryTests)`),
+        output: '3 1 0',
+        why: '`prefetch_related` runs exactly two queries (authors, then all their books), so `test_prefetch` passes. `count()` on a related manager always asks the database, so the loop runs 1 + 3 = 4 queries and `test_count_in_loop` fails. `values("author__name")` joins the author table into a single query.',
       },
     ],
   ),

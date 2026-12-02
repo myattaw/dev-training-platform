@@ -724,5 +724,18 @@ export const dataverseSelectFamilies: readonly QuestionSource[] = ppSelectFamily
       ],
       why: 'Plug-ins, Entity-scoped business rules and Dataverse-triggered flows are part of the server and run for every channel (flows asynchronously, after each save). Form-scoped business rules and form scripts run in the browser only when someone uses the form, so they never see API imports.',
     },
+    {
+      key: 'canvas-patch',
+      question:
+        'A canvas app updates a Contact row in Dataverse with `Patch`. Nobody opens the model-driven form. Which of these run for that update?',
+      options: [
+        ['A JavaScript OnChange handler on the Email column of the Contact main form', false],
+        ['An asynchronous plug-in step on Update of Contact', true],
+        ['A business rule whose scope is the Contact main form only', false],
+        ['A synchronous plug-in step on Update of Contact', true],
+        ['A business rule with scope Entity on Contact', true],
+      ],
+      why: 'A canvas app writes through the Dataverse API, so only server-side logic sees the change: plug-in steps (synchronous ones during the save, asynchronous ones shortly after) and business rules with scope Entity. Form scripts and business rules scoped to a form run in the browser when someone uses that form, so a canvas app update skips them.',
+    },
   ],
 );

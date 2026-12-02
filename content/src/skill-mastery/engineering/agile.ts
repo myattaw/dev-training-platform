@@ -384,6 +384,22 @@ export const agileSdlcFamilies: readonly QuestionSource[] = [
         ],
         why: 'Availability, data residency and accessibility describe qualities and constraints of the whole system. Filtering orders and approving expenses are behaviors, so they are functional requirements, even though one of them is a business rule.',
       },
+      {
+        key: 'banking-backlog',
+        question:
+          'The backlog of a mobile banking app contains these items. Which of them are non-functional requirements?',
+        right: [
+          'For 95% of requests, search results appear within 2 seconds',
+          'The app keeps working with 20,000 users signed in at the same time',
+          'Every screen can be used with a screen reader',
+        ],
+        wrong: [
+          'Customers can export their transactions as a CSV file',
+          'A transfer above the daily limit is rejected with an explanation',
+          'Customers get a push notification when a payment arrives',
+        ],
+        why: 'Response time, scalability under load and accessibility are qualities the whole app must have, whatever the feature, so they are non-functional. Exporting transactions, rejecting transfers over the limit and sending notifications are things the system does, so they are functional requirements, including the limit, which is a business rule.',
+      },
     ],
   ),
 ];

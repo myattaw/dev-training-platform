@@ -344,6 +344,31 @@ print(alice.get("/visits/").content.decode(), bob.get("/visits/").content.decode
         output: '3 1',
         why: 'Each client has its own `sessionid` cookie, so the counters are separate. The cookie holds an opaque session key, not the data; with the default database backend the values live in the `django_session` table, where the user cannot change them.',
       },
+      {
+        key: 'logout-flush',
+        code: dbProgram(
+          `${MIGRATE}
+from django.http import HttpResponse
+from django.test import Client
+from django.urls import path
+
+def hits(request):
+    request.session["hits"] = request.session.get("hits", 0) + 1
+    return HttpResponse(request.session["hits"])
+
+urlpatterns = [path("hits/", hits)]
+
+alice, bob = Client(), Client()
+alice.get("/hits/")
+alice.get("/hits/")
+bob.get("/hits/")
+alice.logout()
+print(alice.get("/hits/").content.decode(), bob.get("/hits/").content.decode())`,
+          web,
+        ),
+        output: '1 2',
+        why: 'The test client’s `logout()` flushes the session: the server-side data is deleted and the cookie is cleared, so Alice’s next request starts a fresh session at 1. Bob’s session is a different row with a different key, so his count simply continues to 2. Logging out with `django.contrib.auth.logout()` in a view flushes the session the same way.',
+      },
     ],
   ),
   ...b.codeChoice(
@@ -397,6 +422,58 @@ print(c.get(f"/invoices/{inv.pk}/").status_code)`,
           'Nothing: `login_required` already restricts the view to the invoice owner.',
         ],
         why: 'This is an insecure direct object reference: `login_required` only checks that someone is logged in. Model permissions in `ModelBackend` are global ("may view invoices"), not per object. Unguessable ids reduce discovery but are not access control. Filtering by owner makes the database enforce it.',
+      },
+      {
+        key: 'unscoped-update',
+        question:
+          'Only the author of a note may edit it. Bob posts to the edit URL of Ada’s note, gets status 200, and her text is replaced. What is the fix?',
+        code: dbProgram(
+          `${MIGRATE}
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.db import connection, models
+from django.http import Http404, HttpResponse
+from django.test import Client
+from django.urls import path
+from django.views.decorators.http import require_POST
+
+class Note(models.Model):
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    text = models.CharField(max_length=200)
+
+    class Meta:
+        app_label = "notes"
+
+with connection.schema_editor() as editor:
+    editor.create_model(Note)
+
+@login_required
+@require_POST
+def edit_note(request, pk):
+    updated = Note.objects.filter(pk=pk).update(text=request.POST["text"])
+    if not updated:
+        raise Http404
+    return HttpResponse("saved")
+
+urlpatterns = [path("notes/<int:pk>/edit/", edit_note)]
+
+ada = User.objects.create_user("ada")
+note = Note.objects.create(author=ada, text="launch plan")
+c = Client()
+c.force_login(User.objects.create_user("bob"))
+print(c.post(f"/notes/{note.pk}/edit/", {"text": "changed"}).status_code)
+note.refresh_from_db()
+print(note.text)`,
+          { ...web, apps: [...SESSION_APPS] },
+        ),
+        correct:
+          'Add the author to the filter: `Note.objects.filter(pk=pk, author=request.user).update(...)`, so another user’s note updates no row and the view answers 404.',
+        wrong: [
+          'Nothing more is needed: `require_POST` and CSRF protection already stop other users from editing.',
+          'Add `@permission_required("notes.change_note")`; Django then checks the permission against this note.',
+          'Check `request.user.is_authenticated` inside the view before calling `update()`.',
+        ],
+        why: 'The program prints `200` and `changed`. `login_required` and `require_POST` only check that someone is logged in and which HTTP method was used; CSRF protection stops other sites from posting on a user’s behalf, not a logged-in user from posting to any id. Model permissions are global, and `is_authenticated` is what `login_required` already checks. Scoping the query by `author=request.user` enforces ownership in the database, for writes as well as reads.',
       },
     ],
   ),

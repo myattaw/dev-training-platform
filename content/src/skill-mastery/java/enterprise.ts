@@ -1391,6 +1391,21 @@ record Discount(@PositiveOrZero int percent, @PositiveOrZero int minimumOrderCen
         ],
         why: 'Boundary validation gives clients clear errors, domain invariants protect every code path (batch jobs, messages, tests), and rules that need the database belong in services. Client-side checks are only a convenience and can be bypassed. Annotations do nothing unless a validator runs, so they are not a general null-safety mechanism.',
       },
+      {
+        key: 'nested-and-errors',
+        question:
+          'A `POST /orders` body has a nested `ShippingAddress` and a list of `OrderLine`s. Select every statement that is true for a Spring REST service using Bean Validation.',
+        correct: [
+          'Constraints on `ShippingAddress` fields are checked only if the `address` field of the request DTO is annotated with `@Valid` as well',
+          'When `@Valid @RequestBody` validation fails, Spring throws `MethodArgumentNotValidException`, which can be turned into a 400 response listing each invalid field',
+          'A rule such as “the product must still be in stock” belongs in the service, because it needs current data',
+        ],
+        wrong: [
+          '`@NotEmpty` on the `lines` list also validates the fields of every `OrderLine` in it',
+          'Once the request DTO is validated, the domain objects built from it no longer need any checks of their own',
+        ],
+        why: 'Validation cascades into nested objects and collection elements only where `@Valid` marks the field (or the element type, as in `List<@Valid OrderLine>`); `@NotEmpty` checks only the list itself. A failed `@Valid` body raises `MethodArgumentNotValidException` (400 by default), which an exception handler can map to a field-by-field error. Rules that need current data run in services, and domain invariants still protect code paths that never pass through the controller.',
+      },
     ],
   ),
 ];

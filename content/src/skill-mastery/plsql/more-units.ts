@@ -25,6 +25,30 @@ END;
       blanks: { kind: ['PROCEDURE'] },
       why: '`CREATE OR REPLACE PROCEDURE` stores a named procedure; `OR REPLACE` keeps its grants when you change it.',
     },
+    {
+      key: 'replace-existing',
+      tables: true,
+      prompt:
+        'A first version of `print_payroll` already exists. Complete the second statement so it stores the new version in its place.',
+      template: `CREATE PROCEDURE print_payroll IS
+BEGIN
+  NULL;
+END;
+/
+CREATE {{blank:replace}} {{blank:kind}} print_payroll IS
+  v_total NUMBER;
+BEGIN
+  SELECT SUM(salary) INTO v_total FROM employees;
+  DBMS_OUTPUT.PUT_LINE('Payroll: ' || v_total);
+END;
+/
+BEGIN
+  print_payroll;
+END;
+/`,
+      blanks: { replace: ['OR REPLACE'], kind: ['PROCEDURE'] },
+      why: 'Plain `CREATE PROCEDURE` fails with ORA-00955 when the name is taken. `CREATE OR REPLACE PROCEDURE` swaps in the new code and keeps the grants on it.',
+    },
   ]),
   ...plsqlOutputFamily(
     'plsql-local-function',
@@ -147,6 +171,27 @@ END;
         output: '5',
         why: 'OUT values are copied back only when the procedure ends normally. It ended with an exception, so `v` keeps 5. (With `NOCOPY` the result can differ: that hint lets Oracle pass by reference.)',
       },
+      {
+        key: 'handled-inside',
+        code: `CREATE OR REPLACE PROCEDURE double_or_fix(p_value IN OUT NUMBER) IS
+BEGIN
+  p_value := p_value * 2;
+  RAISE NO_DATA_FOUND;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    p_value := p_value + 1;
+END;
+/
+DECLARE
+  v NUMBER := 5;
+BEGIN
+  double_or_fix(v);
+  DBMS_OUTPUT.PUT_LINE(v);
+END;
+/`,
+        output: '11',
+        why: "The exception is handled inside the procedure, so the procedure still ends normally and its value is copied back: 5 × 2 = 10, then the handler adds 1. Only an exception that escapes the procedure leaves the caller's variable unchanged.",
+      },
     ],
   ),
 ];
@@ -168,6 +213,13 @@ export const morePackageQuestions: readonly QuestionSource[] = [
         ],
         why: 'The specification (`CREATE PACKAGE`) is the public interface; the body (`CREATE PACKAGE BODY`) implements it.',
       },
+      {
+        key: 'visible-part',
+        question: 'Which part of a package can other programs see and call?',
+        correct: 'The specification',
+        wrong: ['The body', 'The initialization section', 'The private declarations'],
+        why: 'Only what the specification declares is public. The body holds the code and anything declared only there (helpers, variables, the initialization section) stays hidden from callers.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -187,6 +239,20 @@ END;
 /`,
         output: '9000',
         why: 'A specification with only constants, types or variables needs no body. Shared constants in a package keep magic numbers in one place.',
+      },
+      {
+        key: 'vat',
+        code: `CREATE OR REPLACE PACKAGE rates AS
+  vat      CONSTANT NUMBER := 0.25;
+  currency CONSTANT VARCHAR2(3) := 'EUR';
+END rates;
+/
+BEGIN
+  DBMS_OUTPUT.PUT_LINE(200 * (1 + rates.vat) || ' ' || rates.currency);
+END;
+/`,
+        output: '250 EUR',
+        why: 'The package has only a specification with two constants, so no body is needed. 200 × 1.25 = 250, followed by the currency code.',
       },
     ],
   ),
@@ -276,6 +342,32 @@ END;
         output: '9\n10',
         why: 'One argument calls the square version (3 × 3), two arguments the rectangle version (2 × 5).',
       },
+      {
+        key: 'joined',
+        code: `CREATE OR REPLACE PACKAGE text_utils AS
+  FUNCTION joined(p_a VARCHAR2, p_b VARCHAR2) RETURN VARCHAR2;
+  FUNCTION joined(p_a VARCHAR2, p_b VARCHAR2, p_c VARCHAR2) RETURN VARCHAR2;
+END text_utils;
+/
+CREATE OR REPLACE PACKAGE BODY text_utils AS
+  FUNCTION joined(p_a VARCHAR2, p_b VARCHAR2) RETURN VARCHAR2 IS
+  BEGIN
+    RETURN p_a || ' & ' || p_b;
+  END joined;
+  FUNCTION joined(p_a VARCHAR2, p_b VARCHAR2, p_c VARCHAR2) RETURN VARCHAR2 IS
+  BEGIN
+    RETURN p_a || ', ' || p_b || ' & ' || p_c;
+  END joined;
+END text_utils;
+/
+BEGIN
+  DBMS_OUTPUT.PUT_LINE(text_utils.joined('Ada', 'Alan', 'Grace'));
+  DBMS_OUTPUT.PUT_LINE(text_utils.joined('Ada', 'Linus'));
+END;
+/`,
+        output: 'Ada, Alan & Grace\nAda & Linus',
+        why: 'All parameters are text, so the number of arguments decides: three arguments run the three-parameter version, two the two-parameter one.',
+      },
     ],
   ),
   ...plsqlCodeChoiceFamily(
@@ -307,6 +399,30 @@ END orders;
           'The specification is dropped',
         ],
         why: 'Every subprogram in the specification needs a matching implementation in the body, or the body is invalid and nothing in the package can be called.',
+      },
+      {
+        key: 'wrong-type',
+        question: 'What happens when the package body is created?',
+        code: `CREATE OR REPLACE PACKAGE stock AS
+  PROCEDURE reserve(p_qty NUMBER);
+END stock;
+/
+CREATE OR REPLACE PACKAGE BODY stock AS
+  PROCEDURE reserve(p_qty VARCHAR2) IS
+  BEGIN
+    DBMS_OUTPUT.PUT_LINE('reserved ' || p_qty);
+  END reserve;
+END stock;
+/`,
+        fails: 'compile',
+        correct:
+          'The body is created with compilation errors: reserve(p_qty NUMBER) from the specification has no matching implementation (PLS-00323)',
+        wrong: [
+          'It works; Oracle converts the NUMBER argument to VARCHAR2',
+          'It works; the body version replaces the one in the specification',
+          'The specification becomes invalid, but the body compiles',
+        ],
+        why: 'The body must implement each specification subprogram with the same parameter names, modes and types. A `reserve` with a VARCHAR2 parameter is a different (private, overloaded) procedure, so the NUMBER version is still missing.',
       },
     ],
   ),
@@ -344,6 +460,41 @@ END report;
         ],
         why: 'PL/SQL reads top to bottom: a private routine must be defined, or forward-declared (`PROCEDURE print_header;`), before code that calls it.',
       },
+      {
+        key: 'declared-first',
+        question: 'What happens when this runs?',
+        code: `CREATE OR REPLACE PACKAGE invoice AS
+  PROCEDURE run;
+END invoice;
+/
+CREATE OR REPLACE PACKAGE BODY invoice AS
+  PROCEDURE print_total;
+
+  PROCEDURE run IS
+  BEGIN
+    DBMS_OUTPUT.PUT_LINE('INVOICE');
+    print_total;
+  END run;
+
+  PROCEDURE print_total IS
+  BEGIN
+    DBMS_OUTPUT.PUT_LINE('TOTAL 120');
+  END print_total;
+END invoice;
+/
+BEGIN
+  invoice.run;
+END;
+/`,
+        correct:
+          'It prints INVOICE, then TOTAL 120: the forward declaration lets run call print_total before its body',
+        wrong: [
+          'The body has compilation errors: print_total is used before it is defined (PLS-00313)',
+          'The body has compilation errors: print_total is declared twice',
+          'It prints INVOICE only, because print_total is private',
+        ],
+        why: 'The line `PROCEDURE print_total;` at the top is a forward declaration: it makes the name known, so `run` can call it, and the full definition follows later in the same body.',
+      },
     ],
   ),
   ...plsqlConceptFamily(
@@ -362,6 +513,19 @@ END report;
           'A deadlock until the other session commits',
         ],
         why: "The session's copy of the package state no longer matches the code, so Oracle discards it and raises ORA-04068 once. Packages without state (no package-level variables) avoid this.",
+      },
+      {
+        key: 'after-error',
+        question:
+          'A session got ORA-04068 because a package it uses was recompiled. What happens when the session calls the package again?',
+        correct:
+          'The call works with the new code, and the package variables start again from their initial values',
+        wrong: [
+          'It gets ORA-04068 again until the session reconnects',
+          'The call works with the new code and the old variable values',
+          'It runs the old code until the session reconnects',
+        ],
+        why: 'ORA-04068 is raised once, when Oracle throws the old state away. The next call instantiates the package afresh: its initialization runs again and every variable has its declared starting value, so any value the session had set is lost.',
       },
     ],
   ),

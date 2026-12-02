@@ -367,6 +367,19 @@ b3a4c5d HEAD@{2}: commit: Add totals row
         wrong: ['Allow force pushes to `main`', 'Allow direct pushes from maintainers'],
         why: 'Required reviews and required status checks enforce the two goals. Without dismissing stale approvals, someone could push unreviewed commits after approval. Exempting administrators creates the exception the team ruled out. Force pushes can rewrite or remove reviewed history, and direct pushes bypass review and CI entirely.',
       },
+      {
+        key: 'code-owners',
+        question:
+          'Changes under `infra/` must be approved by the platform team before they reach `main`; other changes need any one approval. Which settings are needed for this?',
+        right: [
+          'A `CODEOWNERS` file that assigns `infra/` to the platform team',
+          'Require a pull request before merging',
+          'Require review from Code Owners',
+        ],
+        wrong: ['Require signed commits', 'Require linear history', 'Lock the branch'],
+        hint: 'A review requirement alone does not say whose approval counts for which files.',
+        why: '`CODEOWNERS` maps paths to the people or teams responsible for them, and the "Require review from Code Owners" rule makes their approval mandatory for pull requests that touch those paths; both only work when changes go through pull requests. Signed commits and linear history are about authorship and history shape, not approvals, and locking the branch makes it read-only, which blocks every change.',
+      },
     ],
   ),
 

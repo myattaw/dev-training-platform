@@ -143,6 +143,27 @@ class SlugTest {
         blanks: { annotation: ['Test'], assertion: ['assertEquals'] },
         why: '`@Test` marks the method for the JUnit engine, and `assertEquals(expected, actual)` compares the values; the expected value comes first, which makes failure messages read correctly.',
       },
+      {
+        key: 'test-and-array-assert',
+        prompt:
+          'Complete the test so that it runs and checks the split words. The assertion must compare the two arrays element by element.',
+        template: `${JUNIT_IMPORTS}
+
+${runTests('CsvTest')}
+
+class Csv {
+    static String[] fields(String line) { return line.split(","); }
+}
+
+class CsvTest {
+    @{{blank:annotation}}
+    void splitsOnCommas() {
+        {{blank:assertion}}(new String[] {"id", "name", "price"}, Csv.fields("id,name,price"));
+    }
+}`,
+        blanks: { annotation: ['Test'], assertion: ['assertArrayEquals'] },
+        why: '`@Test` marks the method for the JUnit engine. Arrays do not override `equals`, so `assertEquals` on two arrays compares references and fails even when every element matches; `assertArrayEquals(expected, actual)` compares length and elements, with the expected value first.',
+      },
     ],
   ),
   ...b.output(
@@ -503,6 +524,56 @@ class BookControllerTest {
 }`,
         output: '2 passed, 1 failed\nfailed: returnsExactJson()',
         why: 'The first two tests match the controller’s behavior. The third compares the body as a string, and Jackson writes record components in declaration order (`id` first), so the comparison fails although the JSON means the same. `jsonPath` (or a JSON-aware comparison) tests the contract without depending on formatting. The fake service keeps the test fast and focused on the web layer.',
+      },
+      {
+        key: 'post-and-errors',
+        code: `${JUNIT_IMPORTS}
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import java.net.URI;
+
+${runTests('TagControllerTest')}
+
+@RestController
+class TagController {
+    @PostMapping("/tags")
+    ResponseEntity<String> create(@RequestParam String name) {
+        return ResponseEntity.created(URI.create("/tags/" + name)).body(name);
+    }
+}
+
+class TagControllerTest {
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new TagController()).build();
+
+    @Test
+    void createsTag() throws Exception {
+        mvc.perform(post("/tags").param("name", "java"))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Location", "/tags/java"));
+    }
+
+    @Test
+    void returnsName() throws Exception {
+        mvc.perform(post("/tags").param("name", "java")).andExpect(content().string("java"));
+    }
+
+    @Test
+    void createdIsOk() throws Exception {
+        mvc.perform(post("/tags").param("name", "java")).andExpect(status().isOk());
+    }
+
+    @Test
+    void returnsJson() throws Exception {
+        mvc.perform(post("/tags").param("name", "java"))
+            .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+}`,
+        output: '2 passed, 2 failed\nfailed: createdIsOk()\nfailed: returnsJson()',
+        why: 'The POST returns 201 Created with a `Location` header and the name as its body, so the first two tests pass. `isOk()` means exactly 200, and 201 is a different status, so `createdIsOk` fails. A `String` return value is written as plain text, not JSON, so `returnsJson` fails too. MockMvc tests check exactly these HTTP details without starting a server.',
       },
     ],
   ),
@@ -894,6 +965,29 @@ class ShopApplication {
         ],
         why: 'The aggregated health is the worst contributor status, and DOWN maps to HTTP 503, which load balancers understand. Details such as `reason` are hidden unless `management.endpoint.health.show-details` allows them. The liveness group does not include custom indicators, so the process is still “alive”: restarting it would not fix a slow payment provider. (Verified with a running Spring Boot 4.1 application.)',
       },
+      {
+        key: 'out-of-service',
+        question:
+          'This application runs with Actuator and default settings. During maintenance, the custom indicator reports OUT_OF_SERVICE. What do `GET /actuator/health` and `GET /actuator/health/readiness` return?',
+        code: `import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.health.contributor.*;
+import org.springframework.context.annotation.Bean;
+
+@SpringBootApplication
+class ShopApplication {
+    @Bean
+    HealthIndicator maintenanceWindow() {
+        return () -> Health.outOfService().withDetail("until", "02:00").build();
+    }
+}`,
+        correct: 'Health: 503 with status OUT_OF_SERVICE. Readiness: 200 with status UP.',
+        wrong: [
+          'Health: 200 with status OUT_OF_SERVICE, because only DOWN maps to 503. Readiness: 200 UP.',
+          'Health: 503 OUT_OF_SERVICE. Readiness: 503 OUT_OF_SERVICE, because readiness includes every indicator.',
+          'Health: 200 UP, because OUT_OF_SERVICE is only shown in the details.',
+        ],
+        why: 'OUT_OF_SERVICE ranks just below DOWN in the default status order, so it becomes the aggregated status, and by default both DOWN and OUT_OF_SERVICE map to HTTP 503 (UP and UNKNOWN map to 200). The readiness group contains only the readiness state, not custom indicators, so it still answers 200 UP. To take an instance out of rotation on purpose, publish `ReadinessState.REFUSING_TRAFFIC` or add the indicator to the readiness group.',
+      },
     ],
   ),
   ...b.codeChoice(
@@ -1077,6 +1171,40 @@ class PaymentService {
           'All of them; logging more is always safer.',
         ],
         why: 'A builds the string even when DEBUG is off and writes the full card number (a compliance violation if DEBUG is ever enabled). C loses the stack trace. SLF4J placeholders defer formatting, and an exception passed as the last argument is logged with its stack trace.',
+      },
+      {
+        key: 'login-statements',
+        question: 'Which of the logging statements in `login` follows good practice?',
+        code: `import org.slf4j.*;
+
+public class Main {
+    public static void main(String[] args) {
+        new LoginService().login("ann", "hunter2", "tok-8f3a");
+    }
+}
+
+class LoginService {
+    private static final Logger log = LoggerFactory.getLogger(LoginService.class);
+
+    void login(String user, String password, String sessionToken) {
+        log.info("Login attempt user={} password={}", user, password);          // A
+        try {
+            throw new IllegalStateException("directory unavailable");
+        } catch (IllegalStateException e) {
+            log.error("Login failed for user {}", user, e);                    // B
+            System.out.println("Login failed: " + e);                          // C
+        }
+        log.debug(String.format("Issued token %s for %s", sessionToken, user)); // D
+    }
+}`,
+        correct:
+          'Only B: it uses a placeholder, logs no secret, and passes the exception last so the stack trace is kept.',
+        wrong: [
+          'A, because placeholders make any value safe to log.',
+          'C, because printing the exception shows everything needed to diagnose it.',
+          'D, because DEBUG messages are never written in production.',
+        ],
+        why: 'A writes the password into the logs, placeholders or not. C bypasses the logging system (no level, no logger name, no stack trace, nothing routed to the log pipeline). D formats the string even when DEBUG is off and would leak a live session token as soon as DEBUG is enabled. B is searchable by user, carries the full stack trace and contains no credentials.',
       },
     ],
   ),
@@ -1296,6 +1424,49 @@ class OrderService {
         ],
         why: 'The exception names the consumer (`orderService`) and the missing type. An implementation class only becomes a candidate when it is registered, by component scanning (`@Component` on the class, inside the scanned packages) or a `@Bean` method. Interfaces themselves are never instantiated.',
       },
+      {
+        key: 'two-candidates',
+        question:
+          'A second payment provider was added, and now the service refuses to start. What does the failure tell you?',
+        code: `import org.springframework.boot.*;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+
+public class Main {
+    public static void main(String[] args) {
+        new SpringApplicationBuilder(App.class, OrderService.class, CardClient.class, InvoiceClient.class)
+            .web(WebApplicationType.NONE)
+            .properties("logging.level.root=OFF")
+            .run();
+    }
+}
+
+@SpringBootConfiguration
+class App {}
+
+interface PaymentClient { void charge(long orderId); }
+
+class CardClient implements PaymentClient {
+    public void charge(long orderId) {}
+}
+
+class InvoiceClient implements PaymentClient {
+    public void charge(long orderId) {}
+}
+
+class OrderService {
+    private final PaymentClient payments;
+    OrderService(PaymentClient payments) { this.payments = payments; }
+}`,
+        error: 'expected single matching bean but found 2',
+        correct:
+          '`OrderService` needs exactly one `PaymentClient`, but two beans implement it; mark one `@Primary` or choose with `@Qualifier`.',
+        wrong: [
+          'No bean implements `PaymentClient`, because classes registered in the builder are not scanned.',
+          'An interface can have only one implementation class in a Spring application.',
+          'Constructor injection does not support interface types; use field injection.',
+        ],
+        why: 'The message names the injection point, the type and the candidates it found (`cardClient`, `invoiceClient`). Spring cannot guess which one an order should use, so the choice must be explicit: `@Primary` on the default implementation, `@Qualifier` at the injection point, or a `List<PaymentClient>` when the service should use them all.',
+      },
     ],
   ),
   ...b.concept(
@@ -1315,6 +1486,19 @@ class OrderService {
           'Liveness should include the database check so that failures are detected faster.',
         ],
         why: 'If liveness depended on an external system, a database outage would make the platform restart all instances at once, a cascading failure that slows recovery. Readiness is the right place for dependencies: traffic goes elsewhere until the instance can serve again.',
+      },
+      {
+        key: 'stuck-process',
+        question:
+          'A bug occasionally deadlocks all request threads of an instance; it never recovers until the process is restarted. Which probe should report it, and what should the platform do?',
+        correct:
+          'Liveness should go DOWN (the application publishes `LivenessState.BROKEN`), so the platform restarts that instance.',
+        wrong: [
+          'Readiness should go DOWN, so the instance stops receiving traffic and stays as it is until someone looks at it.',
+          'Both probes should stay UP, because the process is still running.',
+          'Readiness should include a check of every downstream service, so the deadlock is detected faster.',
+        ],
+        why: 'Liveness answers “is this process broken beyond self-repair?”: a deadlocked instance is, and only a restart helps. Readiness alone would just park it forever, using capacity while serving nothing. Downstream checks belong to readiness, and they would not detect an internal deadlock anyway.',
       },
     ],
   ),
@@ -1424,6 +1608,21 @@ class CustomerController {
           'A single `utils` package for shared business logic keeps features decoupled.',
         ],
         why: 'Feature packages make the code base navigable and let package-private visibility enforce boundaries; Spring injects package-private classes fine. Catch-all `utils` packages tend to become hidden coupling between features.',
+      },
+      {
+        key: 'ports-and-responsibilities',
+        question:
+          'Which statements about separating responsibilities in a Spring Boot application are true?',
+        correct: [
+          'A service that sends emails can depend on its own `Notifier` interface, implemented by an adapter that uses the mail library.',
+          'A controller should translate the HTTP request into a call to a service and leave business decisions to it.',
+        ],
+        wrong: [
+          'Repositories should call controllers to report which data changed.',
+          'Putting all classes in one package makes the boundaries between features clearer.',
+          'A service should take `HttpServletRequest` as a parameter so it can read any value it needs.',
+        ],
+        why: 'Depending on an interface the service owns keeps the business code independent of the mail library and easy to test with a fake. Controllers own HTTP, services own rules, and dependencies point inward: repositories never call the web layer. Passing `HttpServletRequest` into a service ties business code to the servlet API, and one flat package removes the boundaries instead of clarifying them.',
       },
     ],
   ),
@@ -1683,6 +1882,19 @@ com.shop.orders        OrderService needs product prices`),
         ],
         why: 'Asynchronous messaging decouples the checkout from the availability and speed of downstream systems, and new consumers can be added without changing the order service. Synchronous calls make checkout as slow and as unreliable as the slowest dependency; writing into other services’ databases couples their schemas.',
       },
+      {
+        key: 'answer-needed-now',
+        question:
+          'Checkout must tell the customer whether their card was authorized before confirming the order. The payment provider is sometimes slow or briefly unavailable. What fits best?',
+        correct:
+          'A synchronous call with a short timeout and a limited retry using an idempotency key, answering with a clear “payment pending” or failure when it does not succeed in time.',
+        wrong: [
+          'Publish a fire-and-forget event and confirm the order as paid right away.',
+          'Call the provider without a timeout, so that slow responses still succeed.',
+          'Retry inside the request until the provider answers, however long that takes.',
+        ],
+        why: 'When the user needs the answer to continue, the call has to be synchronous, but bounded: a timeout keeps threads from piling up, and an idempotency key makes a retry safe (no double charge). Confirming before authorization promises something that may fail; unbounded waits or retries turn a slow provider into an outage of your own service.',
+      },
     ],
   ),
   ...b.output(
@@ -1806,6 +2018,46 @@ class CarrierAdapter {
         output:
           'Shipment[trackingId=P-1, status=DELIVERED, fee=19.99]\nShipment[trackingId=P-2, status=IN_TRANSIT, fee=4.50]\nShipment[trackingId=P-3, status=UNKNOWN, fee=1.00]',
         why: 'The adapter is the only place that knows the carrier’s codes and money format; the rest of the application works with `Shipment`. Unknown codes map to `UNKNOWN` instead of crashing, and when the carrier changes its API only the adapter changes.',
+      },
+      {
+        key: 'translate-crm-contact',
+        code: `import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        // What the external CRM API returns:
+        var external = List.of(
+            new CrmContact("LOVELACE, Ada", "Y", 250),
+            new CrmContact("HOPPER, Grace", "N", 276),
+            new CrmContact("TURING", "y", 826));
+        var adapter = new CrmAdapter();
+        external.forEach(c -> System.out.println(adapter.toCustomer(c)));
+    }
+}
+
+// External model: one name field, flags as "Y"/"N", countries as numeric ISO codes.
+record CrmContact(String fullName, String optInFlag, int countryCode) {}
+
+// Domain model, owned by the application.
+enum Market { FRANCE, GERMANY, OTHER }
+record Customer(String lastName, String firstName, boolean marketingConsent, Market market) {}
+
+class CrmAdapter {
+    Customer toCustomer(CrmContact contact) {
+        String[] parts = contact.fullName().split(", ");
+        String firstName = parts.length > 1 ? parts[1] : "";
+        boolean consent = "Y".equals(contact.optInFlag());
+        Market market = switch (contact.countryCode()) {
+            case 250 -> Market.FRANCE;
+            case 276 -> Market.GERMANY;
+            default -> Market.OTHER;
+        };
+        return new Customer(parts[0], firstName, consent, market);
+    }
+}`,
+        output:
+          'Customer[lastName=LOVELACE, firstName=Ada, marketingConsent=true, market=FRANCE]\nCustomer[lastName=HOPPER, firstName=Grace, marketingConsent=false, market=GERMANY]\nCustomer[lastName=TURING, firstName=, marketingConsent=false, market=OTHER]',
+        why: 'The adapter alone knows the CRM’s name format, flag letters and country codes; the domain sees a `Customer` with a real `boolean` and an enum. The comparison is strict, so the lowercase `"y"` does not count as consent, a deliberately safe default for marketing permission. A name without a comma gets an empty first name, and unknown countries map to `OTHER` instead of failing.',
       },
     ],
   ),

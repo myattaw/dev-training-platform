@@ -361,6 +361,39 @@ with transaction.atomic():
         ],
         why: "Django raises `TransactionManagementError: An error occurred in the current transaction. You can't execute queries until the end of the 'atomic' block.` Catching a database error inside `atomic()` without a savepoint leaves the transaction broken. `with transaction.atomic(): Account.objects.create(...)` inside the `try` fixes it.",
       },
+      {
+        key: 'caught-inside-savepoint',
+        question:
+          'The import uses a nested `atomic()` as a savepoint, yet the next insert still fails. Why?',
+        code: dbProgram(`from django.db import IntegrityError, connection, models, transaction
+
+class Product(models.Model):
+    sku = models.CharField(max_length=20, unique=True)
+
+    class Meta:
+        app_label = "shop"
+
+with connection.schema_editor() as editor:
+    editor.create_model(Product)
+
+Product.objects.create(sku="A-1")
+with transaction.atomic():
+    with transaction.atomic():
+        try:
+            Product.objects.create(sku="A-1")
+        except IntegrityError:
+            print("duplicate skipped")
+        Product.objects.create(sku="B-2")`),
+        error: 'TransactionManagementError',
+        correct:
+          'The `try` is inside the inner `atomic()`, so the savepoint never sees the error and is not rolled back; put the `try` around the inner `with transaction.atomic():` block instead.',
+        wrong: [
+          'Nested `atomic()` blocks are ignored on SQLite, so there is no savepoint.',
+          'Savepoints only protect reads; inserts always need a new outer transaction.',
+          'The inner block must use `transaction.atomic(durable=True)` to create a savepoint.',
+        ],
+        why: 'The program prints `duplicate skipped`, then fails with `TransactionManagementError`. A savepoint is rolled back when an exception leaves its `atomic()` block; catching the error inside the block hides it, so the block stays marked as broken. The documented pattern is `try:` / `with transaction.atomic():` / `except IntegrityError:`. (`durable=True` asserts the block is the outermost one and would fail here.)',
+      },
     ],
   ),
   ...b.concept('dj-perf-strategy', 4, 'Measure first, then fix the biggest cost.', [

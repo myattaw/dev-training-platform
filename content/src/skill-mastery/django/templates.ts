@@ -405,6 +405,22 @@ class Factory:
         ],
         why: 'Each `order.customer` access loads the related row lazily, one query per order (the N+1 problem). Templates cannot fix that; the queryset passed by the view should load the relation up front. Python subscript syntax is not valid in templates, and caching a slow page hides rather than fixes the queries.',
       },
+      {
+        key: 'business-rule-in-filters',
+        question:
+          'A cart template computes each line’s total with a chain of custom filters. The same rule is now needed in the invoice email and the API. Where should it go?',
+        snippet: html(`{% for line in cart.lines %}
+  <td>{{ line.price|times:line.quantity|minus:line.discount|at_least:0 }}</td>
+{% endfor %}`),
+        correct:
+          'In Python, as a model method or property such as `line.total`, which the template, the email and the API all use.',
+        wrong: [
+          'In more custom filters, reused by including the cart template in the email and the API.',
+          'In a `{% with %}` block at the top of the template, so it runs only once.',
+          'In JavaScript on the cart page, so the server does less work.',
+        ],
+        why: 'A pricing rule is business logic: written once in the model (or a service), it can be tested and reused, and the template only prints `{{ line.total }}`. Filter chains spread the rule across template code that an API cannot call, `{% with %}` only caches a value inside one template, and client-side code can be changed by the user.',
+      },
     ],
   ),
 ];

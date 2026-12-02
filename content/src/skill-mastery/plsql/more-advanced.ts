@@ -27,6 +27,19 @@ END;
         output: '3\n10',
         why: 'The constructor `num_list(5, 10, 15)` creates three elements, numbered from 1, so element 2 is 10.',
       },
+      {
+        key: 'last-element',
+        code: `DECLARE
+  TYPE color_list IS TABLE OF VARCHAR2(10);
+  v color_list := color_list('red', 'green', 'blue', 'cyan');
+BEGIN
+  DBMS_OUTPUT.PUT_LINE(v.COUNT);
+  DBMS_OUTPUT.PUT_LINE(v(v.COUNT));
+END;
+/`,
+        output: '4\ncyan',
+        why: 'The constructor creates four elements, numbered 1 to 4. `v(v.COUNT)` is element 4, the last value in the list.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -84,6 +97,23 @@ END;
         output: '0',
         why: 'Unlike a plain `SELECT … INTO`, `BULK COLLECT` never raises `NO_DATA_FOUND`: it returns an empty collection. Check `.COUNT`.',
       },
+      {
+        key: 'loop-skipped',
+        tables: true,
+        code: `DECLARE
+  TYPE salary_list IS TABLE OF employees.salary%TYPE;
+  v_salaries salary_list;
+BEGIN
+  SELECT salary BULK COLLECT INTO v_salaries FROM employees WHERE salary > 9000;
+  FOR i IN 1..v_salaries.COUNT LOOP
+    DBMS_OUTPUT.PUT_LINE(v_salaries(i));
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('done: ' || v_salaries.COUNT);
+END;
+/`,
+        output: 'done: 0',
+        why: 'Nobody earns more than 9000, so the collection comes back empty, with no exception. The loop `1..0` runs zero times, and only the last line prints.',
+      },
     ],
   ),
   ...plsqlCodeChoiceFamily(
@@ -110,6 +140,28 @@ END;
         ],
         why: 'A nested table has exactly `.COUNT` elements; reading past them raises `SUBSCRIPT_BEYOND_COUNT`. Loop from 1 to `.COUNT`, or `EXTEND` first.',
       },
+      {
+        key: 'varray-limit',
+        question: 'What happens when this block runs?',
+        code: `DECLARE
+  TYPE pair IS VARRAY(2) OF NUMBER;
+  v pair := pair(1, 2);
+BEGIN
+  v.EXTEND;
+  v(3) := 3;
+  DBMS_OUTPUT.PUT_LINE(v.COUNT);
+END;
+/`,
+        fails: 'ORA-06532',
+        correct:
+          'It fails with SUBSCRIPT_OUTSIDE_LIMIT (ORA-06532): a VARRAY(2) cannot grow past 2',
+        wrong: [
+          'It prints 3',
+          'It fails with SUBSCRIPT_BEYOND_COUNT (ORA-06533)',
+          'It prints 2, because EXTEND is ignored on a full varray',
+        ],
+        why: 'A varray has a fixed maximum size. It already holds 2 elements, so `EXTEND` would make a third, beyond the declared limit, and raises `SUBSCRIPT_OUTSIDE_LIMIT`. Check `.LIMIT` before extending.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -131,6 +183,21 @@ END;
 /`,
         output: '2 1',
         why: 'The update for department 10 changed 2 rows and the one for department 20 changed 1. `SQL%ROWCOUNT` would give the total, 3.',
+      },
+      {
+        key: 'no-match',
+        tables: true,
+        code: `DECLARE
+  TYPE id_list IS TABLE OF NUMBER;
+  v_ids id_list := id_list(4, 9, 2);
+BEGIN
+  FORALL i IN 1..v_ids.COUNT
+    DELETE FROM employees WHERE id = v_ids(i);
+  DBMS_OUTPUT.PUT_LINE(SQL%BULK_ROWCOUNT(2) || ' ' || SQL%ROWCOUNT);
+END;
+/`,
+        output: '0 2',
+        why: 'The second element is id 9, which matches no employee, so its own row count is 0. Ids 4 and 2 each delete one row, so the total `SQL%ROWCOUNT` is 2.',
       },
     ],
   ),
@@ -161,6 +228,27 @@ END;
         output: '1 failed at index 2',
         why: 'Employee 2 divides by zero. With `SAVE EXCEPTIONS` the other updates still run; at the end ORA-24381 is raised and `SQL%BULK_EXCEPTIONS` lists each failure with its index in the collection.',
       },
+      {
+        key: 'two-failures',
+        tables: true,
+        code: `DECLARE
+  TYPE id_list IS TABLE OF NUMBER;
+  v_ids id_list := id_list(4, 1, 3, 2);
+  e_bulk EXCEPTION;
+  PRAGMA EXCEPTION_INIT(e_bulk, -24381);
+BEGIN
+  FORALL i IN 1..v_ids.COUNT SAVE EXCEPTIONS
+    UPDATE employees SET salary = salary / (dept_id - 10) WHERE id = v_ids(i);
+EXCEPTION
+  WHEN e_bulk THEN
+    DBMS_OUTPUT.PUT_LINE(SQL%BULK_EXCEPTIONS.COUNT || ' failed: index '
+                         || SQL%BULK_EXCEPTIONS(1).ERROR_INDEX || ' and index '
+                         || SQL%BULK_EXCEPTIONS(2).ERROR_INDEX);
+END;
+/`,
+        output: '2 failed: index 2 and index 4',
+        why: 'Employees 1 and 2 are in department 10, so their updates divide by zero. They are elements 2 and 4 of the collection (`ERROR_INDEX` is the position in the collection, not the employee id). The updates for 4 and 3 still run.',
+      },
     ],
   ),
   ...plsqlConceptFamily('plsql-forall-not-loop', 5, 'FORALL is not a loop.', [
@@ -174,6 +262,18 @@ END;
         'Several DML statements, run in order for each element',
       ],
       why: '`FORALL` sends one DML statement to SQL with a whole collection of bind values. For other logic per element, prepare the collections first, then run `FORALL`.',
+    },
+    {
+      key: 'two-statements',
+      question:
+        'For every id in a collection you must update the employee and also insert an audit row. How do you do this with bulk binding?',
+      correct: 'Write two FORALL statements over the same collection, one for each DML statement',
+      wrong: [
+        'One FORALL with both statements between BEGIN and END',
+        'One FORALL with a FOR loop inside it that runs both statements',
+        'One FORALL with the two statements separated by a semicolon',
+      ],
+      why: 'The body of `FORALL` is a single DML statement, so two statements need two `FORALL`s (the collection can be reused). It is not a loop that can hold a block.',
     },
   ]),
 ];
@@ -194,6 +294,18 @@ export const moreTriggerQuestions: readonly QuestionSource[] = [
           'Only when the insert fails',
         ],
         why: 'BEFORE row triggers are the place to validate or adjust `:NEW` values; AFTER triggers see the final row, for auditing or follow-up work.',
+      },
+      {
+        key: 'after-update',
+        question: 'When does an AFTER UPDATE row trigger run?',
+        correct:
+          'After each row is updated, when its new values are final, for example to log them',
+        wrong: [
+          'Before each row is updated, so it can still change the values',
+          'Once, after the transaction commits',
+          'Only when the UPDATE changes no rows',
+        ],
+        why: 'An AFTER row trigger runs once per changed row, after the change is made (but before the transaction commits). It can read `:NEW` and `:OLD` but no longer change `:NEW`, so it suits auditing and follow-up work.',
       },
     ],
   ),
@@ -223,6 +335,27 @@ END;
         output: 'BARBARA',
         why: 'The trigger changes `:NEW.name` before the row is written, so the stored name is in capitals.',
       },
+      {
+        key: 'trim',
+        tables: true,
+        code: `CREATE OR REPLACE TRIGGER employees_name_trim
+BEFORE INSERT ON employees
+FOR EACH ROW
+BEGIN
+  :NEW.name := TRIM(:NEW.name);
+END;
+/
+DECLARE
+  v_name employees.name%TYPE;
+BEGIN
+  INSERT INTO employees VALUES (5, '   Edsger ', 30, 3900);
+  SELECT name INTO v_name FROM employees WHERE id = 5;
+  DBMS_OUTPUT.PUT_LINE('[' || v_name || '] ' || LENGTH(v_name));
+END;
+/`,
+        output: '[Edsger] 6',
+        why: 'The trigger strips the spaces from `:NEW.name` before the row is written, so the stored name is the six letters of Edsger.',
+      },
     ],
   ),
   ...plsqlBlankFamily(
@@ -243,6 +376,25 @@ END;
 /`,
         blanks: { timing: ['BEFORE'] },
         why: 'Only a BEFORE row trigger can assign to `:NEW`; in an AFTER trigger the row is already written (ORA-04084).',
+      },
+      {
+        key: 'before-new',
+        tables: true,
+        prompt:
+          'Complete the trigger so every new employee is placed in department 30, whatever the INSERT says.',
+        template: `CREATE OR REPLACE TRIGGER onboarding_dept
+{{blank:timing}} INSERT ON employees
+FOR EACH ROW
+BEGIN
+  :{{blank:row}}.dept_id := 30;
+END;
+/
+BEGIN
+  INSERT INTO employees VALUES (5, 'Barbara', 10, 4200);
+END;
+/`,
+        blanks: { timing: ['BEFORE'], row: ['NEW'] },
+        why: 'The trigger must run BEFORE the row is written and assign to `:NEW`, the row about to be inserted. `:OLD` is all NULL in an INSERT trigger and cannot be changed.',
       },
     ],
   ),
@@ -335,6 +487,32 @@ END;
         ],
         why: 'A row-level trigger may not query the table its statement is changing. Use a statement-level AFTER trigger or a compound trigger for checks across rows.',
       },
+      {
+        key: 'statement-avg',
+        tables: true,
+        question: 'The trigger compiles. What happens when the UPDATE runs?',
+        code: `CREATE OR REPLACE TRIGGER report_average
+AFTER UPDATE OF salary ON employees
+DECLARE
+  v_avg NUMBER;
+BEGIN
+  SELECT AVG(salary) INTO v_avg FROM employees;
+  DBMS_OUTPUT.PUT_LINE('average ' || v_avg);
+END;
+/
+BEGIN
+  UPDATE employees SET salary = salary + 100 WHERE dept_id = 10;
+END;
+/`,
+        correct:
+          'It prints average 4175: a statement-level trigger runs after the whole UPDATE, so it may read the table',
+        wrong: [
+          'It fails with ORA-04091: employees is mutating',
+          'It prints average 4125, the average before the update',
+          'It prints the average twice, once per updated row',
+        ],
+        why: 'Without `FOR EACH ROW` the trigger fires once, after the statement has changed both rows, so the table is not mutating. Salaries are then 5100, 4100, 4500 and 3000: 16700 / 4 = 4175.',
+      },
     ],
   ),
   ...plsqlOutputFamily(
@@ -366,6 +544,30 @@ END;
         output: '1',
         why: 'All four rows are updated, but only Ada (5000) passes `WHEN (NEW.salary > 4500)`; Grace has exactly 4500. In the `WHEN` clause, NEW is written without the colon.',
       },
+      {
+        key: 'real-moves',
+        tables: true,
+        code: `CREATE TABLE audit_log (message VARCHAR2(100));
+
+CREATE OR REPLACE TRIGGER audit_transfers
+AFTER UPDATE OF dept_id ON employees
+FOR EACH ROW
+WHEN (NEW.dept_id <> OLD.dept_id)
+BEGIN
+  INSERT INTO audit_log VALUES (:OLD.name);
+END;
+/
+DECLARE
+  v_count NUMBER;
+BEGIN
+  UPDATE employees SET dept_id = 20 WHERE salary >= 4000;
+  SELECT COUNT(*) INTO v_count FROM audit_log;
+  DBMS_OUTPUT.PUT_LINE(v_count);
+END;
+/`,
+        output: '2',
+        why: 'Ada, Linus and Grace earn at least 4000, so three rows are updated. Grace was already in department 20, so for her NEW.dept_id equals OLD.dept_id and the body is skipped: only Ada and Linus are logged.',
+      },
     ],
   ),
   ...plsqlCodeChoiceFamily(
@@ -392,6 +594,27 @@ END;
           'It prints NULL once per UPDATE',
         ],
         why: 'Without `FOR EACH ROW` the trigger runs once per statement and has no current row, so `:NEW.salary` is an unknown bind variable. The trigger is stored but invalid, and UPDATEs on the table then fail until it is fixed: add `FOR EACH ROW`.',
+      },
+      {
+        key: 'when-clause',
+        tables: true,
+        question: 'What happens when this trigger is created?',
+        code: `CREATE OR REPLACE TRIGGER log_big_salaries
+AFTER UPDATE OF salary ON employees
+WHEN (NEW.salary > 5000)
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('big salary');
+END;
+/`,
+        fails: 'ORA-04077',
+        correct:
+          'It is not created: a WHEN clause needs a row-level trigger (ORA-04077), since it tests one row',
+        wrong: [
+          'It prints big salary once per UPDATE that sets a salary above 5000',
+          'It prints big salary once for every row above 5000',
+          'It is created, and the WHEN clause is ignored',
+        ],
+        why: 'A `WHEN` condition is checked per row against NEW and OLD, so only a `FOR EACH ROW` trigger may have one. A statement-level trigger has no current row to test, and Oracle rejects the definition.',
       },
     ],
   ),

@@ -719,5 +719,23 @@ export const powerBiSelectFamilies: readonly QuestionSource[] = ppSelectFamily(
       ],
       why: 'Time intelligence works on a contiguous date column with unique values, ideally whole years, and marking the table tells Power BI which column to use. A table of sales dates has gaps, which shifted periods silently lose, and bidirectional filtering is unrelated to time intelligence (and has costs of its own).',
     },
+    {
+      key: 'which-expressions',
+      question:
+        'A model has `Sales[OrderDate]` (a date column) for orders from 2023 to 2026. Which of these DAX calculated tables are suitable as the date table to mark and use with time intelligence?',
+      options: [
+        ['`DISTINCT(Sales[OrderDate])`', false],
+        ['`CALENDAR(DATE(2023, 1, 1), DATE(2026, 12, 31))`', true],
+        [
+          '`ADDCOLUMNS(CALENDAR(DATE(2023, 1, 1), DATE(2026, 12, 31)), "Year", YEAR([Date]), "Month", MONTH([Date]))`',
+          true,
+        ],
+        [
+          'A table with one row per month, holding the first day of each month from 2023 to 2026',
+          false,
+        ],
+      ],
+      why: '`CALENDAR` returns one row per day between the two dates, so it is contiguous, unique and here covers whole years; adding columns for year and month keeps those properties. `DISTINCT(Sales[OrderDate])` only contains days with orders, and a monthly table holds only one day of each month: both have missing days, so they fail the contiguous-dates requirement that marking a date table checks and that time intelligence functions rely on.',
+    },
   ],
 );

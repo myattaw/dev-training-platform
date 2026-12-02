@@ -524,6 +524,36 @@ print(CurrentUser.created)`,
         wrong: ['3', '0', '2'],
         why: 'Django instantiates middleware once, when the handler is built, and reuses the instance for every request. Storing per-request data on `self` (like `self.user` here) therefore leaks between requests and, under a threaded server, between concurrent users. Keep request data on the `request` object or in local variables.',
       },
+      {
+        key: 'state-on-self',
+        code: djangoProgram(
+          `from django.http import HttpResponse
+from django.test import Client
+from django.urls import path
+
+class RequestNumber:
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.seen = 0
+
+    def __call__(self, request):
+        self.seen += 1
+        request.number = self.seen
+        return self.get_response(request)
+
+def home(request):
+    return HttpResponse(request.number)
+
+urlpatterns = [path("", home)]
+
+c = Client()
+print(c.get("/").content.decode(), c.get("/").content.decode(), c.get("/").content.decode())`,
+          mw('__main__.RequestNumber'),
+        ),
+        correct: '1 2 3',
+        wrong: ['1 1 1', '0 1 2', '3 3 3'],
+        why: 'The middleware object is created once and serves every request, so `self.seen` keeps growing: 1, 2, 3. Copying the value onto `request` at that moment gives each view its own number. The same sharing is why per-request data must never live on `self`: under a threaded server, two requests could overwrite each other’s values.',
+      },
     ],
   ),
   ...b.concept('dj-mw-when-to-use', 3, 'Middleware is for behavior every request needs.', [
@@ -538,6 +568,17 @@ print(CurrentUser.created)`,
         'Restrict one admin report to users with a specific permission.',
       ],
       why: 'Middleware is global: it runs for every request, so it suits cross-cutting concerns such as request ids, security headers or timing. Form validation, page-specific calculations and the access rule of a single view belong in forms, views and decorators, where they do not slow down or affect every other request.',
+    },
+    {
+      key: 'timing',
+      question: 'Which requirement is the best fit for a custom middleware?',
+      correct: 'Measure how long every request takes and log the slow ones.',
+      wrong: [
+        'Send a welcome email after a user signs up.',
+        'Check that a discount code entered on the cart page is still valid.',
+        'Show the number of unread messages on the inbox page only.',
+      ],
+      why: 'Timing applies to every request and needs to wrap the whole view call, which is exactly what middleware does around `get_response`. A welcome email belongs to the signup flow (a view, form or service), a discount code check belongs to the cart form, and a count shown on one page belongs to that view; putting any of them in middleware would run code for every unrelated request.',
     },
   ]),
 ];
