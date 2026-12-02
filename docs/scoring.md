@@ -103,6 +103,12 @@ learner's whole answer history. It is deterministic: the seed is
 
 Reloading the page returns the same unanswered question (no rerolls).
 
+Multiple-choice options are shuffled for each serving (`shuffle-options.ts`, seeded by the
+question token): a reload shows the same order, the next serving of the question another, so an
+answer can't be remembered by its position. Option ids don't change, so grading and reviews are
+unaffected. (Content builds also shuffle many questions' authored order; no option refers to
+another by position.)
+
 ## XP
 
 XP never decreases and does not affect mastery. Per answer:

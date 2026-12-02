@@ -37,6 +37,7 @@ import type {
 } from '../store/progress-store';
 import { gradeAnswer } from './grading';
 import { countUnseen, type HistoryEntry, REVIEW_AFTER, selectQuestion } from './select-question';
+import { shuffleOptions } from './shuffle-options';
 import { SqlGrader } from './sql-grading';
 
 export const TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -132,7 +133,7 @@ export class PracticeService {
       ) {
         return {
           token: open.id,
-          question: served.question,
+          question: shuffleOptions(served.question, open.id),
           skill,
           hintsRevealed: served.grading.hints.slice(0, open.hintsRevealed),
           expiresAt: open.expiresAt,
@@ -201,7 +202,7 @@ export class PracticeService {
     await this.deps.store.putToken(token);
     return {
       token: token.id,
-      question: chosen.question.question,
+      question: shuffleOptions(chosen.question.question, token.id),
       skill,
       hintsRevealed: [],
       expiresAt: token.expiresAt,

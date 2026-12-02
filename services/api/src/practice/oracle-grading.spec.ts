@@ -106,9 +106,10 @@ describe('Oracle track without an Oracle engine (e.g. on AWS)', () => {
       seen.add(served.question.id);
       await api.store.deleteToken(served.token);
     }
-    // Seven of the skill's twenty questions need no database (concept and predict-output).
+    // Ten of the skill's questions need no database (concept and predict-output): seven,
+    // plus one variant of each of the three that were a concept's only question.
     const offline = questionsBySkill['ora-nulls']?.filter((q) => q.question.format !== 'sql-query');
-    expect(offline).toHaveLength(7);
+    expect(offline).toHaveLength(10);
     expect(seen.size).toBeGreaterThanOrEqual(1);
   });
 
