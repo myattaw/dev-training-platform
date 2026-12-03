@@ -26,9 +26,15 @@
       { label: l.skill.name },
     ]"
   >
-    <a headerActions class="btn btn--primary" [routerLink]="['practice']">{{
-      started() ? 'Continue practice' : 'Start practice'
-    }}</a>
+    @if (suggestLesson()) {
+      <button headerActions type="button" class="btn btn--primary" (click)="askLessonFirst()">
+        Start practice
+      </button>
+    } @else {
+      <a headerActions class="btn btn--primary" [routerLink]="['practice']">{{
+        started() ? 'Continue practice' : 'Start practice'
+      }}</a>
+    }
   </app-page-header>
 
   <p class="skill-description"><app-inline-text [text]="l.skill.description" /></p>
@@ -66,9 +72,15 @@
           >Read lesson <span class="text-secondary">· {{ lesson.readingMinutes }} min</span></a
         >
       }
-      <a class="btn btn--primary" [routerLink]="['practice']">{{
-        started() ? 'Continue Learn & Practice' : 'Start Learn & Practice'
-      }}</a>
+      @if (suggestLesson()) {
+        <button type="button" class="btn btn--primary" (click)="askLessonFirst()">
+          Start Learn &amp; Practice
+        </button>
+      } @else {
+        <a class="btn btn--primary" [routerLink]="['practice']">{{
+          started() ? 'Continue Learn & Practice' : 'Start Learn & Practice'
+        }}</a>
+      }
       <a class="btn" [routerLink]="['practice']" [queryParams]="{ mode: 'check' }"
         >Knowledge Check</a
       >
@@ -82,6 +94,15 @@
       </p>
     </div>
   </section>
+
+  @if (l.skill.lesson; as lesson) {
+    <app-lesson-first-dialog
+      [skillName]="l.skill.name"
+      [readingMinutes]="lesson.readingMinutes"
+      (readLesson)="goTo('lesson')"
+      (practice)="goTo('practice')"
+    />
+  }
 
   @let h = history.state();
   @if (h.status === 'loading') {
@@ -186,7 +207,13 @@
             heading="No answers yet"
             message="Start practicing to build your mastery score."
           >
-            <a class="btn btn--primary" [routerLink]="['practice']">Start practicing</a>
+            @if (suggestLesson()) {
+              <button type="button" class="btn btn--primary" (click)="askLessonFirst()">
+                Start practicing
+              </button>
+            } @else {
+              <a class="btn btn--primary" [routerLink]="['practice']">Start practicing</a>
+            }
           </app-empty-state>
         }
       </app-panel>

@@ -43,6 +43,35 @@ test.describe('Learning experience', () => {
     await expect(doc).toHaveAttribute('href', /^https:\/\/angular\.dev\//);
   });
 
+  test('starting practice before opening the lesson suggests reading it first', async ({
+    page,
+  }) => {
+    // Never practiced here, lesson never opened: every practice button asks first.
+    await page.goto('/skills/angular/ng-cleanup');
+    await page.getByRole('button', { name: 'Start Learn & Practice' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Read the lesson first?' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('min');
+    // Escape just closes it.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/skills/angular/ng-cleanup');
+
+    await page.getByRole('button', { name: 'Start practice' }).click();
+    await dialog.getByRole('button', { name: 'Practice anyway' }).click();
+    await expect(page).toHaveURL('/skills/angular/ng-cleanup/practice');
+
+    // Read lesson goes to the lesson; after that, practice starts without asking.
+    await page.goto('/skills/angular/ng-cleanup');
+    await page.getByRole('button', { name: 'Start Learn & Practice' }).click();
+    await dialog.getByRole('button', { name: 'Read lesson' }).click();
+    await expect(page).toHaveURL('/skills/angular/ng-cleanup/lesson');
+    await page.goto('/skills/angular/ng-cleanup');
+    await page.getByRole('link', { name: 'Start Learn & Practice' }).click();
+    await expect(page).toHaveURL('/skills/angular/ng-cleanup/practice');
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('desktop practice: the reference starts closed, sits beside the question and remembers being open', async ({
     page,
   }) => {
