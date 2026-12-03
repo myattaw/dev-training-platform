@@ -10,14 +10,14 @@ How to write lessons: [lesson-authoring.md](lesson-authoring.md). Scoring: [scor
 
 `packages/content-model/src/lesson.ts`. A lesson belongs to one skill id and has a version:
 
-| Section | Purpose |
-| --- | --- |
+| Section                             | Purpose                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------ |
 | `summary`, `objectives`, `versions` | What the skill is, what the learner will be able to do, versions covered |
-| `introduction` | The lesson: paragraphs, lists, code, tips and warnings |
-| `concepts`, `syntax` | Key ideas and the shape of constructs |
-| `examples` | Worked examples: goal, code, reasoning as steps |
-| `mistakes` | Misconception, why it happens, the fix (wrong and right code) |
-| `api`, `patterns`, `docs` | API reference, real-application usage, official documentation |
+| `introduction`                      | The lesson: paragraphs, lists, code, tips and warnings                   |
+| `concepts`, `syntax`                | Key ideas and the shape of constructs                                    |
+| `examples`                          | Worked examples: goal, code, reasoning as steps                          |
+| `mistakes`                          | Misconception, why it happens, the fix (wrong and right code)            |
+| `api`, `patterns`, `docs`           | API reference, real-application usage, official documentation            |
 
 Prerequisites come from the skill (`Skill.prerequisites`); objectives from the skill when it
 has them, otherwise from the lesson. Reading time is computed from the actual words and lines
@@ -48,16 +48,19 @@ everything else in the web build.
 
 ## Pages
 
-| Route | What it shows |
-| --- | --- |
-| `/skills/:tech/:skill` | Introduction: objectives, prerequisites (with mastery), reading time; Read lesson, Start/Continue Learn & Practice, Knowledge Check. Results, independent result, hint use. |
-| `/skills/:tech/:skill/lesson` | The lesson with a table of contents and next steps. Public. |
-| `/skills/:tech/:skill/practice` | Learn & Practice (unchanged URL). |
-| `/skills/:tech/:skill/practice?mode=check&check=<id>` | Knowledge Check (the id keeps reloads in the same check). |
-| `/skills/:tech/:skill/check/:checkId` | Knowledge Check review. |
+| Route                                                 | What it shows                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/skills/:tech/:skill`                                | Introduction: objectives, prerequisites (with mastery), reading time; Read lesson, Start/Continue Learn & Practice, Knowledge Check. Results, independent result, hint use. |
+| `/skills/:tech/:skill/lesson`                         | The lesson with a table of contents and next steps. Public.                                                                                                                 |
+| `/skills/:tech/:skill/practice`                       | Learn & Practice (unchanged URL).                                                                                                                                           |
+| `/skills/:tech/:skill/practice?mode=check&check=<id>` | Knowledge Check (the id keeps reloads in the same check).                                                                                                                   |
+| `/skills/:tech/:skill/check/:checkId`                 | Knowledge Check review.                                                                                                                                                     |
 
-The lesson is optional: practice links work as before, and "Already know this?" leads straight
-to practice or a check.
+The lesson is optional, and "Already know this?" leads straight to practice or a check. Until a
+learner has opened a skill's lesson or answered any of its questions, the skill page's practice
+buttons first ask "Read the lesson first?" (Read lesson / Practice anyway; Escape just closes it).
+Opened lessons are remembered in the browser (`pracstack:lessons-opened`), so another device may
+ask once more. The Knowledge Check never asks.
 
 ### Reference panel
 
@@ -70,15 +73,15 @@ lesson has enough entries to need it. The panel only exists when the skill has a
 
 ## Learn & Practice and Knowledge Check
 
-| | Learn & Practice | Knowledge Check |
-| --- | --- | --- |
-| Reference panel | Yes; starts closed. Opening it while answering reduces that question's gain like one hint | Hidden |
-| Hints | Yes; each reduces the gain (unchanged) | Not available (the API refuses) |
-| Feedback | After each answer: result, correct answer, explanation, what to review | Only in the review at the end |
-| Live mastery, tier, XP | Shown | Hidden while answering (they would reveal results) |
-| Questions | Unseen first; missed ones return for review; repeats once everything is seen | Only questions never answered (in either mode): unseen concepts first, then unseen variants of concepts answered before. Never a repeat or review |
-| Length | Open-ended | 5 questions (fewer if fewer unseen questions are left; none left: the check can't start, and the page says why) |
-| Scoring | Existing rules | Existing rules, always hint-free |
+|                        | Learn & Practice                                                                          | Knowledge Check                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reference panel        | Yes; starts closed. Opening it while answering reduces that question's gain like one hint | Hidden                                                                                                                                            |
+| Hints                  | Yes; each reduces the gain (unchanged)                                                    | Not available (the API refuses)                                                                                                                   |
+| Feedback               | After each answer: result, correct answer, explanation, what to review                    | Only in the review at the end                                                                                                                     |
+| Live mastery, tier, XP | Shown                                                                                     | Hidden while answering (they would reveal results)                                                                                                |
+| Questions              | Unseen first; missed ones return for review; repeats once everything is seen              | Only questions never answered (in either mode): unseen concepts first, then unseen variants of concepts answered before. Never a repeat or review |
+| Length                 | Open-ended                                                                                | 5 questions (fewer if fewer unseen questions are left; none left: the check can't start, and the page says why)                                   |
+| Scoring                | Existing rules                                                                            | Existing rules, always hint-free                                                                                                                  |
 
 Opening the reference while answering a question costs as much as one hint for that answer
 (`referenceUsed` in the answer request, recorded on the attempt; it stacks with hints, and like a
@@ -94,6 +97,16 @@ Each mode has its own open question (`OPEN#<skill>` and `OPEN#<skill>#check`), s
 check never discards or rerolls the open practice question, and vice versa.
 
 A Knowledge Check is a self-assessment, not a proctored exam: the page says so.
+
+### Sounds
+
+Practice plays a short chime after each answer: a rising pair when correct, a softer one when
+partly correct, a gentle low pair (never a buzzer) when wrong, and an arpeggio when the skill is
+mastered. A Knowledge Check plays nothing per answer (that would give the result away), only a
+chime when it is complete. The tones are synthesized with the Web Audio API (`SoundEffects`):
+no audio files, no dependency. The Sound button in the practice header turns them off; the
+choice is remembered (`pracstack:sound`). Browsers allow audio only after a click or key press,
+which submitting an answer always is.
 
 ### Scoring changes
 
@@ -123,4 +136,4 @@ correct, streak and XP.
   Recommended practice and related assignments were already there.
 - Skills in job role paths, the Job Description Analyzer and saved plans show the sequence
   1. Lesson, 2. Practice, 3. Knowledge Check; the path's assignments are the apply step. No new
-  progress system: statuses come from the same mastery records.
+     progress system: statuses come from the same mastery records.

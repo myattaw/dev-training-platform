@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { AnswerResponse, NextQuestionResponse } from '@pracstack/api-contracts';
 import { ApiClientError } from '../../../../core/api/api-client';
+import { SoundEffects } from '../../../../core/browser/sound-effects';
 import { provideTestContent } from '../../../../../testing/content-fixtures';
 import { FakeApiClient, provideFakeApi } from '../../../../../testing/fake-api';
 import { PracticePage, REFERENCE_PREFERENCE_KEY } from './practice-page';
@@ -238,6 +239,41 @@ describe('PracticePage', () => {
     expect(el.textContent).toContain('Which type is');
   });
 
+  it('plays a sound for the result, a bigger one on mastery, and can be muted', async () => {
+    localStorage.clear();
+    let response: AnswerResponse = { ...answered, result: 'incorrect' };
+    const api = new FakeApiClient()
+      .on('POST /skill-mastery/practice/next', () => served())
+      .on('POST /skill-mastery/practice/answer', () => response);
+    const { el, button, settle } = await setup(api);
+    const sound = TestBed.inject(SoundEffects);
+    const play = vi.spyOn(sound, 'play').mockReturnValue(undefined);
+    const toggle = el.querySelector<HTMLButtonElement>('[data-testid="sound-toggle"]')!;
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    const answerOnce = async () => {
+      el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+      await settle();
+      button('Submit answer')!.click();
+      await settle();
+    };
+    await answerOnce();
+    expect(play).toHaveBeenLastCalledWith('incorrect');
+
+    response = { ...answered, masteredNow: true };
+    button('Next question')!.click();
+    await settle();
+    await answerOnce();
+    expect(play).toHaveBeenLastCalledWith('mastered');
+
+    toggle.click();
+    await settle();
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(sound.enabled()).toBe(false);
+    expect(localStorage.getItem('pracstack:sound')).toBe('off');
+    localStorage.clear();
+  });
+
   it('keeps the question when an answer fails, and offers a new one if it expired', async () => {
     const api = new FakeApiClient()
       .on('POST /skill-mastery/practice/next', () => served())
@@ -363,6 +399,7 @@ describe('PracticePage: reference and Knowledge Check', () => {
     const { el, button, settle, fixture } = await setupMode(api, 'check');
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const play = vi.spyOn(TestBed.inject(SoundEffects), 'play').mockReturnValue(undefined);
 
     expect(api.calls.find((c) => c.route.endsWith('/next'))?.input).toEqual({
       skillId: 'primitives',
@@ -390,6 +427,8 @@ describe('PracticePage: reference and Knowledge Check', () => {
     button('Submit and continue')!.click();
     await settle();
     expect(navigate).toHaveBeenCalledWith(['/skills', 'typescript', 'primitives', 'check', TOKEN]);
+    // No sound per answer (it would give the result away), one when the check is done.
+    expect(play.mock.calls).toEqual([['complete']]);
     void fixture;
   });
 
