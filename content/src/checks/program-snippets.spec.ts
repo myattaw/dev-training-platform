@@ -154,9 +154,15 @@ describe.skipIf(skipDocker)('Java, Python and Swift Skill Mastery questions (rea
     if (!status.ok) {
       throw new Error(`${status.message} (set PRACSTACK_SKIP_DOCKER_TESTS=1 to skip)`);
     }
+    // PRACSTACK_CHECK_LANGUAGES=python,swift and PRACSTACK_CHECK_ONLY=<path text> narrow a run.
+    const languages = process.env['PRACSTACK_CHECK_LANGUAGES']
+      ?.split(',')
+      .filter((l): l is (typeof PROGRAM_LANGUAGES)[number] =>
+        (PROGRAM_LANGUAGES as readonly string[]).includes(l),
+      );
     const issues = await checkProgramSnippets(TRACKS, runner, {
       concurrency: 4,
-      languages: PROGRAM_LANGUAGES,
+      languages: languages?.length ? languages : PROGRAM_LANGUAGES,
     });
     expect(issues.map((i) => `${i.path}: ${i.message}`)).toEqual([]);
   });

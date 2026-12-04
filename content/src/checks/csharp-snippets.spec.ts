@@ -178,6 +178,7 @@ describe.skipIf(skipDocker)('C# Skill Mastery questions (real compiler)', () => 
       throw new Error(`${status.message} (set PRACSTACK_SKIP_DOCKER_TESTS=1 to skip)`);
     const snippets = collectCSharpSnippets(TRACKS);
     expect(snippets.length).toBeGreaterThan(0);
+    // PRACSTACK_CHECK_ONLY=<path text> narrows the run (e.g. to generated versions: "-gen-").
     expect(await checkCSharpSnippets(TRACKS, runner)).toEqual([]);
   });
 });

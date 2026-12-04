@@ -91,7 +91,9 @@ export async function checkCSharpSnippets(
   tracks: readonly TrackSource[],
   runner: CSharpProgramRunner,
 ): Promise<ValidationIssue[]> {
-  const snippets = collectCSharpSnippets(tracks);
+  // PRACSTACK_CHECK_ONLY=<text> checks only snippets whose path contains it (e.g. "-gen-").
+  const only = process.env['PRACSTACK_CHECK_ONLY'];
+  const snippets = collectCSharpSnippets(tracks).filter((s) => !only || s.path.includes(only));
   // A runner timeout is retried once (heavy load can delay trivial programs); a program that
   // really hangs fails twice, and wrong outputs or keys are never retried.
   const results = await Promise.all(

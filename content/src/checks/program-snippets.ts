@@ -124,7 +124,10 @@ export async function checkProgramSnippets(
   options: { readonly concurrency?: number; readonly languages?: readonly ProgramLanguage[] } = {},
 ): Promise<ValidationIssue[]> {
   const wanted = new Set(options.languages ?? PROGRAM_LANGUAGES);
-  const snippets = collectProgramSnippets(tracks).filter((s) => wanted.has(s.language));
+  const only = process.env['PRACSTACK_CHECK_ONLY'];
+  const snippets = collectProgramSnippets(tracks).filter(
+    (s) => wanted.has(s.language) && (!only || s.path.includes(only)),
+  );
   // A runner timeout is retried once: under heavy load (several specs starting containers at
   // once) even trivial programs can miss the deadline. A program that really hangs fails twice;
   // wrong outputs and wrong answer keys are never retried.
