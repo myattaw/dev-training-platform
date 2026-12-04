@@ -1,5 +1,20 @@
 import type { TrackSource } from '@pracstack/content-model';
+import { reactiveFormsGenerated, validatorsGenerated, formStateGenerated } from './generated-forms';
+import { httpStatesGenerated } from './generated-http';
+import {
+  architectureGenerated,
+  linkedSignalGenerated,
+  signalImmutabilityGenerated,
+  stateManagementGenerated,
+} from './generated-reactivity';
+import {
+  rxjsBasicsGenerated,
+  rxjsCombiningGenerated,
+  rxjsFlatteningGenerated,
+  rxjsSearchGenerated,
+} from './generated-rxjs';
 import { signalGenerated } from './generated-signals';
+import { testingComponentsGenerated, testingServicesGenerated } from './generated-testing';
 import * as components from './components';
 import * as controlFlow from './control-flow';
 import * as di from './dependency-injection';
@@ -155,7 +170,7 @@ export const angularTrack: TrackSource = {
           name: 'Immutable updates and signal equality',
           description:
             'Why signals need new objects and arrays, how `equal` decides what counts as a change, and updating nested state.',
-          questions: signals.immutability,
+          questions: [...signals.immutability, ...signalImmutabilityGenerated],
         },
         {
           id: 'ng-effects',
@@ -171,7 +186,7 @@ export const angularTrack: TrackSource = {
           name: 'linkedSignal and resource',
           description:
             '`linkedSignal` for state that resets from a source, and `resource` for asynchronous values as signals (stable since Angular 22).',
-          questions: signals.linkedSignalResource,
+          questions: [...signals.linkedSignalResource, ...linkedSignalGenerated],
         },
       ],
     },
@@ -340,7 +355,7 @@ export const angularTrack: TrackSource = {
           name: 'Typed reactive forms',
           description:
             '`FormControl`, `FormGroup`, `FormBuilder` and `NonNullableFormBuilder`, typed values and `getRawValue`.',
-          questions: forms.reactiveForms,
+          questions: [...forms.reactiveForms, ...reactiveFormsGenerated],
         },
         {
           id: 'ng-validators',
@@ -348,7 +363,7 @@ export const angularTrack: TrackSource = {
           name: 'Validators',
           description:
             'Built-in validators, custom validator functions, cross-field and async validation.',
-          questions: forms.validators,
+          questions: [...forms.validators, ...validatorsGenerated],
         },
         {
           id: 'ng-form-state',
@@ -356,7 +371,7 @@ export const angularTrack: TrackSource = {
           name: 'Form state, errors and submission',
           description:
             'Touched, dirty and status, showing errors at the right time, disabled controls, submitting and resetting.',
-          questions: forms.formState,
+          questions: [...forms.formState, ...formStateGenerated],
         },
         {
           id: 'ng-form-arrays',
@@ -394,7 +409,7 @@ export const angularTrack: TrackSource = {
           name: 'Loading, errors and retries',
           description:
             'Loading and error states, `HttpErrorResponse`, `catchError`, `retry`, and `httpResource`.',
-          questions: http.httpStates,
+          questions: [...http.httpStates, ...httpStatesGenerated],
         },
         {
           id: 'ng-http-interceptors',
@@ -425,7 +440,7 @@ export const angularTrack: TrackSource = {
           name: 'Observables, subscriptions and basic operators',
           description:
             'What an observable is, subscribing and unsubscribing, cold and hot, `map`, `filter` and `tap`.',
-          questions: rxjs.basics,
+          questions: [...rxjs.basics, ...rxjsBasicsGenerated],
         },
         {
           id: 'ng-rxjs-flattening',
@@ -433,7 +448,7 @@ export const angularTrack: TrackSource = {
           name: 'switchMap, mergeMap, concatMap and exhaustMap',
           description:
             'Choosing the flattening operator for searches, saves, queues and double clicks.',
-          questions: rxjs.flattening,
+          questions: [...rxjs.flattening, ...rxjsFlatteningGenerated],
         },
         {
           id: 'ng-rxjs-search',
@@ -441,14 +456,14 @@ export const angularTrack: TrackSource = {
           name: 'Search and user input streams',
           description:
             '`debounceTime`, `distinctUntilChanged`, `switchMap` and `catchError` for search boxes and typeahead.',
-          questions: rxjs.search,
+          questions: [...rxjs.search, ...rxjsSearchGenerated],
         },
         {
           id: 'ng-rxjs-combining',
           prerequisites: ['ng-rxjs-basics'],
           name: 'Combining streams and the async pipe',
           description: '`combineLatest`, `forkJoin`, `withLatestFrom` and `AsyncPipe`.',
-          questions: rxjs.combining,
+          questions: [...rxjs.combining, ...rxjsCombiningGenerated],
         },
         {
           id: 'ng-rxjs-interop',
@@ -494,7 +509,7 @@ export const angularTrack: TrackSource = {
           name: 'Signal-based state management',
           description:
             'Local and shared state, signal stores in services, derived state, loading / success / error states, and when a state library is worth it.',
-          questions: state.stateManagement,
+          questions: [...state.stateManagement, ...stateManagementGenerated],
         },
       ],
     },
@@ -509,7 +524,7 @@ export const angularTrack: TrackSource = {
           name: 'Testing components with TestBed',
           description:
             '`TestBed`, `ComponentFixture`, DOM assertions, user interactions, inputs and outputs, signals and `whenStable`.',
-          questions: testing.components,
+          questions: [...testing.components, ...testingComponentsGenerated],
         },
         {
           id: 'ng-testing-services',
@@ -517,7 +532,7 @@ export const angularTrack: TrackSource = {
           name: 'Testing services, routing and async code',
           description:
             'Service tests, replacing dependencies with providers, router tests with `RouterTestingHarness`, and unit versus integration tests.',
-          questions: testing.services,
+          questions: [...testing.services, ...testingServicesGenerated],
         },
       ],
     },
@@ -532,7 +547,7 @@ export const angularTrack: TrackSource = {
           name: 'Architecture and performance',
           description:
             'Feature-based structure, `@defer` deferrable views, lazy loading, performance, and debugging.',
-          questions: enterprise.architecture,
+          questions: [...enterprise.architecture, ...architectureGenerated],
         },
         {
           id: 'ng-security-a11y',

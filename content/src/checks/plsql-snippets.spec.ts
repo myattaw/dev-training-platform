@@ -36,8 +36,10 @@ describe.skipIf(skip)('Oracle PL/SQL track', () => {
   }, 120_000);
 
   it('every code sample runs on Oracle and matches its answer key', async () => {
-    const snippets = collectPlsqlSnippets(plsqlTrack);
-    expect(snippets.length).toBeGreaterThan(40);
+    // PRACSTACK_CHECK_ONLY=<path text> narrows the run (e.g. to generated versions: "-gen-").
+    const only = process.env['PRACSTACK_CHECK_ONLY'];
+    const snippets = collectPlsqlSnippets(plsqlTrack).filter((s) => !only || s.path.includes(only));
+    expect(snippets.length).toBeGreaterThan(only ? 0 : 40);
     const run = (script: string) => runOracleScript(oracle, script, { setup: PLSQL_SETUP });
     expect(await checkPlsqlSnippets(snippets, run)).toEqual([]);
   }, 600_000);

@@ -163,6 +163,7 @@ describe.skipIf(skipDocker)('Java, Python and Swift Skill Mastery questions (rea
     const issues = await checkProgramSnippets(TRACKS, runner, {
       concurrency: 4,
       languages: languages?.length ? languages : PROGRAM_LANGUAGES,
+      ...(process.env['PRACSTACK_CHECK_ONLY'] ? { only: process.env['PRACSTACK_CHECK_ONLY'] } : {}),
     });
     expect(issues.map((i) => `${i.path}: ${i.message}`)).toEqual([]);
   });
