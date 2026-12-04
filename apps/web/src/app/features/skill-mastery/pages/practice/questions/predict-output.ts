@@ -101,6 +101,7 @@ import { Icon } from '../../../../../shared/ui/icon/icon';
       font-family: var(--font-mono);
       font-size: 13px;
       font-weight: 400;
+      font-variant-ligatures: none;
       line-height: 20px;
       white-space: pre-wrap;
     }
