@@ -24,7 +24,7 @@ test.describe('Oracle PL/SQL track', () => {
     await page.goto('/skills/oracle-plsql/plsql-blocks/practice');
     await expect(page.locator('.question-meta')).toHaveText('Beginner');
     // The two Beginner questions: predict the output, or fill in PUT_LINE.
-    const output = page.getByLabel('Output', { exact: true });
+    const output = page.getByLabel('Console output', { exact: true });
     const blank = page.getByRole('textbox', { name: 'Blank 1 of 1' });
     await expect(output.or(blank)).toBeVisible();
     await expect(page.getByText('DBMS_OUTPUT').first()).toBeVisible();

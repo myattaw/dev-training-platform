@@ -316,7 +316,7 @@ describe('adaptive practice', () => {
     expect((await next(api)).skill.tier).toBe(2);
   });
 
-  it('serves every question before repeating, then marks repeats and gives them reduced credit', async () => {
+  it('serves every question before repeating; once all are answered, repeats count in full', async () => {
     const api = testApi();
     const total = api.content.questions('demo-skill').length;
     const served: string[] = [];
@@ -331,9 +331,11 @@ describe('adaptive practice', () => {
     expect(last?.repeat).toBe(false);
     const again = await next(api);
     expect(again.selection.reason).toBe('repeat');
-    expect(again.selection.note).toContain('repeat');
+    expect(again.selection.note).toContain('counts in full');
     const repeated = await answerServed(api, again);
-    expect(repeated.repeat).toBe(true);
+    // Nothing new is left, so a repeat is not penalized (no reduced credit, counts for mastery).
+    expect(repeated.repeat).toBe(false);
+    expect(repeated.scoreAfter).toBeGreaterThan(repeated.scoreBefore);
   });
 });
 

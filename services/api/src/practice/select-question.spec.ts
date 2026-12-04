@@ -99,7 +99,7 @@ describe('selectQuestion', () => {
     const history = seen(['p', 'correct'], ['t', 'correct'], ['r', 'correct']);
     const pick = selectQuestion(small, 1, history, 's');
     expect(pick).toMatchObject({ question: { question: { id: 'r' } }, reason: 'repeat' });
-    expect(pick.note).toContain('repeat');
+    expect(pick.note).toContain('counts in full');
   });
 
   it('never repeats one of the last two questions while another is available', () => {

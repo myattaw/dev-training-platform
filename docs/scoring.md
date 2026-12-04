@@ -11,10 +11,10 @@ them. This is version 2 of the rules (`DEFAULT_SCORING_CONFIG.version`); see
 1. Three separate numbers, never mixed up:
    - **Difficulty tier**: how hard the next questions are (1 Beginner, 2 Elementary,
      3 Intermediate, 4 Advanced, 5 Expert);
-   - **Mastery**: 0–100, how much the learner has *demonstrated*;
+   - **Mastery**: 0–100, how much the learner has _demonstrated_;
    - **Session progress**: answered, correct, streak and XP in the current sitting (browser only).
 2. Difficulty changes gradually and predictably: one tier at a time, for a visible reason.
-3. Mastery can't be farmed: easy questions only take you so far, and repeats earn little.
+3. Mastery can't be farmed: easy questions only take you so far, and repeats earn little until a skill has nothing new left.
 4. Mistakes cost something, but one slip never wipes out real progress.
 5. Hints help without being free.
 6. Everything tunable through one versioned config; XP is completely separate from mastery.
@@ -23,14 +23,14 @@ them. This is version 2 of the rules (`DEFAULT_SCORING_CONFIG.version`); see
 
 Every learner starts a skill at tier 1. The tier only moves after a run of answers:
 
-| Event | Effect |
-| --- | --- |
-| 2 correct answers in a row, first time seen, no hints, at or above the current tier | up one tier |
-| 2 incorrect answers in a row at or below the current tier | down one tier |
+| Event                                                                               | Effect        |
+| ----------------------------------------------------------------------------------- | ------------- |
+| 2 correct answers in a row, first time seen, no hints, at or above the current tier | up one tier   |
+| 2 incorrect answers in a row at or below the current tier                           | down one tier |
 
 Both counters reset whenever the tier moves, so changes are never more than one tier at a time
 and never happen on a single answer. Partial answers, hinted answers and repeats don't count
-toward promotion; a miss on a question *above* the tier doesn't count toward demotion. The answer
+toward promotion; a miss on a question _above_ the tier doesn't count toward demotion. The answer
 response reports `tierBefore` and `tierAfter`, and the practice page says "Up to Intermediate".
 
 ## Mastery gains and caps
@@ -38,13 +38,13 @@ response reports `tierBefore` and `tierAfter`, and the practice page says "Up to
 A correct, hint-free answer earns the gain of the **question's** difficulty, but can't take the
 score past that difficulty's cap:
 
-| Difficulty | Gain | Score cap |
-| --- | --- | --- |
-| 1 Beginner | 6 | 30 |
-| 2 Elementary | 7 | 50 |
-| 3 Intermediate | 8 | 70 |
-| 4 Advanced | 9 | 90 |
-| 5 Expert | 10 | 99 |
+| Difficulty     | Gain | Score cap |
+| -------------- | ---- | --------- |
+| 1 Beginner     | 6    | 30        |
+| 2 Elementary   | 7    | 50        |
+| 3 Intermediate | 8    | 70        |
+| 4 Advanced     | 9    | 90        |
+| 5 Expert       | 10   | 99        |
 
 Above a cap, that difficulty earns nothing more (`cappedByTier` in the response; the page says
 "Beginner questions can't raise your mastery further"). Gains are then adjusted:
@@ -52,8 +52,11 @@ Above a cap, that difficulty earns nothing more (`cappedByTier` in the response;
 - **Hints**: × 1 with none, × 0.6 with one, × 0.3 with two or more. Opening the reference while
   answering counts as one more hint (so × 0.6 alone, × 0.3 with a hint), and the answer is not
   hint-free.
-- **Repeats** (a question this learner has already answered correctly): × 0.5, and repeats never
-  count toward promotion or mastery.
+- **Repeats** (a question this learner has already answered correctly) while the skill still has
+  questions they have never seen: × 0.5, and they don't count toward promotion or mastery. Once
+  every question of the skill has been answered, repeats are all that is left, so they count in
+  full (the API reports `repeat: false`); otherwise a learner who answered everything could be
+  stuck below 100.
 - **Partial** answers: × 0.5. They never lose points.
 - **Streak bonus**: +1 per correct answer in a row from the 3rd, at most +3.
 - Never more than 15 per answer.
@@ -76,10 +79,10 @@ mastered for good: the score never drops below 90 and the skill stays "Mastered"
 
 A learner who answers every question correctly, first time, without hints, sees:
 
-| Answer | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Question tier | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 4 | 5 | 5 | 5 | 5 | 5 |
-| Mastery after | 6 | 12 | 20 | 29 | 40 | 51 | 63 | 75 | 88 | 99 | 99 | 99 | 100 |
+| Answer        | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   | 9   | 10  | 11  | 12  | 13  |
+| ------------- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Question tier | 1   | 1   | 2   | 2   | 3   | 3   | 4   | 4   | 5   | 5   | 5   | 5   | 5   |
+| Mastery after | 6   | 12  | 20  | 29  | 40  | 51  | 63  | 75  | 88  | 99  | 99  | 99  | 100 |
 
 That is the minimum: 13 answers. Mistakes, hints and repeats make it longer, as they should. The
 test suite asserts this exact path.
@@ -98,8 +101,8 @@ learner's whole answer history. It is deterministic: the seed is
    3. a question answered **wrongly** at least 3 answers ago (**review**, labeled as such);
    4. any other unseen question.
 3. Only when every question has been answered: **repeat** the least recently seen one, never one
-   of the last two while another exists, labeled "Repeat" with a note that it earns reduced
-   credit.
+   of the last two while another exists, labeled "Repeat" with a note that it counts in
+   full.
 
 Reloading the page returns the same unanswered question (no rerolls).
 

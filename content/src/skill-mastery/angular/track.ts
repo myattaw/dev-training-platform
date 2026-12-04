@@ -1,4 +1,5 @@
 import type { TrackSource } from '@pracstack/content-model';
+import { signalGenerated } from './generated-signals';
 import * as components from './components';
 import * as controlFlow from './control-flow';
 import * as di from './dependency-injection';
@@ -146,7 +147,7 @@ export const angularTrack: TrackSource = {
           name: 'Writable and computed signals',
           description:
             '`signal`, reading and writing with `set` and `update`, `asReadonly`, and `computed` values with their dependencies.',
-          questions: signals.signalBasics,
+          questions: [...signals.signalBasics, ...signalGenerated],
         },
         {
           id: 'ng-signal-immutability',
