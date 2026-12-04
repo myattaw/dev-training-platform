@@ -1,12 +1,16 @@
 import type { TrackSource } from '@pracstack/content-model';
 import { bulkQuestions, triggerQuestions } from './advanced';
+import { bulkGenerated, triggerGenerated } from './generated-advanced';
 import { blockQuestions, controlQuestions } from './basics';
+import { blockGenerated, controlGenerated } from './generated-basics';
 import { cursorQuestions, exceptionQuestions } from './data';
+import { cursorGenerated, exceptionGenerated } from './generated-data';
 import { moreBulkQuestions, moreTriggerQuestions } from './more-advanced';
 import { moreBlockQuestions, moreControlQuestions } from './more-basics';
 import { moreCursorQuestions, moreExceptionQuestions } from './more-data';
 import { morePackageQuestions, moreSubprogramQuestions } from './more-units';
 import { packageQuestions, subprogramQuestions } from './units';
+import { packageGenerated, subprogramGenerated } from './generated-units';
 
 /**
  * Oracle PL/SQL: the procedural language job postings ask for alongside Oracle
@@ -30,14 +34,14 @@ export const plsqlTrack: TrackSource = {
           id: 'plsql-blocks',
           name: 'Blocks and variables',
           description: 'DECLARE, BEGIN and END, %TYPE, DBMS_OUTPUT and SELECT INTO.',
-          questions: [...blockQuestions, ...moreBlockQuestions],
+          questions: [...blockQuestions, ...moreBlockQuestions, ...blockGenerated],
         },
         {
           id: 'plsql-control',
           prerequisites: ['plsql-blocks'],
           name: 'Conditions and loops',
           description: 'IF and ELSIF, CASE, FOR, WHILE and basic loops, and NULL in conditions.',
-          questions: [...controlQuestions, ...moreControlQuestions],
+          questions: [...controlQuestions, ...moreControlQuestions, ...controlGenerated],
         },
       ],
     },
@@ -51,7 +55,7 @@ export const plsqlTrack: TrackSource = {
           prerequisites: ['plsql-control'],
           name: 'Cursors and %ROWTYPE',
           description: 'Cursor FOR loops, explicit cursors, cursor attributes and SQL%ROWCOUNT.',
-          questions: [...cursorQuestions, ...moreCursorQuestions],
+          questions: [...cursorQuestions, ...moreCursorQuestions, ...cursorGenerated],
         },
         {
           id: 'plsql-exceptions',
@@ -59,7 +63,7 @@ export const plsqlTrack: TrackSource = {
           name: 'Exceptions',
           description:
             'NO_DATA_FOUND and friends, your own exceptions, RAISE_APPLICATION_ERROR and propagation.',
-          questions: [...exceptionQuestions, ...moreExceptionQuestions],
+          questions: [...exceptionQuestions, ...moreExceptionQuestions, ...exceptionGenerated],
         },
       ],
     },
@@ -73,14 +77,14 @@ export const plsqlTrack: TrackSource = {
           prerequisites: ['plsql-exceptions'],
           name: 'Procedures and functions',
           description: 'Create and call them; IN, OUT and IN OUT parameters; functions in SQL.',
-          questions: [...subprogramQuestions, ...moreSubprogramQuestions],
+          questions: [...subprogramQuestions, ...moreSubprogramQuestions, ...subprogramGenerated],
         },
         {
           id: 'plsql-packages',
           prerequisites: ['plsql-subprograms'],
           name: 'Packages',
           description: 'Specification and body, private routines, package state and overloading.',
-          questions: [...packageQuestions, ...morePackageQuestions],
+          questions: [...packageQuestions, ...morePackageQuestions, ...packageGenerated],
         },
       ],
     },
@@ -94,14 +98,14 @@ export const plsqlTrack: TrackSource = {
           prerequisites: ['plsql-cursors'],
           name: 'BULK COLLECT and FORALL',
           description: 'Collections, batch fetching with LIMIT, and batch DML.',
-          questions: [...bulkQuestions, ...moreBulkQuestions],
+          questions: [...bulkQuestions, ...moreBulkQuestions, ...bulkGenerated],
         },
         {
           id: 'plsql-triggers',
           prerequisites: ['plsql-subprograms'],
           name: 'Triggers',
           description: 'Row and statement triggers, :NEW and :OLD, BEFORE and AFTER.',
-          questions: [...triggerQuestions, ...moreTriggerQuestions],
+          questions: [...triggerQuestions, ...moreTriggerQuestions, ...triggerGenerated],
         },
       ],
     },

@@ -121,10 +121,15 @@ async function pooled<T, R>(
 export async function checkProgramSnippets(
   tracks: readonly TrackSource[],
   runner: ProgramRunner,
-  options: { readonly concurrency?: number; readonly languages?: readonly ProgramLanguage[] } = {},
+  options: {
+    readonly concurrency?: number;
+    readonly languages?: readonly ProgramLanguage[];
+    /** Only snippets whose path contains this text (e.g. "-gen-"). */
+    readonly only?: string;
+  } = {},
 ): Promise<ValidationIssue[]> {
   const wanted = new Set(options.languages ?? PROGRAM_LANGUAGES);
-  const only = process.env['PRACSTACK_CHECK_ONLY'];
+  const only = options.only;
   const snippets = collectProgramSnippets(tracks).filter(
     (s) => wanted.has(s.language) && (!only || s.path.includes(only)),
   );

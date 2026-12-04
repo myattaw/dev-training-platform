@@ -3,6 +3,28 @@ import { collectionsFamilies, genericsFamilies } from './collections-generics';
 import { concurrencyFamilies } from './concurrency';
 import { enterpriseDesignFamilies, jsonValidationFamilies } from './enterprise';
 import { exceptionsFamilies } from './exceptions';
+import {
+  collectionsGenerated,
+  equalityControlGenerated,
+  exceptionsGenerated,
+  genericsGenerated,
+  stringsArraysGenerated,
+  typesOperatorsGenerated,
+} from './generated';
+import { lambdasGenerated, optionalGenerated, streamsGenerated } from './generated-functional';
+import {
+  classesObjectsGenerated,
+  inheritanceInterfacesGenerated,
+  patternMatchingGenerated,
+  polymorphismGenerated,
+  recordsEnumsGenerated,
+} from './generated-oop';
+import {
+  concurrencyGenerated,
+  enterpriseDesignGenerated,
+  jsonValidationGenerated,
+  testingGenerated,
+} from './generated-practice';
 import { equalityControlFamilies, typesOperatorsFamilies } from './fundamentals';
 import { lambdasFamilies, optionalFamilies, streamsFamilies } from './functional';
 import { patternMatchingFamilies, recordsEnumsFamilies } from './modern';
@@ -45,7 +67,7 @@ export const javaTrack: TrackSource = {
             'Spot precision loss in casts, widening conversions and `double` money values.',
             'Diagnose `ArithmeticException` and `NumberFormatException` failures.',
           ],
-          questions: typesOperatorsFamilies,
+          questions: [...typesOperatorsFamilies, ...typesOperatorsGenerated],
         },
         {
           id: 'java-equality-control-flow',
@@ -58,7 +80,7 @@ export const javaTrack: TrackSource = {
             'Predict the behavior of loops, labeled `break`/`continue` and `switch` fall-through.',
             'Find the null dereference or unboxing behind a `NullPointerException`.',
           ],
-          questions: equalityControlFamilies,
+          questions: [...equalityControlFamilies, ...equalityControlGenerated],
         },
       ],
     },
@@ -80,7 +102,7 @@ export const javaTrack: TrackSource = {
             'Build strings efficiently with `StringBuilder` or `String.join`.',
             'Use arrays, multidimensional arrays and `Arrays` utilities without index or copy bugs.',
           ],
-          questions: stringsArraysFamilies,
+          questions: [...stringsArraysFamilies, ...stringsArraysGenerated],
         },
       ],
     },
@@ -102,7 +124,7 @@ export const javaTrack: TrackSource = {
             'Explain why Java is always pass-by-value, even for objects.',
             'Fix encapsulation leaks with defensive copies and unmodifiable views.',
           ],
-          questions: classesObjectsFamilies,
+          questions: [...classesObjectsFamilies, ...classesObjectsGenerated],
         },
         {
           id: 'java-inheritance-interfaces',
@@ -116,7 +138,7 @@ export const javaTrack: TrackSource = {
             'Choose between an interface, an abstract class and composition.',
             'Recognize fragile base class problems and unsafe downcasts.',
           ],
-          questions: inheritanceInterfacesFamilies,
+          questions: [...inheritanceInterfacesFamilies, ...inheritanceInterfacesGenerated],
         },
         {
           id: 'java-polymorphism',
@@ -130,7 +152,7 @@ export const javaTrack: TrackSource = {
             'Spot overloaded `equals` and other overloads that were meant to be overrides.',
             'Explain why constructors must not call overridable methods.',
           ],
-          questions: polymorphismFamilies,
+          questions: [...polymorphismFamilies, ...polymorphismGenerated],
         },
       ],
     },
@@ -152,7 +174,7 @@ export const javaTrack: TrackSource = {
             'Explain the `equals`/`hashCode` contract and the danger of mutable keys.',
             'Fix `ConcurrentModificationException` and `UnsupportedOperationException` failures.',
           ],
-          questions: collectionsFamilies,
+          questions: [...collectionsFamilies, ...collectionsGenerated],
         },
         {
           id: 'java-generics',
@@ -166,7 +188,7 @@ export const javaTrack: TrackSource = {
             'Explain why `List<Integer>` is not a `List<Number>`.',
             'Predict what type erasure forbids and where raw types cause failures.',
           ],
-          questions: genericsFamilies,
+          questions: [...genericsFamilies, ...genericsGenerated],
         },
       ],
     },
@@ -187,7 +209,7 @@ export const javaTrack: TrackSource = {
             'Use try-with-resources and explain close order and suppressed exceptions.',
             'Find the root cause of a failure in a chain of wrapped exceptions.',
           ],
-          questions: exceptionsFamilies,
+          questions: [...exceptionsFamilies, ...exceptionsGenerated],
         },
       ],
     },
@@ -209,7 +231,7 @@ export const javaTrack: TrackSource = {
             'Predict what `var` infers and where it is not allowed.',
             'Write text blocks and predict their indentation and line breaks.',
           ],
-          questions: recordsEnumsFamilies,
+          questions: [...recordsEnumsFamilies, ...recordsEnumsGenerated],
         },
         {
           id: 'java-pattern-matching',
@@ -223,7 +245,7 @@ export const javaTrack: TrackSource = {
             'Model alternatives with sealed interfaces and rely on exhaustive switches.',
             'Order guarded cases correctly and handle `null` explicitly.',
           ],
-          questions: patternMatchingFamilies,
+          questions: [...patternMatchingFamilies, ...patternMatchingGenerated],
         },
       ],
     },
@@ -244,7 +266,7 @@ export const javaTrack: TrackSource = {
             'Use the four kinds of method references.',
             'Explain effectively-final captures and checked exceptions in lambdas.',
           ],
-          questions: lambdasFamilies,
+          questions: [...lambdasFamilies, ...lambdasGenerated],
         },
         {
           id: 'java-streams',
@@ -258,7 +280,7 @@ export const javaTrack: TrackSource = {
             'Predict evaluation order, laziness and short-circuiting.',
             'Fix duplicate-key, reused-stream and side-effect bugs.',
           ],
-          questions: streamsFamilies,
+          questions: [...streamsFamilies, ...streamsGenerated],
         },
         {
           id: 'java-optional',
@@ -271,7 +293,7 @@ export const javaTrack: TrackSource = {
             'Explain why `orElse` evaluates its argument eagerly and when to use `orElseGet`.',
             'Use `Optional` as a return type and avoid it for fields, parameters and collections.',
           ],
-          questions: optionalFamilies,
+          questions: [...optionalFamilies, ...optionalGenerated],
         },
       ],
     },
@@ -292,7 +314,7 @@ export const javaTrack: TrackSource = {
             'Cover boundaries with parameterized tests and keep tests independent.',
             'Stub and verify collaborators with Mockito, and diagnose Mockito errors.',
           ],
-          questions: testingFamilies,
+          questions: [...testingFamilies, ...testingGenerated],
         },
       ],
     },
@@ -313,7 +335,7 @@ export const javaTrack: TrackSource = {
             'Identify race conditions and fix them with atomics, locks or atomic map operations.',
             'Find the real cause behind `ExecutionException` and `CompletionException`.',
           ],
-          questions: concurrencyFamilies,
+          questions: [...concurrencyFamilies, ...concurrencyGenerated],
         },
       ],
     },
@@ -335,7 +357,7 @@ export const javaTrack: TrackSource = {
             'Explain dependency coordinates, scopes and version conflicts in Maven and Gradle.',
             'Locate a failure from a stack trace or a helpful `NullPointerException` message.',
           ],
-          questions: enterpriseDesignFamilies,
+          questions: [...enterpriseDesignFamilies, ...enterpriseDesignGenerated],
         },
         {
           id: 'java-json-validation',
@@ -349,7 +371,7 @@ export const javaTrack: TrackSource = {
             'Validate request objects with Bean Validation constraints, `@Valid` and cross-field rules.',
             'Explain how `null` is treated by each kind of constraint.',
           ],
-          questions: jsonValidationFamilies,
+          questions: [...jsonValidationFamilies, ...jsonValidationGenerated],
         },
       ],
     },

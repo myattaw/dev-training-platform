@@ -10,7 +10,15 @@ import {
   unionFamilies,
   utilityTypeFamilies,
 } from './families';
-import { narrowingGenerated, primitiveGenerated } from './generated';
+import {
+  discriminatedGenerated,
+  functionTypeGenerated,
+  genericGenerated,
+  narrowingGenerated,
+  objectTypeGenerated,
+  primitiveGenerated,
+  unionGenerated,
+} from './generated';
 import { primitiveTypesQuestions } from './primitive-types';
 import { typeofNarrowingQuestions } from './typeof-narrowing';
 import { unionTypesQuestions } from './union-types';
@@ -38,7 +46,7 @@ export const typescriptTrack: TrackSource = {
           prerequisites: ['ts-primitive-types'],
           name: 'Union and literal types',
           description: 'Combine types with `|` and restrict values with literal types.',
-          questions: [...unionTypesQuestions, ...unionFamilies],
+          questions: [...unionTypesQuestions, ...unionFamilies, ...unionGenerated],
         },
       ],
     },
@@ -60,7 +68,11 @@ export const typescriptTrack: TrackSource = {
           prerequisites: ['ts-typeof-narrowing'],
           name: 'Discriminated unions',
           description: 'Model variants with a shared tag property and handle every case.',
-          questions: [...discriminatedUnionsQuestions, ...discriminatedFamilies],
+          questions: [
+            ...discriminatedUnionsQuestions,
+            ...discriminatedFamilies,
+            ...discriminatedGenerated,
+          ],
         },
       ],
     },
@@ -75,7 +87,7 @@ export const typescriptTrack: TrackSource = {
           name: 'Interfaces and object types',
           description:
             'Required, optional and readonly properties, index signatures and intersections.',
-          questions: objectTypeFamilies,
+          questions: [...objectTypeFamilies, ...objectTypeGenerated],
         },
         {
           id: 'ts-function-types',
@@ -83,7 +95,7 @@ export const typescriptTrack: TrackSource = {
           name: 'Function types',
           description:
             'Parameter and return types, optional and default parameters, rest parameters and compatibility.',
-          questions: functionTypeFamilies,
+          questions: [...functionTypeFamilies, ...functionTypeGenerated],
         },
       ],
     },
@@ -97,7 +109,7 @@ export const typescriptTrack: TrackSource = {
           prerequisites: ['ts-function-types'],
           name: 'Generics',
           description: 'Type parameters, inference, constraints and `keyof`.',
-          questions: genericFamilies,
+          questions: [...genericFamilies, ...genericGenerated],
         },
         {
           id: 'ts-utility-types',

@@ -30,6 +30,20 @@ import { routingFamilies } from './routing';
 import { templatesFamilies } from './templates';
 import { viewsFamilies } from './views';
 
+import {
+  migrationsGenerated,
+  modelsGenerated,
+  operationsGenerated,
+  ormGenerated,
+  performanceGenerated,
+} from './generated-data';
+import {
+  fundamentalsGenerated,
+  middlewareGenerated,
+  routingGenerated,
+  templatesGenerated,
+  viewsGenerated,
+} from './generated-web';
 /**
  * Django: Django 5.2 LTS and Django REST Framework 3.16. Every Python program is
  * run by the real Python runner (Python 3.14, in-memory SQLite); see program.ts
@@ -60,7 +74,7 @@ export const djangoTrack: TrackSource = {
             'Fix startup errors caused by missing settings or a skipped `django.setup()`.',
             'Trace a request through middleware, URL resolution and the view.',
           ],
-          questions: fundamentalsFamilies,
+          questions: [...fundamentalsFamilies, ...fundamentalsGenerated],
         },
       ],
     },
@@ -81,7 +95,7 @@ export const djangoTrack: TrackSource = {
             'Fix `NoReverseMatch` errors and pattern-order bugs.',
             'Explain how `APPEND_SLASH` and `CommonMiddleware` handle missing slashes.',
           ],
-          questions: [...routingFamilies, ...routingAdvanced],
+          questions: [...routingFamilies, ...routingAdvanced, ...routingGenerated],
         },
         {
           id: 'dj-views',
@@ -95,7 +109,7 @@ export const djangoTrack: TrackSource = {
             'Restrict views to the HTTP methods they support.',
             'Avoid state that leaks between requests in class-based views.',
           ],
-          questions: [...viewsFamilies, ...viewsAdvanced],
+          questions: [...viewsFamilies, ...viewsAdvanced, ...viewsGenerated],
         },
         {
           id: 'dj-templates',
@@ -109,7 +123,7 @@ export const djangoTrack: TrackSource = {
             'Keep auto-escaping effective and choose safe ways to output HTML and JSON.',
             'Fix template syntax errors.',
           ],
-          questions: templatesFamilies,
+          questions: [...templatesFamilies, ...templatesGenerated],
         },
       ],
     },
@@ -130,7 +144,7 @@ export const djangoTrack: TrackSource = {
             'Enforce data rules with unique and check constraints.',
             'Fix `IntegrityError`s caused by missing values and violated constraints.',
           ],
-          questions: [...modelsFamilies, ...modelsAdvanced],
+          questions: [...modelsFamilies, ...modelsAdvanced, ...modelsGenerated],
         },
         {
           id: 'dj-orm',
@@ -144,7 +158,7 @@ export const djangoTrack: TrackSource = {
             'Compute totals and per-group values with `aggregate()` and `annotate()`.',
             'Handle `DoesNotExist` and `MultipleObjectsReturned` correctly.',
           ],
-          questions: [...ormFamilies, ...ormAdvanced],
+          questions: [...ormFamilies, ...ormAdvanced, ...ormGenerated],
         },
         {
           id: 'dj-migrations',
@@ -158,7 +172,7 @@ export const djangoTrack: TrackSource = {
             'Read generated migrations, including dependencies and one-off defaults.',
             'Resolve unapplied, conflicting and edited migrations.',
           ],
-          questions: [...migrationsFamilies, ...migrationsAdvanced],
+          questions: [...migrationsFamilies, ...migrationsAdvanced, ...migrationsGenerated],
         },
       ],
     },
@@ -207,7 +221,7 @@ export const djangoTrack: TrackSource = {
             'Order built-in middleware correctly and explain CSRF checks.',
             'Avoid per-request state on middleware instances.',
           ],
-          questions: [...middlewareFamilies, ...middlewareAdvanced],
+          questions: [...middlewareFamilies, ...middlewareAdvanced, ...middlewareGenerated],
         },
       ],
     },
@@ -278,7 +292,7 @@ export const djangoTrack: TrackSource = {
             'Use bulk operations knowing what they skip.',
             'Use `transaction.atomic()` and savepoints correctly.',
           ],
-          questions: [...performanceFamilies, ...performanceAdvanced],
+          questions: [...performanceFamilies, ...performanceAdvanced, ...performanceGenerated],
         },
         {
           id: 'dj-operations',
@@ -292,7 +306,7 @@ export const djangoTrack: TrackSource = {
             'Configure logging without lost or duplicated messages.',
             'Diagnose common production failures: 400s, CSRF errors and missing static files.',
           ],
-          questions: operationsFamilies,
+          questions: [...operationsFamilies, ...operationsGenerated],
         },
       ],
     },
