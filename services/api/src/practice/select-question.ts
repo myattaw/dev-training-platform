@@ -136,7 +136,7 @@ export function selectQuestion(
     return {
       question: oldest,
       reason: 'repeat',
-      note: "You have answered every question in this skill, so this is a repeat. Repeats earn reduced credit and don't count toward mastery.",
+      note: 'You have answered every question in this skill, so this one comes back. It counts in full.',
     };
   }
   throw new Error('unreachable: the skill has questions');

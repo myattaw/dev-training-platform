@@ -149,9 +149,7 @@ export class PracticeService {
 
     const state = mastery?.state ?? initialState(this.scoring);
     // Without a SQL engine (e.g. a deployment without the SQL runner), SQL questions can't be graded.
-    const available = this.deps.content
-      .questions(skillId)
-      .filter((q) => q.question.format !== 'sql-query' || this.sql[q.question.dialect]);
+    const available = this.servable(skillId);
     if (available.length === 0)
       throw new ApiError('unavailable', 'SQL practice is not available here yet.');
 
@@ -247,13 +245,17 @@ export class PracticeService {
     const found = this.deps.content.findSkill(token.skillId);
     if (!found) throw notFound('Unknown skill.');
 
-    // A question answered correctly before is a repeat: reduced credit, no mastery progress.
+    // A question answered correctly before is a repeat: reduced credit, no mastery progress,
+    // but only while the skill still has questions the learner has never seen. Once every
+    // question is answered, repeats are all there is, and they count in full.
     const history = await this.deps.store.listAttempts(
       user.id,
       token.skillId,
       SELECTION_HISTORY_LIMIT,
     );
-    const repeat = history.some((a) => a.questionId === token.questionId && a.result === 'correct');
+    const repeat =
+      history.some((a) => a.questionId === token.questionId && a.result === 'correct') &&
+      countUnseen(this.servable(token.skillId), history) > 0;
     // A Knowledge Check is complete with this answer when it is the last of its questions.
     const inCheck = token.checkId ? history.filter((a) => a.checkId === token.checkId) : [];
     const completesCheck =
@@ -465,6 +467,13 @@ export class PracticeService {
     return token;
   }
 
+  /** A skill's questions that can be served here: SQL ones only with their engine. */
+  private servable(skillId: string) {
+    return this.deps.content
+      .questions(skillId)
+      .filter((q) => q.question.format !== 'sql-query' || this.sql[q.question.dialect]);
+  }
+
   private servedQuestion(token: QuestionToken) {
     const served = this.deps.content.findQuestion(token.questionId);
     if (!served || served.question.version !== token.questionVersion) {
@@ -552,6 +561,6 @@ function resumedSelection(
     return { reason: 'review', note: 'Review: you missed this question earlier.' };
   return {
     reason: 'repeat',
-    note: "You have answered this question before. Repeats earn reduced credit and don't count toward mastery.",
+    note: 'You have answered this question before.',
   };
 }

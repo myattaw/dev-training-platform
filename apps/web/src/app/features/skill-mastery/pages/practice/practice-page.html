@@ -435,7 +435,9 @@
       </p>
     }
     @if (f.repeat) {
-      <p class="text-secondary small">You had answered this question before: reduced credit.</p>
+      <p class="text-secondary small">
+        You had answered this question before, and the skill still has new ones: reduced credit.
+      </p>
     } @else if (f.cappedByTier && f.result === 'correct') {
       <p class="text-secondary small">
         {{ difficultyName(served()?.question?.difficulty ?? 1) }} questions can't raise your mastery
