@@ -10,6 +10,7 @@ import {
   unionFamilies,
   utilityTypeFamilies,
 } from './families';
+import { narrowingGenerated, primitiveGenerated } from './generated';
 import { primitiveTypesQuestions } from './primitive-types';
 import { typeofNarrowingQuestions } from './typeof-narrowing';
 import { unionTypesQuestions } from './union-types';
@@ -30,7 +31,7 @@ export const typescriptTrack: TrackSource = {
           id: 'ts-primitive-types',
           name: 'Primitive types',
           description: 'Annotate and infer `string`, `number`, `boolean`, `null` and `undefined`.',
-          questions: [...primitiveTypesQuestions, ...primitiveFamilies],
+          questions: [...primitiveTypesQuestions, ...primitiveFamilies, ...primitiveGenerated],
         },
         {
           id: 'ts-union-types',
@@ -52,7 +53,7 @@ export const typescriptTrack: TrackSource = {
           name: 'Narrowing with typeof and truthiness',
           description:
             'Narrow unions with `typeof` checks and truthiness, and avoid their pitfalls.',
-          questions: [...typeofNarrowingQuestions, ...narrowingFamilies],
+          questions: [...typeofNarrowingQuestions, ...narrowingFamilies, ...narrowingGenerated],
         },
         {
           id: 'ts-discriminated-unions',
