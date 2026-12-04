@@ -25,6 +25,7 @@ import type {
 import { tierLabel } from '@pracstack/scoring';
 import { ApiClientError } from '../../../../core/api/api-client';
 import { readString, writeString } from '../../../../core/browser/browser-storage';
+import { SoundEffects } from '../../../../core/browser/sound-effects';
 import { mediaQuery } from '../../../../core/browser/media-query';
 import { NotFound } from '../../../../core/not-found/not-found';
 import { asyncResource, errorMessage } from '../../../../shared/async/async-state';
@@ -130,6 +131,7 @@ export class PracticePage {
   private readonly catalog = inject(SkillCatalog);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  protected readonly sound = inject(SoundEffects);
   private readonly feedbackHeading = viewChild<ElementRef<HTMLElement>>('feedbackHeading');
   private readonly drawerClose = viewChild<ElementRef<HTMLButtonElement>>('drawerClose');
 
@@ -341,6 +343,8 @@ export class PracticePage {
       if (isCheckReply(response)) {
         this.session.update((s) => ({ ...s, answered: s.answered + 1 }));
         if (response.check.complete) {
+          // No sound per check answer: that would give the result away.
+          this.sound.play('complete');
           void this.router.navigate([
             '/skills',
             this.technologyId(),
@@ -357,6 +361,7 @@ export class PracticePage {
         return;
       }
       this.phase.set({ kind: 'feedback', served, response });
+      this.sound.play(response.masteredNow ? 'mastered' : response.result);
       this.session.update((s) => ({
         ...s,
         answered: s.answered + 1,

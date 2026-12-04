@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { type AnswerResult, KNOWLEDGE_CHECK_LENGTH } from '@pracstack/api-contracts';
 import { tierLabel } from '@pracstack/scoring';
 import { NotFound } from '../../../../core/not-found/not-found';
@@ -15,8 +22,10 @@ import {
   StatusIndicator,
   type StatusType,
 } from '../../../../shared/ui/status-indicator/status-indicator';
+import { lessonOpened } from '../../data-access/lessons-opened';
 import { PracticeApi } from '../../data-access/practice-api';
 import { SkillCatalog } from '../../data-access/skill-catalog';
+import { LessonFirstDialog } from '../../ui/lesson-first-dialog';
 import { MasteryMeter } from '../../ui/mastery-meter';
 import { SkillStatus } from '../../ui/skill-status';
 
@@ -41,6 +50,7 @@ const RESULTS: Readonly<Record<AnswerResult, { type: StatusType; label: string }
     StatusIndicator,
     MasteryMeter,
     SkillStatus,
+    LessonFirstDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './skill-overview.html',
@@ -52,6 +62,7 @@ export class SkillOverview {
 
   private readonly catalog = inject(SkillCatalog);
   private readonly api = inject(PracticeApi);
+  private readonly router = inject(Router);
 
   protected readonly location = asyncResource(
     () => ({ technologyId: this.technologyId(), skillId: this.skillId() }),
@@ -89,6 +100,30 @@ export class SkillOverview {
     const h = this.history.state();
     return h.status === 'ready' && h.value.skill.attempts > 0;
   });
+
+  /**
+   * Practice buttons first suggest the lesson when the skill has one, it was
+   * never opened here, and nothing was answered yet. Unknown history: no prompt.
+   */
+  protected readonly suggestLesson = computed(() => {
+    const loc = this.location.state();
+    const h = this.history.state();
+    if (loc.status !== 'ready' || !loc.value?.skill.lesson) return false;
+    if (h.status !== 'ready' || h.value.skill.attempts > 0) return false;
+    return !lessonOpened(this.skillId());
+  });
+
+  private readonly lessonFirst = viewChild(LessonFirstDialog);
+
+  protected askLessonFirst(): void {
+    const dialog = this.lessonFirst();
+    if (dialog) dialog.open();
+    else this.goTo('practice');
+  }
+
+  protected goTo(page: 'lesson' | 'practice'): void {
+    void this.router.navigate(['/skills', this.technologyId(), this.skillId(), page]);
+  }
 
   protected prerequisiteScore(skillId: string): number {
     const state = this.progress.state();

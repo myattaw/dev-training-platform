@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KNOWLEDGE_CHECK_LENGTH } from '@pracstack/api-contracts';
 import { NotFound } from '../../../../core/not-found/not-found';
@@ -8,6 +8,7 @@ import { Alert } from '../../../../shared/ui/alert/alert';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { LoadingState } from '../../../../shared/ui/loading-state/loading-state';
 import { PageHeader } from '../../../../shared/ui/page-header/page-header';
+import { markLessonOpened } from '../../data-access/lessons-opened';
 import { SkillCatalog } from '../../data-access/skill-catalog';
 import { LessonView, presentSections } from '../../ui/lesson-view';
 
@@ -198,6 +199,14 @@ export class LessonPage {
       return { location, lesson: await this.catalog.lesson(location.skill) };
     },
   );
+
+  constructor() {
+    // Remembered so the skill page stops suggesting the lesson before practice.
+    effect(() => {
+      const state = this.page.state();
+      if (state.status === 'ready' && state.value?.lesson) markLessonOpened(this.skillId());
+    });
+  }
 
   protected readonly sections = computed(() => {
     const state = this.page.state();

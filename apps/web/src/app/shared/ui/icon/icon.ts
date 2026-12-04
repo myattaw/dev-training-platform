@@ -51,6 +51,10 @@ const ICONS = {
   lock: { paths: ['M4 7.5h8v6H4z', 'M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2'] },
   bookmark: { paths: ['M4 2.5h8v11l-4-3-4 3z'] },
   'bookmark-filled': { paths: ['M4 2.5h8v11l-4-3-4 3z'], filled: true },
+  'sound-on': {
+    paths: ['M2.5 6h2.5L8 3.5v9L5 10H2.5z', 'M10.5 6a2.5 2.5 0 0 1 0 4', 'M12 4a5 5 0 0 1 0 8'],
+  },
+  'sound-off': { paths: ['M2.5 6h2.5L8 3.5v9L5 10H2.5z', 'M10.5 6l3.5 4M14 6l-3.5 4'] },
   clock: { paths: [CIRCLE, 'M8 4.5V8h3'] },
   building: {
     paths: ['M3 13.5V3h6v10.5', 'M9 6.5h4v7', 'M2 13.5h12', 'M5 5.5h2M5 8h2M5 10.5h2'],

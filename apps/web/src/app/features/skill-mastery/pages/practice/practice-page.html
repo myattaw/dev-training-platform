@@ -31,6 +31,18 @@
         {{ referenceVisible() ? 'Hide reference' : 'Show reference' }}
       </button>
     }
+    <button
+      headerActions
+      type="button"
+      class="btn"
+      data-testid="sound-toggle"
+      [attr.aria-pressed]="sound.enabled()"
+      [title]="sound.enabled() ? 'Turn answer sounds off' : 'Turn answer sounds on'"
+      (click)="sound.toggle()"
+    >
+      <app-icon [name]="sound.enabled() ? 'sound-on' : 'sound-off'" [size]="14" />
+      Sound
+    </button>
     <a headerActions class="btn" [routerLink]="['/skills', technologyId(), skillId()]">{{
       checking() ? 'Leave check' : 'End practice'
     }}</a>
