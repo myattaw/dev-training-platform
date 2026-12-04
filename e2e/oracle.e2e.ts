@@ -28,7 +28,7 @@ test.describe('Oracle SQL track', () => {
     await page.getByRole('button', { name: 'Submit answer' }).click();
     await expect(page.getByRole('heading', { name: 'Correct' })).toBeVisible();
     await page.getByRole('button', { name: 'Next question' }).click();
-    await page.getByLabel('Output').fill('1');
+    await page.getByLabel('Console output').fill('1');
     await page.getByRole('button', { name: 'Submit answer' }).click();
     await expect(page.getByRole('heading', { name: 'Correct' })).toBeVisible();
 
