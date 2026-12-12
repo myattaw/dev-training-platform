@@ -1,5 +1,16 @@
 import { CodeTokens } from '../../../shared/content/code-highlight/code-tokens';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type {
   AnswerPayload,
@@ -66,6 +77,7 @@ export class ScenarioDetail {
   private readonly service = inject(ScenarioService);
   protected readonly auth = inject(AuthService);
   private readonly challengeProgress = inject(ChallengeProgressService);
+  private readonly injector = inject(Injector);
 
   protected readonly loaded = asyncResource(
     () => this.id(),
@@ -90,6 +102,18 @@ export class ScenarioDetail {
     const s = this.serverProgress.state();
     return s.status === 'ready' ? s.value : undefined;
   });
+
+  /** Every task is done (the model answer then opens by itself). */
+  private readonly allTasksDone = computed(() => {
+    const p = this.progress();
+    return !!p && p.total > 0 && (p.completed || p.done >= p.total);
+  });
+  /** The scenario whose model answer the learner chose to see before finishing. */
+  private readonly modelAnswerRequestedFor = signal<string | undefined>(undefined);
+  protected readonly modelAnswerShown = computed(
+    () => this.allTasksDone() || this.modelAnswerRequestedFor() === this.id(),
+  );
+  private readonly modelAnswerEl = viewChild<ElementRef<HTMLElement>>('modelAnswer');
 
   protected readonly drafts = signal<Readonly<Record<string, AnswerPayload | null>>>({});
   protected readonly results = signal<Readonly<Record<string, ScenarioAnswerResponse>>>({});
@@ -142,6 +166,14 @@ export class ScenarioDetail {
   /** The workspace opens in the last language used for a challenge; set it to the task's. */
   protected openChallenge(challengeId: string, language: LanguageId): void {
     this.challengeProgress.setPreferredLanguage(challengeId, language);
+  }
+
+  /** Reveals the model answer early and moves focus to it (the button disappears). */
+  protected showModelAnswer(): void {
+    this.modelAnswerRequestedFor.set(this.id());
+    afterNextRender(() => this.modelAnswerEl()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected signIn(): void {

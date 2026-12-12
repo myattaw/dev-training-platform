@@ -27,5 +27,8 @@
     @case ('code') {
       <pre><code>{{ block.code }}</code></pre>
     }
+    @case ('diagram') {
+      <app-mermaid-diagram [source]="block.mermaid" [caption]="block.caption" />
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { MermaidDiagram } from '../mermaid-diagram/mermaid-diagram';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { InstructionBlock } from './instruction-block.model';
 
@@ -11,7 +12,8 @@ interface TextSegment {
 type RenderedBlock =
   | { readonly kind: 'paragraph' | 'heading'; readonly segments: readonly TextSegment[] }
   | { readonly kind: 'list'; readonly items: readonly (readonly TextSegment[])[] }
-  | { readonly kind: 'code'; readonly code: string };
+  | { readonly kind: 'code'; readonly code: string }
+  | { readonly kind: 'diagram'; readonly mermaid: string; readonly caption: string };
 
 /** Splits "use `Set` here" into [{text:'use '}, {text:'Set', code:true}, {text:' here'}]. */
 export function toSegments(text: string): TextSegment[] {
@@ -24,7 +26,7 @@ export function toSegments(text: string): TextSegment[] {
 /** Renders structured instruction blocks (shared by challenges and skill questions). */
 @Component({
   selector: 'app-instruction-blocks',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, MermaidDiagram],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './instruction-blocks.html',
   styleUrl: './instruction-blocks.css',
@@ -41,6 +43,7 @@ export class InstructionBlocks {
         case 'list':
           return { kind: 'list', items: block.items.map(toSegments) };
         case 'code':
+        case 'diagram':
           return block;
       }
     }),

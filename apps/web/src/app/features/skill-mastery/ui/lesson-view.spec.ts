@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FIXTURE_LESSON } from '../../../../testing/content-fixtures';
+import { MERMAID_LOADER } from '../../../shared/content/mermaid-diagram/mermaid-loader';
 import { LessonView } from './lesson-view';
 import { SkillReference } from './skill-reference';
 
@@ -44,6 +45,29 @@ describe('LessonView', () => {
     expect(el.querySelector('img, script, b')).toBeNull();
     expect(el.textContent).toContain('<img src=x onerror="alert(1)">');
     expect(el.textContent).toContain('<script>alert(1)</script>');
+  });
+
+  it('renders diagram blocks as figures with their caption', async () => {
+    TestBed.configureTestingModule({
+      // Mermaid never loads in this test, so the figure shows its caption.
+      providers: [{ provide: MERMAID_LOADER, useValue: () => new Promise(() => undefined) }],
+    });
+    const fixture = TestBed.createComponent(LessonView);
+    fixture.componentRef.setInput('lesson', {
+      ...FIXTURE_LESSON,
+      introduction: [
+        {
+          kind: 'diagram' as const,
+          mermaid: 'flowchart LR\n  A --> B',
+          caption: 'A calls B.',
+        },
+      ],
+    });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(
+      el.querySelector('#lesson-introduction app-mermaid-diagram figcaption')?.textContent,
+    ).toBe('A calls B.');
   });
 });
 

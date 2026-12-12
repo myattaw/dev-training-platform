@@ -194,6 +194,31 @@
           }
         </ol>
       </app-panel>
+
+      @if (s.modelAnswer; as answer) {
+        <app-panel heading="Model answer" headingId="model-answer-heading">
+          @if (modelAnswerShown()) {
+            <div
+              #modelAnswer
+              class="model-answer"
+              tabindex="-1"
+              role="region"
+              aria-labelledby="model-answer-heading"
+            >
+              <app-instruction-blocks [blocks]="answer" />
+            </div>
+          } @else {
+            <p class="model-answer-note text-secondary">
+              A worked solution, with the reasoning behind it. It is best read after you have
+              attempted the tasks, so you can compare it with your own approach. It opens by itself
+              once every task is done.
+            </p>
+            <button type="button" class="btn btn--sm" (click)="showModelAnswer()">
+              Show the model answer
+            </button>
+          }
+        </app-panel>
+      }
     </div>
   </div>
 } @else {
