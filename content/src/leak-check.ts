@@ -87,6 +87,7 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   // URL path segment above), also plain words in third-party bundle code.
   'authenticate',
   'registrations',
+  'associations',
   // Frontend challenges: generic project file and package names, UI words and messages
   // that also appear in the app's own code or Angular's bundles.
   'angular.json',
