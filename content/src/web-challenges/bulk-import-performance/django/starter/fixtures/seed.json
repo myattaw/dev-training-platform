@@ -1,0 +1,22 @@
+[
+  {"model":"catalog.product","pk":1,"fields":{"sku":"GLOBEX-9001","name":"Globex legacy part 1","unit_price":"99.00","stock":3}},
+  {"model":"catalog.product","pk":2,"fields":{"sku":"GLOBEX-9002","name":"Globex legacy part 2","unit_price":"99.00","stock":3}},
+  {"model":"catalog.product","pk":3,"fields":{"sku":"GLOBEX-9003","name":"Globex legacy part 3","unit_price":"99.00","stock":3}},
+  {"model":"catalog.product","pk":4,"fields":{"sku":"GLOBEX-9004","name":"Globex legacy part 4","unit_price":"99.00","stock":3}},
+  {"model":"catalog.product","pk":5,"fields":{"sku":"GLOBEX-9005","name":"Globex legacy part 5","unit_price":"99.00","stock":3}},
+  {"model":"catalog.product","pk":6,"fields":{"sku":"HOUSE-0001","name":"House brand item 1","unit_price":"1.50","stock":11}},
+  {"model":"catalog.product","pk":7,"fields":{"sku":"HOUSE-0002","name":"House brand item 2","unit_price":"2.50","stock":12}},
+  {"model":"catalog.product","pk":8,"fields":{"sku":"HOUSE-0003","name":"House brand item 3","unit_price":"3.50","stock":13}},
+  {"model":"catalog.product","pk":9,"fields":{"sku":"HOUSE-0004","name":"House brand item 4","unit_price":"4.50","stock":14}},
+  {"model":"catalog.product","pk":10,"fields":{"sku":"HOUSE-0005","name":"House brand item 5","unit_price":"5.50","stock":15}},
+  {"model":"catalog.product","pk":11,"fields":{"sku":"HOUSE-0006","name":"House brand item 6","unit_price":"6.50","stock":16}},
+  {"model":"catalog.product","pk":12,"fields":{"sku":"HOUSE-0007","name":"House brand item 7","unit_price":"7.50","stock":17}},
+  {"model":"catalog.product","pk":13,"fields":{"sku":"HOUSE-0008","name":"House brand item 8","unit_price":"8.50","stock":18}},
+  {"model":"catalog.product","pk":14,"fields":{"sku":"HOUSE-0009","name":"House brand item 9","unit_price":"9.50","stock":19}},
+  {"model":"catalog.product","pk":15,"fields":{"sku":"HOUSE-0010","name":"House brand item 10","unit_price":"10.50","stock":20}},
+  {"model":"catalog.product","pk":16,"fields":{"sku":"HOUSE-0011","name":"House brand item 11","unit_price":"11.50","stock":21}},
+  {"model":"catalog.product","pk":17,"fields":{"sku":"HOUSE-0012","name":"House brand item 12","unit_price":"12.50","stock":22}},
+  {"model":"catalog.product","pk":18,"fields":{"sku":"HOUSE-0013","name":"House brand item 13","unit_price":"13.50","stock":23}},
+  {"model":"catalog.product","pk":19,"fields":{"sku":"HOUSE-0014","name":"House brand item 14","unit_price":"14.50","stock":24}},
+  {"model":"catalog.product","pk":20,"fields":{"sku":"HOUSE-0015","name":"House brand item 15","unit_price":"15.50","stock":25}}
+]

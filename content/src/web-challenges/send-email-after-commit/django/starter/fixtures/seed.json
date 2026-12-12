@@ -1,0 +1,7 @@
+[
+  {"model": "shop.product", "pk": 1, "fields": {"name": "Espresso Beans", "price": "18.50", "stock": 100}},
+  {"model": "shop.product", "pk": 2, "fields": {"name": "Milk Frother", "price": "45.00", "stock": 2}},
+  {"model": "shop.product", "pk": 3, "fields": {"name": "Pour-Over Kettle", "price": "39.00", "stock": 50}},
+  {"model": "shop.product", "pk": 4, "fields": {"name": "Tamper", "price": "25.00", "stock": 1}},
+  {"model": "shop.product", "pk": 5, "fields": {"name": "Coffee Scale", "price": "32.00", "stock": 50}}
+]

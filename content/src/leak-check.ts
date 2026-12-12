@@ -53,6 +53,17 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   '404 Not Found',
   '500 Internal Server Error',
   'WWW-Authenticate',
+  '412 Precondition Failed',
+  '428 Precondition Required',
+  '422 Unprocessable Content',
+  // Data-access and transaction vocabulary that public lessons and questions teach, which
+  // the enterprise incident web challenges also name as task concepts and reference titles.
+  '@Transactional(readOnly = true)',
+  'LazyInitializationException',
+  'UnexpectedRollbackException',
+  'REQUIRES_NEW',
+  'select_related',
+  'prefetch_related',
   // Language and framework names used by lessons that are also an option somewhere: a
   // PL/SQL trigger clause, .NET and Python exception types, a Python and a Java generic
   // type idiom, and Django REST framework attributes.

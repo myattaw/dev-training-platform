@@ -1,0 +1,14 @@
+[
+  {"model":"billing.invoice","pk":1,"fields":{"number":"INV-1001","customer":"Northwind Traders","currency":"USD"}},
+  {"model":"billing.invoiceline","pk":1,"fields":{"invoice":1,"position":1,"description":"Cloud hosting, March","quantity":1,"unit_price":"20.10","tax_rate":"0.0500"}},
+  {"model":"billing.invoiceline","pk":2,"fields":{"invoice":1,"position":2,"description":"SMS credits (tax-exempt)","quantity":3,"unit_price":"0.10","tax_rate":"0.0000"}},
+  {"model":"billing.invoiceline","pk":3,"fields":{"invoice":1,"position":3,"description":"Support seats","quantity":2,"unit_price":"14.95","tax_rate":"0.0500"}},
+  {"model":"billing.invoice","pk":2,"fields":{"number":"INV-1002","customer":"Contoso Holdings","currency":"USD"}},
+  {"model":"billing.invoiceline","pk":4,"fields":{"invoice":2,"position":1,"description":"Enterprise license, 3 years","quantity":2,"unit_price":"5000000.00","tax_rate":"0.0000"}},
+  {"model":"billing.invoiceline","pk":5,"fields":{"invoice":2,"position":2,"description":"Onboarding workshop","quantity":1,"unit_price":"1250.00","tax_rate":"0.0800"}},
+  {"model":"billing.invoice","pk":3,"fields":{"number":"INV-1003","customer":"Fabrikam Inc.","currency":"USD"}},
+  {"model":"billing.invoiceline","pk":6,"fields":{"invoice":3,"position":1,"description":"Label rolls","quantity":3,"unit_price":"3.30","tax_rate":"0.0500"}},
+  {"model":"billing.invoiceline","pk":7,"fields":{"invoice":3,"position":2,"description":"Toner sample","quantity":1,"unit_price":"2.90","tax_rate":"0.0500"}},
+  {"model":"billing.invoiceline","pk":8,"fields":{"invoice":3,"position":3,"description":"Cable ties","quantity":2,"unit_price":"1.45","tax_rate":"0.0500"}},
+  {"model":"billing.invoiceline","pk":9,"fields":{"invoice":3,"position":4,"description":"Printer paper","quantity":4,"unit_price":"0.35","tax_rate":"0.0825"}}
+]

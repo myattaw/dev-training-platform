@@ -1,0 +1,12 @@
+[
+  {"model":"shop.product","pk":1,"fields":{"name":"Mechanical Keyboard","unit_price":"89.00","stock":50}},
+  {"model":"shop.product","pk":2,"fields":{"name":"Wireless Mouse","unit_price":"25.50","stock":100}},
+  {"model":"shop.product","pk":3,"fields":{"name":"USB-C Dock","unit_price":"149.99","stock":2}},
+  {"model":"shop.product","pk":4,"fields":{"name":"Monitor Arm","unit_price":"59.00","stock":20}},
+  {"model":"shop.product","pk":5,"fields":{"name":"Webcam","unit_price":"64.95","stock":30}},
+  {"model":"shop.product","pk":6,"fields":{"name":"Desk Lamp","unit_price":"35.00","stock":10}},
+  {"model":"shop.product","pk":7,"fields":{"name":"Laptop Stand","unit_price":"45.00","stock":15}},
+  {"model":"shop.product","pk":8,"fields":{"name":"Headset","unit_price":"79.90","stock":25}},
+  {"model":"shop.product","pk":9,"fields":{"name":"Load Test Widget","unit_price":"1.00","stock":1000}},
+  {"model":"shop.product","pk":10,"fields":{"name":"USB Hub","unit_price":"19.99","stock":40}}
+]
