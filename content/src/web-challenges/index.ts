@@ -19,6 +19,17 @@ import * as httpInterceptor from './http-interceptor/challenge';
 import * as productCatalog from './product-catalog/challenge';
 import * as shoppingCart from './shopping-cart/challenge';
 import * as userRegistration from './user-registration/challenge';
+import * as fixNPlusOneQueries from './fix-n-plus-one-queries/challenge';
+import * as paginateWithFetchJoins from './paginate-with-fetch-joins/challenge';
+import * as lazyLoadingAfterTransaction from './lazy-loading-after-transaction/challenge';
+import * as bulkImportPerformance from './bulk-import-performance/challenge';
+import * as lostUpdateOptimisticLocking from './lost-update-optimistic-locking/challenge';
+import * as transactionalPitfalls from './transactional-pitfalls/challenge';
+import * as sendEmailAfterCommit from './send-email-after-commit/challenge';
+import * as idempotentPayments from './idempotent-payments/challenge';
+import * as connectionPoolExhaustion from './connection-pool-exhaustion/challenge';
+import * as deadlockInTransfers from './deadlock-in-transfers/challenge';
+import * as moneyAndTimeBugs from './money-and-time-bugs/challenge';
 
 export interface WebChallengeEntry {
   readonly source: WebChallengeSource;
@@ -37,6 +48,18 @@ export const WEB_CHALLENGES: readonly WebChallengeEntry[] = [
   consistentErrorHandling,
   dependencyInjection,
   roleBasedAccessControl,
+  // Enterprise incidents: data access, transactions, concurrency (Spring Boot, Django)
+  fixNPlusOneQueries,
+  paginateWithFetchJoins,
+  lazyLoadingAfterTransaction,
+  bulkImportPerformance,
+  lostUpdateOptimisticLocking,
+  transactionalPitfalls,
+  sendEmailAfterCommit,
+  idempotentPayments,
+  connectionPoolExhaustion,
+  deadlockInTransfers,
+  moneyAndTimeBugs,
   // Frontend (Angular)
   shoppingCart,
   employeeDirectory,

@@ -670,7 +670,15 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     label: 'Spring Data JPA',
     category: 'framework',
     aliases: ['Spring Data'],
-    practice: skills('sb-data-jpa', 'sb-transactions'),
+    practice: [
+      ...skills('sb-data-jpa', 'sb-transactions'),
+      webChallenge('fix-n-plus-one-queries', 'spring-boot'),
+      webChallenge('paginate-with-fetch-joins', 'spring-boot'),
+      webChallenge('lazy-loading-after-transaction', 'spring-boot'),
+      webChallenge('bulk-import-performance', 'spring-boot'),
+      webChallenge('transactional-pitfalls', 'spring-boot'),
+      webChallenge('lost-update-optimistic-locking', 'spring-boot'),
+    ],
     tracks: ['spring-boot'],
     coverage: 'executable',
   },
@@ -682,11 +690,19 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     variants: ['Hibernate'],
     matchCase: ['JPA'],
     // JPA alone does not mean Spring Data JPA: only the entity and transaction parts are practiced.
-    practice: skills('sb-data-jpa', 'sb-transactions'),
+    practice: [
+      ...skills('sb-data-jpa', 'sb-transactions'),
+      webChallenge('fix-n-plus-one-queries', 'spring-boot'),
+      webChallenge('paginate-with-fetch-joins', 'spring-boot'),
+      webChallenge('lazy-loading-after-transaction', 'spring-boot'),
+      webChallenge('bulk-import-performance', 'spring-boot'),
+      webChallenge('transactional-pitfalls', 'spring-boot'),
+      webChallenge('lost-update-optimistic-locking', 'spring-boot'),
+    ],
     coverage: 'partial',
     gap: {
       notCovered:
-        'Entities, repositories and transactions are practiced through Spring Data JPA on H2. Plain JPA/Hibernate configuration, JPQL in depth, caching and tuning are not.',
+        'Entities, repositories, transactions, fetch tuning (N+1, fetch joins, batching) and optimistic locking are practiced through Spring Data JPA with Hibernate on H2. Plain JPA/Hibernate configuration, JPQL in depth and second-level caching are not.',
       resources: [
         { label: 'Hibernate ORM documentation', url: 'https://hibernate.org/orm/documentation/' },
       ],
@@ -726,6 +742,9 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
         'dj-performance',
       ),
       webChallenge('employee-rest-api', 'django'),
+      webChallenge('fix-n-plus-one-queries', 'django'),
+      webChallenge('bulk-import-performance', 'django'),
+      webChallenge('lost-update-optimistic-locking', 'django'),
     ],
     tracks: ['django'],
     note: 'Django 5.2 LTS. Django REST Framework is a separate term.',
@@ -1592,10 +1611,14 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       skill('sd-reliability'),
       scenario('cicd-pipeline-failure'),
       scenario('sql-performance-investigation'),
+      webChallenge('connection-pool-exhaustion', 'spring-boot'),
+      webChallenge('deadlock-in-transfers', 'spring-boot'),
+      webChallenge('idempotent-payments', 'spring-boot'),
+      webChallenge('send-email-after-commit', 'spring-boot'),
     ],
     gap: {
       notCovered:
-        'Supporting a live system (incidents, on-call, communicating impact) is not practiced; the troubleshooting scenarios are related.',
+        'Supporting a live system (incidents, on-call, communicating impact) is not practiced; the troubleshooting scenarios and the enterprise incident web challenges are related.',
     },
   },
   {

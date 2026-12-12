@@ -553,11 +553,17 @@ describe('web challenges API (no execution)', () => {
       parseWebHttpRequest({
         method: 'POST',
         path: '/api/x',
-        headers: { Authorization: 'Bearer test-admin' },
+        headers: {
+          Authorization: 'Bearer test-admin',
+          'Idempotency-Key': 'pay-7f3a',
+          'If-Match': '"3"',
+        },
         body: '{}',
       }).headers,
     ).toEqual({
       Authorization: 'Bearer test-admin',
+      'Idempotency-Key': 'pay-7f3a',
+      'If-Match': '"3"',
     });
   });
 
