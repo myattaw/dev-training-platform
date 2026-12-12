@@ -874,6 +874,7 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     category: 'database',
     aliases: ['data modelling', 'database design', 'relational modeling'],
     practice: [skill('mssql-data-modeling')],
+    relatedPractice: [skill('sd-data-storage')],
     tracks: ['sql-server'],
   },
 
@@ -1011,6 +1012,8 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     aliases: ['microservice', 'micro-services', 'microservice architecture'],
     practice: [],
     relatedPractice: [
+      skill('sd-messaging'),
+      skill('sd-consistency'),
       skill('az-service-bus'),
       skill('aws-messaging-events'),
       skill('aspnet-testing-architecture'),
@@ -1038,12 +1041,27 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'scalable architecture',
       'scalability',
     ],
-    practice: [skill('sd-interview-method'), skill('sd-web-tier'), skill('sd-caching')],
+    practice: [
+      skill('sd-interview-method'),
+      skill('sd-web-tier'),
+      skill('sd-caching'),
+      skill('sd-data-storage'),
+      skill('sd-consistency'),
+      skill('sd-messaging'),
+      skill('sd-reliability'),
+      scenario('design-url-shortener'),
+      scenario('design-rate-limiter'),
+      scenario('design-chat-system'),
+      scenario('design-news-feed'),
+      scenario('design-notification-system'),
+      scenario('design-file-storage'),
+      scenario('design-nearby-search'),
+    ],
     tracks: ['system-design'],
     coverage: 'partial',
     gap: {
       notCovered:
-        'Requirements, capacity estimates, API design, scaling the web tier and caching are practiced. Data partitioning and replication, consistency, messaging, reliability patterns and full design case studies are not yet.',
+        'The building blocks are practiced: requirements and estimates, the web tier, caching, data storage, consistency, messaging and reliability. Drawing and defending a complete design in a timed interview is practiced only through structured questions; nothing reviews a free-form design.',
       resources: [
         {
           label: 'Azure Architecture Center guide',
@@ -1076,6 +1094,131 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     category: 'architecture',
     aliases: ['load balancer', 'load balancers'],
     practice: [skill('sd-web-tier')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'database-scaling',
+    label: 'database scaling',
+    category: 'database',
+    aliases: [
+      'sharding',
+      'database sharding',
+      'data partitioning',
+      'database partitioning',
+      'read replicas',
+      'database replication',
+    ],
+    practice: [skill('sd-data-storage')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'nosql',
+    label: 'NoSQL',
+    category: 'database',
+    aliases: [
+      'NoSQL databases',
+      'non-relational databases',
+      'document databases',
+      'key-value stores',
+      'wide-column stores',
+    ],
+    variants: ['MongoDB', 'Cassandra', 'DynamoDB', 'Cosmos DB'],
+    practice: [skill('sd-data-storage')],
+    tracks: ['system-design'],
+    coverage: 'partial',
+    gap: {
+      notCovered:
+        'Choosing a NoSQL store and designing keys for it is practiced; writing queries against a specific NoSQL database is not.',
+      resources: [
+        {
+          label: 'Non-relational data and NoSQL (Azure Architecture Center)',
+          url: 'https://learn.microsoft.com/en-us/azure/architecture/data-guide/big-data/non-relational-data',
+        },
+      ],
+    },
+  },
+  {
+    id: 'distributed-systems',
+    label: 'distributed systems',
+    category: 'architecture',
+    aliases: [
+      'distributed computing',
+      'eventual consistency',
+      'CAP theorem',
+      'distributed transactions',
+      'saga pattern',
+    ],
+    practice: [skill('sd-consistency')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'message-queues',
+    label: 'message queues',
+    category: 'architecture',
+    aliases: [
+      'message queue',
+      'message queuing',
+      'message broker',
+      'message brokers',
+      'asynchronous messaging',
+      'pub/sub',
+      'publish-subscribe',
+    ],
+    variants: ['RabbitMQ', 'Amazon SQS', 'ActiveMQ'],
+    practice: [skill('sd-messaging')],
+    relatedPractice: [skill('az-service-bus'), skill('aws-messaging-events')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'kafka',
+    label: 'Apache Kafka',
+    category: 'architecture',
+    aliases: ['Kafka', 'event streaming'],
+    practice: [skill('sd-messaging')],
+    tracks: ['system-design'],
+    coverage: 'partial',
+    gap: {
+      notCovered:
+        'Kafka concepts (partitions, consumer groups, offsets, ordering) are practiced; running and configuring a Kafka cluster is not.',
+      resources: [
+        { label: 'Apache Kafka documentation', url: 'https://kafka.apache.org/documentation/' },
+      ],
+    },
+  },
+  {
+    id: 'event-driven-architecture',
+    label: 'event-driven architecture',
+    category: 'architecture',
+    aliases: ['event-driven', 'event driven architecture', 'event sourcing', 'CQRS'],
+    matchCase: ['CQRS'],
+    practice: [skill('sd-messaging')],
+    relatedPractice: [skill('aws-messaging-events'), skill('az-service-bus')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'rate-limiting',
+    label: 'rate limiting',
+    category: 'architecture',
+    aliases: ['rate limiter', 'API throttling', 'request throttling'],
+    practice: [skill('sd-reliability'), scenario('design-rate-limiter')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'high-availability',
+    label: 'high availability',
+    category: 'architecture',
+    aliases: ['highly available', 'fault tolerance', 'fault-tolerant', 'resiliency'],
+    practice: [skill('sd-reliability'), skill('sd-web-tier')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'disaster-recovery',
+    label: 'disaster recovery',
+    category: 'architecture',
+    aliases: ['business continuity', 'backup and recovery', 'backup and restore'],
+    variants: ['RPO', 'RTO'],
+    matchCase: ['RPO', 'RTO'],
+    practice: [skill('sd-reliability')],
     tracks: ['system-design'],
   },
   {
@@ -1445,7 +1588,11 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'application support',
     ],
     practice: [],
-    relatedPractice: [scenario('cicd-pipeline-failure'), scenario('sql-performance-investigation')],
+    relatedPractice: [
+      skill('sd-reliability'),
+      scenario('cicd-pipeline-failure'),
+      scenario('sql-performance-investigation'),
+    ],
     gap: {
       notCovered:
         'Supporting a live system (incidents, on-call, communicating impact) is not practiced; the troubleshooting scenarios are related.',
@@ -1462,9 +1609,11 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'Azure Monitor',
       'CloudWatch',
     ],
-    practice: [],
+    practice: [skill('sd-reliability')],
+    coverage: 'partial',
     gap: {
-      notCovered: 'Logging, metrics, alerts and dashboards are not practiced.',
+      notCovered:
+        'What to measure and alert on (golden signals, percentiles, SLOs) is practiced; building dashboards and alerts in a monitoring product is not.',
       resources: [
         {
           label: 'Azure Monitor overview',

@@ -1,5 +1,9 @@
 import type { LessonSource } from '@pracstack/content-model';
 import { doc, text } from '../helpers';
+import { consistencyLesson } from './consistency';
+import { dataStorageLesson } from './data-storage';
+import { messagingLesson } from './messaging';
+import { reliabilityLesson } from './reliability';
 
 /**
  * System design lessons. They teach the method and the building blocks the
@@ -420,4 +424,8 @@ Signed-in user's saves  not cached    -               -`),
       ),
     ],
   },
+  dataStorageLesson,
+  consistencyLesson,
+  messagingLesson,
+  reliabilityLesson,
 ];

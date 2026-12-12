@@ -91,7 +91,7 @@ describe('the real content', { timeout: 120_000 }, () => {
       expect.objectContaining({ id: 'azure', skillCount: 5 }),
       expect.objectContaining({ id: 'power-platform', skillCount: 6 }),
       expect.objectContaining({ id: 'engineering-practices', skillCount: 5 }),
-      expect.objectContaining({ id: 'system-design', skillCount: 3 }),
+      expect.objectContaining({ id: 'system-design', skillCount: 7 }),
     ]);
     expect(manifest.contentVersion).toMatch(/^[0-9a-f]{12}$/);
   });
