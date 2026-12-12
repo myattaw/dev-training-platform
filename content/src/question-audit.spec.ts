@@ -52,7 +52,15 @@ describe('question audit (every variant of every track)', () => {
   it('gives every question an explanation that says more than the answer', () => {
     const thin = ALL.filter(({ q }) => {
       const words = q.explanation
-        .map((b) => ('text' in b ? b.text : 'items' in b ? b.items.join(' ') : b.code))
+        .map((b) =>
+          'text' in b
+            ? b.text
+            : 'items' in b
+              ? b.items.join(' ')
+              : 'code' in b
+                ? b.code
+                : b.caption,
+        )
         .join(' ')
         .split(/\s+/)
         .filter(Boolean).length;

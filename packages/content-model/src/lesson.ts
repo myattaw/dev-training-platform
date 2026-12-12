@@ -34,7 +34,13 @@ export type LessonBlock =
   | { readonly kind: 'paragraph'; readonly text: string }
   | { readonly kind: 'list'; readonly items: readonly string[] }
   | { readonly kind: 'code'; readonly code: LessonCode; readonly caption?: string }
-  | { readonly kind: 'note'; readonly tone: 'tip' | 'warning'; readonly text: string };
+  | { readonly kind: 'note'; readonly tone: 'tip' | 'warning'; readonly text: string }
+  /**
+   * A diagram in Mermaid syntax (flowchart, sequence diagram and so on), drawn
+   * in the browser. `caption` describes it in words: it is the text
+   * alternative for screen readers and is shown under the drawing.
+   */
+  | { readonly kind: 'diagram'; readonly mermaid: string; readonly caption: string };
 
 /** One idea, explained in a sentence or three, optionally with a small sample. */
 export interface LessonConcept {

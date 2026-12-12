@@ -18,6 +18,26 @@ import {
   structsClassesFamilies,
 } from './types';
 
+import {
+  basicsGenerated,
+  collectionsGenerated,
+  controlFlowGenerated,
+  optionalsGenerated,
+  stringsGenerated,
+} from './generated-basics';
+import { closuresGenerated, functionsGenerated } from './generated-functions';
+import {
+  concurrencyGenerated,
+  errorsGenerated,
+  memoryGenerated,
+  testingGenerated,
+} from './generated-runtime';
+import {
+  enumsGenerated,
+  genericsGenerated,
+  protocolsGenerated,
+  structsClassesGenerated,
+} from './generated-types';
 /**
  * Swift: the Swift 6 language on Linux (swift-corelibs-foundation). Every code
  * question is compiled and run by the real Swift runner; see
@@ -57,7 +77,7 @@ export const swiftTrack: TrackSource = {
             'Predict integer division, remainders and floating-point results.',
             'Diagnose overflow traps and choose the wrapping operators when wrapping is intended.',
           ],
-          questions: basicsFamilies,
+          questions: [...basicsFamilies, ...basicsGenerated],
         },
         {
           id: 'swift-strings',
@@ -71,7 +91,7 @@ export const swiftTrack: TrackSource = {
             'Predict `count` for accented characters and emoji.',
             'Convert between `Substring`, `Character` and `String` where the compiler requires it.',
           ],
-          questions: [...stringsFamilies, ...stringsAdvancedFamilies],
+          questions: [...stringsFamilies, ...stringsAdvancedFamilies, ...stringsGenerated],
         },
       ],
     },
@@ -92,7 +112,7 @@ export const swiftTrack: TrackSource = {
             'Diagnose force-unwrap crashes and choose a safe fix.',
             'Recognize double Optionals and implicitly unwrapped optionals.',
           ],
-          questions: optionalsFamilies,
+          questions: [...optionalsFamilies, ...optionalsGenerated],
         },
       ],
     },
@@ -113,7 +133,11 @@ export const swiftTrack: TrackSource = {
             'Fix out-of-range and empty-collection crashes.',
             'Produce stable output from unordered dictionaries and sets.',
           ],
-          questions: [...collectionsFamilies, ...collectionsAdvancedFamilies],
+          questions: [
+            ...collectionsFamilies,
+            ...collectionsAdvancedFamilies,
+            ...collectionsGenerated,
+          ],
         },
       ],
     },
@@ -134,7 +158,11 @@ export const swiftTrack: TrackSource = {
             'Choose the right range or `stride` for a loop.',
             'Fix case-ordering bugs and use labeled `break`/`continue`.',
           ],
-          questions: [...controlFlowFamilies, ...controlFlowAdvancedFamilies],
+          questions: [
+            ...controlFlowFamilies,
+            ...controlFlowAdvancedFamilies,
+            ...controlFlowGenerated,
+          ],
         },
       ],
     },
@@ -155,7 +183,7 @@ export const swiftTrack: TrackSource = {
             'Explain why value-type parameters are copies and fix code that relies on mutation.',
             'Store, pass and return functions as values.',
           ],
-          questions: [...functionsFamilies, ...functionsAdvancedFamilies],
+          questions: [...functionsFamilies, ...functionsAdvancedFamilies, ...functionsGenerated],
         },
         {
           id: 'swift-closures',
@@ -169,7 +197,7 @@ export const swiftTrack: TrackSource = {
             'Predict what a closure captures and when a capture list changes it.',
             'Decide when a closure parameter must be `@escaping`.',
           ],
-          questions: closuresFamilies,
+          questions: [...closuresFamilies, ...closuresGenerated],
         },
       ],
     },
@@ -190,7 +218,7 @@ export const swiftTrack: TrackSource = {
             'Fix code that changes a copy instead of the stored value.',
             'Use computed, lazy and observed properties and know when observers run.',
           ],
-          questions: structsClassesFamilies,
+          questions: [...structsClassesFamilies, ...structsClassesGenerated],
         },
         {
           id: 'swift-enums',
@@ -204,7 +232,7 @@ export const swiftTrack: TrackSource = {
             'Model states such as loading, loaded and failed so invalid combinations cannot exist.',
             'Handle failable `init(rawValue:)` safely.',
           ],
-          questions: enumsFamilies,
+          questions: [...enumsFamilies, ...enumsGenerated],
         },
       ],
     },
@@ -225,7 +253,7 @@ export const swiftTrack: TrackSource = {
             'Rely on synthesized conformances and implement `Comparable` and `Hashable` correctly.',
             'Choose between `some` and `any`.',
           ],
-          questions: protocolsFamilies,
+          questions: [...protocolsFamilies, ...protocolsGenerated],
         },
         {
           id: 'swift-generics',
@@ -239,7 +267,7 @@ export const swiftTrack: TrackSource = {
             'Use associated types and constrained extensions.',
             'Predict which overload a generic call site selects.',
           ],
-          questions: [...genericsFamilies, ...genericsAdvancedFamilies],
+          questions: [...genericsFamilies, ...genericsAdvancedFamilies, ...genericsGenerated],
         },
       ],
     },
@@ -260,7 +288,7 @@ export const swiftTrack: TrackSource = {
             'Use typed throws and `Result` to make error types explicit.',
             'Predict when `defer` blocks run.',
           ],
-          questions: errorsFamilies,
+          questions: [...errorsFamilies, ...errorsGenerated],
         },
       ],
     },
@@ -281,7 +309,7 @@ export const swiftTrack: TrackSource = {
             'Break cycles with `weak`, `unowned` and `[weak self]`.',
             'Diagnose crashes from `unowned` references that outlive their object.',
           ],
-          questions: memoryFamilies,
+          questions: [...memoryFamilies, ...memoryGenerated],
         },
       ],
     },
@@ -302,7 +330,7 @@ export const swiftTrack: TrackSource = {
             'Protect shared state with actors and explain actor reentrancy.',
             'Explain the data-race errors the Swift 6 language mode reports and choose a fix.',
           ],
-          questions: concurrencyFamilies,
+          questions: [...concurrencyFamilies, ...concurrencyGenerated],
         },
       ],
     },
@@ -323,7 +351,7 @@ export const swiftTrack: TrackSource = {
             'Fix common compiler diagnostics such as unwrapping and definite-initialization errors.',
             'Pick boundary test cases and recognize Swift Testing and XCTest tests.',
           ],
-          questions: testingFamilies,
+          questions: [...testingFamilies, ...testingGenerated],
         },
       ],
     },

@@ -38,6 +38,13 @@ import {
   performanceGenerated,
 } from './generated-data';
 import {
+  apiViewsGenerated,
+  authGenerated,
+  djTestingGenerated,
+  formsGenerated,
+  serializersGenerated,
+} from './generated-api';
+import {
   fundamentalsGenerated,
   middlewareGenerated,
   routingGenerated,
@@ -193,7 +200,7 @@ export const djangoTrack: TrackSource = {
             'Use `ModelForm` with `save(commit=False)` and explicit `fields`.',
             'Fix forms that lose values or crash on invalid input.',
           ],
-          questions: [...formsFamilies, ...formsAdvanced],
+          questions: [...formsFamilies, ...formsAdvanced, ...formsGenerated],
         },
         {
           id: 'dj-auth',
@@ -207,7 +214,7 @@ export const djangoTrack: TrackSource = {
             'Protect views with `login_required` and permission checks.',
             'Prevent users from reaching other users’ objects.',
           ],
-          questions: [...authFamilies, ...authAdvanced],
+          questions: [...authFamilies, ...authAdvanced, ...authGenerated],
         },
         {
           id: 'dj-middleware',
@@ -243,7 +250,7 @@ export const djangoTrack: TrackSource = {
             'Write field-level and object-level validation.',
             'Handle nested representations and know when custom `create()` is needed.',
           ],
-          questions: [...serializerFamilies, ...serializersAdvanced],
+          questions: [...serializerFamilies, ...serializersAdvanced, ...serializersGenerated],
         },
         {
           id: 'dj-drf-views',
@@ -257,7 +264,7 @@ export const djangoTrack: TrackSource = {
             'Configure pagination and read its response envelope.',
             'Choose permission classes and scope querysets so users only reach their own data.',
           ],
-          questions: [...apiViewFamilies, ...apiViewsAdvanced],
+          questions: [...apiViewFamilies, ...apiViewsAdvanced, ...apiViewsGenerated],
         },
       ],
     },
@@ -278,7 +285,7 @@ export const djangoTrack: TrackSource = {
             'Choose between `SimpleTestCase`, `TestCase` and `RequestFactory`.',
             'Catch N+1 regressions with `assertNumQueries`.',
           ],
-          questions: [...testingFamilies, ...testingAdvanced],
+          questions: [...testingFamilies, ...testingAdvanced, ...djTestingGenerated],
         },
         {
           id: 'dj-performance',

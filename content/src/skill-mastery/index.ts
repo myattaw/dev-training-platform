@@ -17,6 +17,7 @@ import { powerPlatformTrack } from './powerplatform/track';
 import { springBootTrack } from './spring-boot/track';
 import { sqlServerTrack } from './sqlserver/track';
 import { swiftTrack } from './swift/track';
+import { systemDesignTrack } from './system-design/track';
 import { typescriptTrack } from './typescript/track';
 
 /** All Skill Mastery tracks, in catalog order. */
@@ -40,4 +41,5 @@ export const TRACKS: readonly TrackSource[] = [
   azureTrack,
   powerPlatformTrack,
   engineeringTrack,
+  systemDesignTrack,
 ];

@@ -76,6 +76,27 @@ by the code runner) or a question graded by the API against a private key. Each 
 its own limitations, e.g. "the workflow design is assessed by reasoning questions; nothing runs
 in Power Automate".
 
+### System design case studies
+
+Seven scenarios (`content/src/scenarios/design-*.ts`) practice the design interview: URL
+shortener, rate limiter, chat, news feed, notifications, file storage and sync, and nearby
+places search. Each has artifacts from a flawed first draft, nine graded tasks that follow the
+interview order (requirements, estimates, API, then deep dives), and two optional fields:
+
+- `modelAnswer`: a worked design with Mermaid diagrams. It is public, so it must not repeat any
+  task's option text word for word; the web app hides it until the tasks are done or the learner
+  chooses to look.
+- `designRound`: a timed round (usually 45 minutes) with the interviewer's short prompt, a time
+  plan and a self-review rubric. Nothing grades the free-form design; the learner reviews it
+  against the rubric and the model answer. AI feedback on a learner's own design is planned for
+  later, not built.
+
+Diagrams are `{ kind: 'diagram', mermaid, caption }` blocks, allowed in instructions and lesson
+introductions. Validation accepts only `flowchart`, `graph`, `sequenceDiagram`, `erDiagram` and
+`stateDiagram-v2`, rejects `%%{` directives, `click` handlers and scripts, and requires a caption
+that describes the diagram in words (it is the text alternative). The web app loads Mermaid only
+on pages that show a diagram, with `securityLevel: 'strict'`.
+
 ## Job Role Preparation and the job description analyzer
 
 See [job-roles.md](job-roles.md).

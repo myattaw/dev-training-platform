@@ -15,6 +15,26 @@ import {
   validationFamilies,
 } from './web';
 
+import {
+  architectureGenerated,
+  operationsGenerated,
+  serviceLayerGenerated,
+  testingGenerated,
+  transactionGenerated,
+} from './generated-business';
+import {
+  beansContextGenerated,
+  bootStartupGenerated,
+  configurationGenerated,
+  dependencyInjectionGenerated,
+} from './generated-core';
+import {
+  exceptionHandlingGenerated,
+  httpBehaviorGenerated,
+  restControllerGenerated,
+  securityGenerated,
+  validationGenerated,
+} from './generated-web';
 /**
  * Spring Boot 4.1 on Java 21. Every Java snippet is compiled (and run where it is a
  * program) on the real Java runner, which has Spring Boot, Spring Data JPA with H2,
@@ -53,7 +73,7 @@ export const springBootTrack: TrackSource = {
             'Explain when beans are created and when lifecycle callbacks run.',
             'Diagnose beans that are missing because they were never registered or scanned.',
           ],
-          questions: beansContextFamilies,
+          questions: [...beansContextFamilies, ...beansContextGenerated],
         },
         {
           id: 'sb-boot-startup',
@@ -67,7 +87,7 @@ export const springBootTrack: TrackSource = {
             'Predict whether a conditional auto-configured bean is created.',
             'Diagnose a failed startup from the exception and the failure report.',
           ],
-          questions: bootStartupFamilies,
+          questions: [...bootStartupFamilies, ...bootStartupGenerated],
         },
       ],
     },
@@ -88,7 +108,7 @@ export const springBootTrack: TrackSource = {
             'Fix missing, ambiguous and circular dependency failures.',
             'Explain why objects created with `new` are not injected.',
           ],
-          questions: dependencyInjectionFamilies,
+          questions: [...dependencyInjectionFamilies, ...dependencyInjectionGenerated],
         },
       ],
     },
@@ -110,7 +130,7 @@ export const springBootTrack: TrackSource = {
             'Predict which handler Spring picks when several mappings match.',
             'Fix controllers that return view names or declare ambiguous mappings.',
           ],
-          questions: restControllerFamilies,
+          questions: [...restControllerFamilies, ...restControllerGenerated],
         },
         {
           id: 'sb-http-behavior',
@@ -124,7 +144,7 @@ export const springBootTrack: TrackSource = {
             'Predict 4xx responses for unreadable, unsupported or unacceptable requests.',
             'Evolve a response contract without breaking clients.',
           ],
-          questions: httpBehaviorFamilies,
+          questions: [...httpBehaviorFamilies, ...httpBehaviorGenerated],
         },
       ],
     },
@@ -145,7 +165,7 @@ export const springBootTrack: TrackSource = {
             'Use request DTOs to prevent mass assignment.',
             'Separate format validation from business validation in services.',
           ],
-          questions: validationFamilies,
+          questions: [...validationFamilies, ...validationGenerated],
         },
         {
           id: 'sb-exception-handling',
@@ -159,7 +179,7 @@ export const springBootTrack: TrackSource = {
             'Return consistent `ProblemDetail` responses.',
             'Keep stack traces and internal details out of error responses.',
           ],
-          questions: exceptionHandlingFamilies,
+          questions: [...exceptionHandlingFamilies, ...exceptionHandlingGenerated],
         },
       ],
     },
@@ -181,7 +201,7 @@ export const springBootTrack: TrackSource = {
             'Spot per-request state stored in singleton services.',
             'Keep services independent of HTTP types.',
           ],
-          questions: serviceLayerFamilies,
+          questions: [...serviceLayerFamilies, ...serviceLayerGenerated],
         },
         {
           id: 'sb-data-jpa',
@@ -209,7 +229,7 @@ export const springBootTrack: TrackSource = {
             'Choose between `REQUIRED` and `REQUIRES_NEW` propagation.',
             'Prevent lost updates with `@Version` and keep external side effects consistent.',
           ],
-          questions: transactionFamilies,
+          questions: [...transactionFamilies, ...transactionGenerated],
         },
       ],
     },
@@ -231,7 +251,7 @@ export const springBootTrack: TrackSource = {
             'Activate profile-specific beans and configuration.',
             'Fail fast on invalid configuration and keep secrets out of code.',
           ],
-          questions: configurationFamilies,
+          questions: [...configurationFamilies, ...configurationGenerated],
         },
       ],
     },
@@ -252,7 +272,7 @@ export const springBootTrack: TrackSource = {
             'Store passwords with an adaptive hash such as BCrypt.',
             'Decide when CSRF protection is needed and spot common security mistakes.',
           ],
-          questions: securityFamilies,
+          questions: [...securityFamilies, ...securityGenerated],
         },
       ],
     },
@@ -273,7 +293,7 @@ export const springBootTrack: TrackSource = {
             'Test controllers with MockMvc and choose between slice and full-context tests.',
             'Keep tests independent with fresh fixtures.',
           ],
-          questions: testingFamilies,
+          questions: [...testingFamilies, ...testingGenerated],
         },
       ],
     },
@@ -294,7 +314,7 @@ export const springBootTrack: TrackSource = {
             'Diagnose common startup failures from the failure report.',
             'Prepare a service for containers and production traffic.',
           ],
-          questions: operationsFamilies,
+          questions: [...operationsFamilies, ...operationsGenerated],
         },
         {
           id: 'sb-architecture',
@@ -308,7 +328,7 @@ export const springBootTrack: TrackSource = {
             'Decide when a modular monolith or microservices fit.',
             'Choose integration patterns that survive failures and duplicates.',
           ],
-          questions: architectureFamilies,
+          questions: [...architectureFamilies, ...architectureGenerated],
         },
       ],
     },

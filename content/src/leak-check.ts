@@ -222,6 +222,8 @@ export function findLeaks(
 function containsStringLiteral(text: string, value: string): boolean {
   const forms = new Set([value, JSON.stringify(value).slice(1, -1)]);
   for (const form of forms) {
+    // One plain search first: almost every value is absent, and then no quoted form can match.
+    if (!text.includes(form)) continue;
     for (const quote of ['"', "'", '`']) {
       if (text.includes(quote + form + quote)) return true;
     }

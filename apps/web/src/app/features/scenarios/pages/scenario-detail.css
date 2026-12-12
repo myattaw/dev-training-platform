@@ -132,8 +132,21 @@
   color: var(--color-error, var(--color-danger));
 }
 
+.model-answer:focus {
+  outline: none;
+}
+
+.model-answer-note {
+  margin: 0 0 var(--space-3);
+}
+
 @media (max-width: 1023px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Full width: model answers are long and their diagrams need the room. */
+.model-answer-panel {
+  margin-top: var(--space-5);
 }

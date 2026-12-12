@@ -197,7 +197,7 @@ describe('other postings', () => {
       if (ref.kind === 'skill') expect(skillIds.has(ref.skillId), ref.skillId).toBe(true);
   });
 
-  it('AWS cloud developer: TypeScript or Python; monitoring is a responsibility and a gap', () => {
+  it('AWS cloud developer: TypeScript or Python; monitoring is a responsibility, partly covered', () => {
     const a = analyze(AWS_CLOUD_DEVELOPER_POSTING);
     expect(levelOf(a, 'aws')).toBe('required');
     expect(a.alternatives).toContainEqual(
@@ -205,7 +205,7 @@ describe('other postings', () => {
     );
     expect(term(a, 'monitoring')).toMatchObject({
       requirement: 'responsibility',
-      coverage: 'none',
+      coverage: 'partial',
     });
     expect(levelOf(a, 'docker')).toBe('preferred');
   });

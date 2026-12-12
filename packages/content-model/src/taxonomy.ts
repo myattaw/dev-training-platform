@@ -149,6 +149,7 @@ export interface TermGap {
 /** Documentation hosts resource links may point at (official vendor documentation). */
 export const RESOURCE_HOSTS: readonly string[] = [
   'learn.microsoft.com',
+  'kafka.apache.org',
   'docs.aws.amazon.com',
   'docs.oracle.com',
   'git-scm.com',
