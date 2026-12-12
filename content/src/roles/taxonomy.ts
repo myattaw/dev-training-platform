@@ -1027,6 +1027,58 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     },
   },
   {
+    id: 'system-design',
+    label: 'system design',
+    category: 'architecture',
+    aliases: [
+      'systems design',
+      'distributed systems design',
+      'large-scale systems',
+      'scalable systems',
+      'scalable architecture',
+      'scalability',
+    ],
+    practice: [skill('sd-interview-method'), skill('sd-web-tier'), skill('sd-caching')],
+    tracks: ['system-design'],
+    coverage: 'partial',
+    gap: {
+      notCovered:
+        'Requirements, capacity estimates, API design, scaling the web tier and caching are practiced. Data partitioning and replication, consistency, messaging, reliability patterns and full design case studies are not yet.',
+      resources: [
+        {
+          label: 'Azure Architecture Center guide',
+          url: 'https://learn.microsoft.com/en-us/azure/architecture/guide/',
+        },
+        {
+          label: 'AWS Well-Architected Framework',
+          url: 'https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html',
+        },
+      ],
+    },
+  },
+  {
+    id: 'caching',
+    label: 'caching',
+    category: 'architecture',
+    aliases: [
+      'caching strategies',
+      'distributed caching',
+      'distributed cache',
+      'application caching',
+    ],
+    variants: ['Redis', 'Memcached'],
+    practice: [skill('sd-caching')],
+    tracks: ['system-design'],
+  },
+  {
+    id: 'load-balancing',
+    label: 'load balancing',
+    category: 'architecture',
+    aliases: ['load balancer', 'load balancers'],
+    practice: [skill('sd-web-tier')],
+    tracks: ['system-design'],
+  },
+  {
     id: 'oop',
     label: 'object-oriented programming',
     category: 'architecture',
@@ -1430,8 +1482,6 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     label: 'software design',
     category: 'engineering',
     aliases: [
-      'system design',
-      'systems design',
       'technical design',
       'design specifications',
       'design specification',
@@ -1443,10 +1493,11 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       skill('aspnet-testing-architecture'),
       webChallenge('dependency-injection-troubleshooting'),
     ],
+    relatedPractice: [skill('sd-interview-method')],
     coverage: 'partial',
     gap: {
       notCovered:
-        'Class-level design (SOLID, dependency injection, layering) is practiced; designing whole systems and writing design specifications is not.',
+        'Class-level design (SOLID, dependency injection, layering) is practiced, and designing whole systems has its own System design track; writing full design specifications is not practiced.',
       resources: [
         {
           label: 'Azure Architecture Center guide',
