@@ -145,3 +145,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Full width: model answers are long and their diagrams need the room. */
+.model-answer-panel {
+  margin-top: var(--space-5);
+}

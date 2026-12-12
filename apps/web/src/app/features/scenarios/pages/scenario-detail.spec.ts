@@ -5,6 +5,8 @@ import type { Scenario } from '@pracstack/content-model';
 import { FIXTURE_SCENARIO, provideTestContent } from '../../../../testing/content-fixtures';
 import { provideFakeApi } from '../../../../testing/fake-api';
 import { MERMAID_LOADER } from '../../../shared/content/mermaid-diagram/mermaid-loader';
+import { STORAGE_PREFIX } from '../../../core/browser/browser-storage';
+import { designRoundKey } from '../data-access/design-round-state';
 import { ScenarioService } from '../data-access/scenario.service';
 import { ScenarioDetail } from './scenario-detail';
 
@@ -83,5 +85,39 @@ describe('ScenarioDetail model answer', () => {
     const { el } = await setup(FIXTURE_SCENARIO, progressOf(2));
     expect(el.textContent).toContain('Tasks');
     expect(el.textContent).not.toContain('Model answer');
+  });
+
+  it('opens once the learner finishes a design round', async () => {
+    const withRound: Scenario = {
+      ...WITH_ANSWER,
+      designRound: {
+        minutes: 30,
+        prompt: [{ kind: 'paragraph', text: 'Design the orders API.' }],
+        plan: [
+          { phase: 'Scope', minutes: 5 },
+          { phase: 'Design', minutes: 20 },
+          { phase: 'Review', minutes: 5 },
+        ],
+        rubric: [{ criterion: 'Scope', lookFor: ['Read/write ratio'] }],
+      },
+    };
+    localStorage.setItem(
+      STORAGE_PREFIX + designRoundKey(withRound.id, withRound.version),
+      JSON.stringify({
+        status: 'finished',
+        startedAt: 0,
+        pausedMs: 0,
+        finishedAt: 60_000,
+        checked: [],
+      }),
+    );
+    try {
+      const { el } = await setup(withRound, progressOf(0));
+      expect(el.textContent).toContain('Practice it as a timed design round');
+      expect(el.textContent).toContain('You covered 0 of 1 points.');
+      expect(el.textContent).toContain('Put a cache in front');
+    } finally {
+      localStorage.clear();
+    }
   });
 });

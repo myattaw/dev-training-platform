@@ -41,6 +41,7 @@ import { MultipleChoice } from '../../skill-mastery/pages/practice/questions/mul
 import { PredictOutput } from '../../skill-mastery/pages/practice/questions/predict-output';
 import { ScenarioService } from '../data-access/scenario.service';
 import { AssessmentBadge } from '../ui/assessment-badge';
+import { DesignRoundPanel } from '../ui/design-round';
 
 const STATUS_LABELS: Readonly<Record<ScenarioTaskStatus, string>> = {
   done: 'Done',
@@ -62,6 +63,7 @@ const STATUS_LABELS: Readonly<Record<ScenarioTaskStatus, string>> = {
     InstructionBlocks,
     DifficultyBadge,
     AssessmentBadge,
+    DesignRoundPanel,
     MultipleChoice,
     PredictOutput,
     FillInBlank,
@@ -110,8 +112,13 @@ export class ScenarioDetail {
   });
   /** The scenario whose model answer the learner chose to see before finishing. */
   private readonly modelAnswerRequestedFor = signal<string | undefined>(undefined);
+  /** The scenario whose design round the learner finished (that reveals it too). */
+  private readonly designRoundFinishedFor = signal<string | undefined>(undefined);
   protected readonly modelAnswerShown = computed(
-    () => this.allTasksDone() || this.modelAnswerRequestedFor() === this.id(),
+    () =>
+      this.allTasksDone() ||
+      this.modelAnswerRequestedFor() === this.id() ||
+      this.designRoundFinishedFor() === this.id(),
   );
   private readonly modelAnswerEl = viewChild<ElementRef<HTMLElement>>('modelAnswer');
 
@@ -174,6 +181,10 @@ export class ScenarioDetail {
     afterNextRender(() => this.modelAnswerEl()?.nativeElement.focus(), {
       injector: this.injector,
     });
+  }
+
+  protected designRoundFinished(): void {
+    this.designRoundFinishedFor.set(this.id());
   }
 
   protected signIn(): void {
