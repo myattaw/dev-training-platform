@@ -49,7 +49,7 @@ export const dataStorageFamilies: readonly QuestionSource[] = [
         correct:
           'Keep PostgreSQL as the source of truth and copy postings into a search index such as OpenSearch or Elasticsearch, which supports relevance ranking and fuzzy matching',
         wrong: [
-          'Run `WHERE description LIKE \'%pyhton%\'` with a B-tree index on the description column',
+          "Run `WHERE description LIKE '%pyhton%'` with a B-tree index on the description column",
           'Move all postings into a key-value store keyed by job title',
           'Store each posting as a file in object storage and scan the files for each search',
         ],
@@ -130,11 +130,10 @@ export const dataStorageFamilies: readonly QuestionSource[] = [
         difficulty: 4,
         question:
           'An `orders` table has one composite index on `(customer_id, created_at)`. Which query does this index serve best?',
-        correct:
-          '`WHERE customer_id = ? ORDER BY created_at DESC LIMIT 20`',
+        correct: '`WHERE customer_id = ? ORDER BY created_at DESC LIMIT 20`',
         wrong: [
-          '`WHERE created_at > now() - interval \'1 day\'` for all customers',
-          '`WHERE status = \'shipped\'`',
+          "`WHERE created_at > now() - interval '1 day'` for all customers",
+          "`WHERE status = 'shipped'`",
           '`ORDER BY total DESC LIMIT 20`',
         ],
         why: 'A composite B-tree index is sorted by its first column, then by the second within each value of the first. Equality on `customer_id` jumps to one customer’s entries, which are already in `created_at` order, so the database reads just 20 index entries. A filter on `created_at` alone cannot use that order directly, and `status` and `total` are not in the index at all.',
@@ -288,8 +287,7 @@ export const dataStorageFamilies: readonly QuestionSource[] = [
         key: 'virtual-nodes',
         question:
           'A cache cluster uses consistent hashing with one position on the ring per server. Load is uneven, and when a server fails, its whole share lands on one neighbor, which then overloads. What fixes both problems?',
-        correct:
-          'Give each server many virtual nodes (positions) spread around the ring',
+        correct: 'Give each server many virtual nodes (positions) spread around the ring',
         wrong: [
           'Go back to `hash(key) mod N` placement',
           'Use a cryptographic hash such as SHA-256 instead of a faster one',

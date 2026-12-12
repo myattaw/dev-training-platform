@@ -9,7 +9,8 @@ import { doc, fragment, text } from '../helpers';
 export const dataStorageLesson: LessonSource = {
   skillId: 'sd-data-storage',
   version: 1,
-  versions: 'Technology-neutral; PostgreSQL 17, Apache Cassandra 5 and AWS services named as of 2026',
+  versions:
+    'Technology-neutral; PostgreSQL 17, Apache Cassandra 5 and AWS services named as of 2026',
   summary:
     'Where data lives as a system grows: picking the right kind of store for each access pattern, adding replicas for reads, partitioning for size and write volume, and moving large or old data to cheaper storage.',
   introduction: [

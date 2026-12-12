@@ -104,8 +104,10 @@ LIMIT 20 OFFSET ($2 - 1) * 20;`),
     {
       id: 'slow-query-log',
       title: 'Slow-query log, evening peak (excerpt)',
-      description: 'Two feed queries from last night’s peak with their plans, and the hour’s summary.',
-      snippet: plain(`2027-03-14 19:02:11 UTC  duration: 2412 ms  user_id=88213045  follows=1840  page=1
+      description:
+        'Two feed queries from last night’s peak with their plans, and the hour’s summary.',
+      snippet:
+        plain(`2027-03-14 19:02:11 UTC  duration: 2412 ms  user_id=88213045  follows=1840  page=1
   Limit  rows=20
     Sort (top-N heapsort)  sort key: p.created_at DESC
       Nested Loop  rows=412,160
@@ -127,7 +129,8 @@ summary 19:00-20:00: feed queries 250,000,000  p50 310 ms  p99 2,950 ms
     {
       id: 'fanout-worker-draft',
       title: 'Fan-out worker (proposed draft)',
-      description: 'The colleague’s replacement: copy each new post into every follower’s Redis list.',
+      description:
+        'The colleague’s replacement: copy each new post into every follower’s Redis list.',
       snippet: plain(`// Called inside POST /api/posts, after the INSERT INTO posts.
 // The request returns 201 Created only when fanOut() has finished.
 async function fanOut(post) {
@@ -187,7 +190,8 @@ async function fanOut(post) {
         difficulty: 3,
         prompt:
           'From the numbers in the context (86,400 seconds in a day), estimate the averages. Answer with plain numbers.',
-        template: plain(`new posts per second (nearest ten):                          {{blank:posts}}
+        template:
+          plain(`new posts per second (nearest ten):                          {{blank:posts}}
 feed requests per second (nearest thousand):                 {{blank:reads}}
 feed inserts per day from regular accounts (billions):       {{blank:regular}}
 feed inserts per day if large accounts also fan out (billions): {{blank:celebrity}}`),
@@ -272,8 +276,7 @@ feed inserts per day if large accounts also fan out (billions): {{blank:celebrit
       multiple({
         id: `${ID}-review-fanout-worker`,
         difficulty: 4,
-        prompt:
-          'Which changes to the drafted fan-out worker are right? Select all that apply.',
+        prompt: 'Which changes to the drafted fan-out worker are right? Select all that apply.',
         options: [
           {
             text: 'Return 201 once the post is stored and a "post created" event is published to a durable queue; separate workers consume the event and retry on failure',

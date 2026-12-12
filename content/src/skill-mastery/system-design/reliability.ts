@@ -19,8 +19,7 @@ export const reliabilityFamilies: readonly QuestionSource[] = [
         key: 'sli-slo-sla',
         difficulty: 1,
         question: 'Which of these is a service level objective (SLO)?',
-        correct:
-          '99.9% of checkout requests over a rolling 30 days succeed in under 400 ms',
+        correct: '99.9% of checkout requests over a rolling 30 days succeed in under 400 ms',
         wrong: [
           'The share of checkout requests that succeed in under 400 ms',
           'If monthly availability falls below 99.5%, customers receive a 10% service credit',
@@ -207,8 +206,7 @@ export const reliabilityFamilies: readonly QuestionSource[] = [
         difficulty: 5,
         question:
           'A mobile app calls an API gateway, which calls the order service, which calls the inventory service. The app, the gateway and the order service each make up to 3 attempts when the call below them fails. The inventory service is down. How many calls reach it for one tap in the app, and what should change?',
-        correct:
-          '27 calls; retry at only one layer, and limit retries with a retry budget',
+        correct: '27 calls; retry at only one layer, and limit retries with a retry budget',
         wrong: [
           '9 calls, which is harmless',
           '3 calls, because only the order service calls inventory',

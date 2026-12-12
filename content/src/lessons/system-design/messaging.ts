@@ -29,7 +29,8 @@ export const messagingLesson: LessonSource = {
     },
     {
       kind: 'code',
-      caption: 'A photo-printing shop: the order request returns quickly; printing work flows through a queue.',
+      caption:
+        'A photo-printing shop: the order request returns quickly; printing work flows through a queue.',
       code: text(`Customer --POST /prints--> API --(save order)--> database
                              |
                              '-- message "render order 5521" --> queue

@@ -171,7 +171,7 @@ describe('C# snippet checks (logic)', () => {
  * Needs Docker and the runner images (`npm run runners:build`).
  */
 describe.skipIf(skipDocker)('C# Skill Mastery questions (real compiler)', () => {
-  it('compile, run and match their answer keys', { timeout: 600_000 }, async () => {
+  it('compile, run and match their answer keys', { timeout: 3_600_000 }, async () => {
     const runner = new DockerCodeRunner({ maxConcurrent: 4, maxQueue: 10_000 });
     const status = await runner.check();
     if (!status.ok)

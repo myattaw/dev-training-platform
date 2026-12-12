@@ -109,7 +109,8 @@ Storage
       title: 'Slow search query and pilot metrics',
       description:
         'The pilot’s search for restaurants within 2 km of a user at 40.7128, -74.0060, with its query plan and the search dashboard during the evening peak.',
-      snippet: sql(`-- places has separate B-tree indexes: places_lat_idx (lat) and places_lng_idx (lng).
+      snippet:
+        sql(`-- places has separate B-tree indexes: places_lat_idx (lat) and places_lng_idx (lng).
 -- 2 km is 0.018 degrees of latitude; at 40.7 N it is 0.0237 degrees of longitude.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, name, lat, lng, rating
@@ -263,7 +264,8 @@ location index size before overhead (GB):           {{blank:index}}`),
             'The colleague’s draft looks up only `WHERE geohash = :userCell` at precision 6. A user at 40.7° N (cos 40.7° = 0.758) searches with the default 2 km radius. Using the geohash precision table, fill in the plan.',
           ),
         ],
-        template: plain(`longest precision whose cell, with its neighbors, always covers the 2 km circle: {{blank:precision}}
+        template:
+          plain(`longest precision whose cell, with its neighbors, always covers the 2 km circle: {{blank:precision}}
 geohash cells to read for one search (the user's cell plus its neighbors):          {{blank:cells}}
 cells one geohash cell splits into when you add one more character:                {{blank:children}}`),
         accepted: {
