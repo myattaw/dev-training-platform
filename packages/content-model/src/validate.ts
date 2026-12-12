@@ -85,12 +85,39 @@ function checkBlocks(
 ): void {
   if (blocks.length === 0) issues.error(path, `${what} must not be empty`);
   blocks.forEach((b, i) => {
-    const text = b.kind === 'list' ? b.items.join('') : b.kind === 'code' ? b.code : b.text;
+    const text =
+      b.kind === 'list'
+        ? b.items.join('')
+        : b.kind === 'code'
+          ? b.code
+          : b.kind === 'diagram'
+            ? b.mermaid
+            : b.text;
     if (text.trim() === '') issues.error(`${path}[${i}]`, `${what} block is empty`);
     if (b.kind === 'list')
       b.items.forEach((item) => checkInlineText(issues, `${path}[${i}]`, item));
+    else if (b.kind === 'diagram') checkDiagram(issues, `${path}[${i}]`, b.mermaid, b.caption);
     else if (b.kind !== 'code') checkInlineText(issues, `${path}[${i}]`, b.text);
   });
+}
+
+/** Diagram types the web app draws (Mermaid's first keyword). */
+export const DIAGRAM_TYPES = [
+  'flowchart',
+  'graph',
+  'sequenceDiagram',
+  'erDiagram',
+  'stateDiagram-v2',
+] as const;
+
+function checkDiagram(issues: Issues, path: string, mermaid: string, caption: string): void {
+  const first = mermaid.trim().split(/\s/)[0] ?? '';
+  if (!(DIAGRAM_TYPES as readonly string[]).includes(first))
+    issues.error(path, `diagram must start with one of ${DIAGRAM_TYPES.join(', ')}`);
+  if (/%%\s*\{|click\s|<script|javascript:/i.test(mermaid))
+    issues.error(path, 'diagram must not contain directives, click handlers or scripts');
+  if (caption.trim().length < 20)
+    issues.error(path, 'diagram needs a caption that describes it in words');
 }
 
 function findDuplicates(values: readonly string[]): string[] {

@@ -34,6 +34,25 @@ export interface ScenarioArtifact {
   readonly snippet: CodeSnippet;
 }
 
+/**
+ * A timed design round: the learner designs the system on their own against
+ * the clock, as in an interview, then reviews their design with the rubric
+ * and the model answer. Nothing is graded automatically.
+ */
+export interface DesignRound {
+  /** Minutes on the clock (30 to 60; interviews usually allow 45). */
+  readonly minutes: number;
+  /** The prompt as an interviewer would give it: short and open-ended. */
+  readonly prompt: readonly InstructionBlock[];
+  /** A suggested time plan; the phases add up to `minutes`. */
+  readonly plan: readonly { readonly phase: string; readonly minutes: number }[];
+  /** Self-review: what a strong answer covers, criterion by criterion. */
+  readonly rubric: readonly {
+    readonly criterion: string;
+    readonly lookFor: readonly string[];
+  }[];
+}
+
 /** Authoring shape of a question task: a normal question, outside any skill. */
 export type ScenarioQuestionSource = QuestionSource;
 
@@ -73,6 +92,15 @@ export interface ScenarioSource {
   readonly tasks: readonly ScenarioTaskSource[];
   /** What the automated grading does not cover, stated plainly. */
   readonly limitations?: string;
+  /**
+   * A worked reference solution (for design case studies: the architecture,
+   * with diagrams and the trade-offs behind it). Public, so it must not
+   * repeat any task's options word for word; the web app hides it until the
+   * learner finishes the tasks or chooses to look.
+   */
+  readonly modelAnswer?: readonly InstructionBlock[];
+  /** A timed, self-reviewed design round; needs a model answer to compare with. */
+  readonly designRound?: DesignRound;
 }
 
 /* ---------- Public and private shapes ---------- */
@@ -191,6 +219,37 @@ export function validateScenarios(
     issues.push(
       ...validateInstructionBlocks(`${path}/requirements`, s.requirements, 'requirements'),
     );
+    if (s.modelAnswer)
+      issues.push(
+        ...validateInstructionBlocks(`${path}/modelAnswer`, s.modelAnswer, 'model answer'),
+      );
+    if (s.designRound) {
+      const r = s.designRound;
+      const rp = `${path}/designRound`;
+      if (!s.modelAnswer) error(rp, 'a design round needs a model answer to review against');
+      if (!Number.isInteger(r.minutes) || r.minutes < 30 || r.minutes > 60)
+        error(rp, 'minutes must be a whole number from 30 to 60');
+      issues.push(...validateInstructionBlocks(`${rp}/prompt`, r.prompt, 'prompt'));
+      const planned = r.plan.reduce((sum, p) => sum + p.minutes, 0);
+      if (r.plan.length < 3 || planned !== r.minutes)
+        error(
+          rp,
+          `the plan needs at least three phases adding up to ${r.minutes} minutes (has ${planned})`,
+        );
+      if (r.plan.some((p) => p.phase.trim() === '' || !(p.minutes > 0)))
+        error(rp, 'every phase needs a name and a positive number of minutes');
+      if (r.rubric.length < 4) error(rp, 'the rubric needs at least four criteria');
+      for (const c of r.rubric)
+        if (
+          c.criterion.trim() === '' ||
+          c.lookFor.length < 2 ||
+          c.lookFor.some((x) => x.trim() === '')
+        )
+          error(
+            rp,
+            `rubric criterion "${c.criterion}" needs a name and at least two things to look for`,
+          );
+    }
     if (s.acceptanceCriteria.length === 0) error(path, 'acceptance criteria are required');
     if (s.artifacts.length === 0) error(path, 'a scenario needs at least one artifact');
     for (const a of s.artifacts) {
