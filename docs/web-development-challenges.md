@@ -123,7 +123,7 @@ format, and allow it in `web-validate.ts`.
 
 ## Enterprise incident challenges
 
-Eleven challenges reproduce production problems in real Hibernate (Spring Boot, `jpa` library set,
+Twenty-one challenges reproduce production problems in real Spring Boot (Hibernate with the `jpa` library set,
 H2) and the Django ORM (SQLite), graded by real HTTP requests:
 
 | Challenge                        | Frameworks          | Problem                                                                                                                              |
@@ -139,6 +139,16 @@ H2) and the Django ORM (SQLite), graded by real HTTP requests:
 | `connection-pool-exhaustion`     | Spring Boot, Django | A slow gateway call inside a transaction                                                                                             |
 | `deadlock-in-transfers`          | Spring Boot         | Lock ordering; a real H2 deadlock forced by a barrier                                                                                |
 | `money-and-time-bugs`            | Spring Boot, Django | Decimal money and rounding; a scheduler across DST changes                                                                           |
+| `idor-order-access`              | Spring Boot, Django | Object-level authorization: owner-scoped queries, 404 for other users' objects, nested routes                                        |
+| `mass-assignment`                | Spring Boot, Django | Request DTOs and serializer fields; privileged fields ignored; partial PATCH                                                         |
+| `sql-injection-search`           | Spring Boot, Django | Bind parameters, sort allow-lists, escaped LIKE wildcards (JdbcTemplate, cursor.execute)                                             |
+| `jwt-validation`                 | Spring Boot, Django | HS256 verification by hand: pinned algorithm, constant-time compare, exp/nbf/iss/aud, RFC 6750 challenge                             |
+| `missing-timeouts`               | Spring Boot, Django | Connect and response timeouts against a real hanging localhost server; time budget and fallback                                      |
+| `retry-storm-circuit-breaker`    | Spring Boot, Django | Retryable failures only, backoff with jitter (recorded on a fake clock), circuit breaker with one half-open trial                    |
+| `stale-cache-invalidation`       | Spring Boot, Django | Cache keys and eviction after commit (graded with X-Simulate-Concurrent-Reader)                                                      |
+| `cache-stampede`                 | Spring Boot, Django | Per-key single flight under an in-process load test; failures not cached                                                             |
+| `zero-downtime-column-rename`    | Spring Boot, Django | Expand, batched idempotent backfill, contract, while a simulated old release runs                                                    |
+| `trace-with-correlation-ids`     | Spring Boot, Django | X-Correlation-Id validation, MDC/contextvars with cleanup, propagation, problem+json; a bug found from logs                          |
 
 Each project has read-only diagnostics under `/api/_diagnostics/` that the tests read and the
 learner can call from the HTTP client: `last-request?maxQueries=N` (SQL statements of the last

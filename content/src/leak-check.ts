@@ -56,6 +56,12 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   '412 Precondition Failed',
   '428 Precondition Required',
   '422 Unprocessable Content',
+  '204 No Content',
+  'Content-Type',
+  // A REST path and a JSON field name that public lessons use as examples and that the
+  // enterprise incident web challenges also use in their (private) tests.
+  '/api/account',
+  'invoiceNumber',
   // Data-access and transaction vocabulary that public lessons and questions teach, which
   // the enterprise incident web challenges also name as task concepts and reference titles.
   '@Transactional(readOnly = true)',

@@ -1,0 +1,662 @@
+[
+  {
+    "model": "orders.order",
+    "pk": 1,
+    "fields": {
+      "order_number": "SO-1001",
+      "customer": "dana",
+      "status": "shipped",
+      "shipping_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 11800
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 2,
+    "fields": {
+      "order_number": "SO-1002",
+      "customer": "eli",
+      "status": "shipped",
+      "shipping_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 10300
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 3,
+    "fields": {
+      "order_number": "SO-1003",
+      "customer": "farah",
+      "status": "delivered",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 35800
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 4,
+    "fields": {
+      "order_number": "SO-1004",
+      "customer": "dana",
+      "status": "placed",
+      "shipping_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 11300
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 5,
+    "fields": {
+      "order_number": "SO-1005",
+      "customer": "farah",
+      "status": "shipped",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 5700
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 6,
+    "fields": {
+      "order_number": "SO-1006",
+      "customer": "eli",
+      "status": "placed",
+      "shipping_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 41700
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 7,
+    "fields": {
+      "order_number": "SO-1007",
+      "customer": "farah",
+      "status": "delivered",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 31800
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 8,
+    "fields": {
+      "order_number": "SO-1008",
+      "customer": "farah",
+      "status": "placed",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 51700
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 9,
+    "fields": {
+      "order_number": "SO-1009",
+      "customer": "dana",
+      "status": "placed",
+      "shipping_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 12800
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 10,
+    "fields": {
+      "order_number": "SO-1010",
+      "customer": "farah",
+      "status": "shipped",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 13700
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 11,
+    "fields": {
+      "order_number": "SO-1011",
+      "customer": "eli",
+      "status": "placed",
+      "shipping_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 11800
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 12,
+    "fields": {
+      "order_number": "SO-1012",
+      "customer": "farah",
+      "status": "delivered",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 10300
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 13,
+    "fields": {
+      "order_number": "SO-1013",
+      "customer": "farah",
+      "status": "placed",
+      "shipping_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 35800
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 14,
+    "fields": {
+      "order_number": "SO-1014",
+      "customer": "dana",
+      "status": "placed",
+      "shipping_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 11300
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 15,
+    "fields": {
+      "order_number": "SO-1015",
+      "customer": "eli",
+      "status": "placed",
+      "shipping_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 5700
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 101,
+    "fields": {
+      "order": 1,
+      "sku": "KB-204",
+      "name": "Mechanical keyboard",
+      "quantity": 1,
+      "unit_price_cents": 8900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 102,
+    "fields": {
+      "order": 1,
+      "sku": "MS-118",
+      "name": "Wireless mouse",
+      "quantity": 1,
+      "unit_price_cents": 2900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 103,
+    "fields": {
+      "order": 2,
+      "sku": "MS-118",
+      "name": "Wireless mouse",
+      "quantity": 2,
+      "unit_price_cents": 2900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 104,
+    "fields": {
+      "order": 2,
+      "sku": "LS-501",
+      "name": "Laptop stand",
+      "quantity": 1,
+      "unit_price_cents": 4500
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 105,
+    "fields": {
+      "order": 3,
+      "sku": "HD-330",
+      "name": "Noise-canceling headphones",
+      "quantity": 1,
+      "unit_price_cents": 19900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 106,
+    "fields": {
+      "order": 3,
+      "sku": "DK-090",
+      "name": "Docking station",
+      "quantity": 1,
+      "unit_price_cents": 15900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 107,
+    "fields": {
+      "order": 4,
+      "sku": "CB-012",
+      "name": "USB-C cable 2 m",
+      "quantity": 2,
+      "unit_price_cents": 1200
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 108,
+    "fields": {
+      "order": 4,
+      "sku": "KB-204",
+      "name": "Mechanical keyboard",
+      "quantity": 1,
+      "unit_price_cents": 8900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 109,
+    "fields": {
+      "order": 5,
+      "sku": "LS-501",
+      "name": "Laptop stand",
+      "quantity": 1,
+      "unit_price_cents": 4500
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 110,
+    "fields": {
+      "order": 5,
+      "sku": "CB-012",
+      "name": "USB-C cable 2 m",
+      "quantity": 1,
+      "unit_price_cents": 1200
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 111,
+    "fields": {
+      "order": 6,
+      "sku": "WC-770",
+      "name": "HD webcam",
+      "quantity": 2,
+      "unit_price_cents": 6900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 112,
+    "fields": {
+      "order": 6,
+      "sku": "MN-270",
+      "name": "27-inch monitor",
+      "quantity": 1,
+      "unit_price_cents": 27900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 113,
+    "fields": {
+      "order": 7,
+      "sku": "MN-270",
+      "name": "27-inch monitor",
+      "quantity": 1,
+      "unit_price_cents": 27900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 114,
+    "fields": {
+      "order": 7,
+      "sku": "LM-150",
+      "name": "Desk lamp",
+      "quantity": 1,
+      "unit_price_cents": 3900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 115,
+    "fields": {
+      "order": 8,
+      "sku": "DK-090",
+      "name": "Docking station",
+      "quantity": 2,
+      "unit_price_cents": 15900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 116,
+    "fields": {
+      "order": 8,
+      "sku": "HD-330",
+      "name": "Noise-canceling headphones",
+      "quantity": 1,
+      "unit_price_cents": 19900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 117,
+    "fields": {
+      "order": 9,
+      "sku": "SP-404",
+      "name": "Desk speaker",
+      "quantity": 1,
+      "unit_price_cents": 5900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 118,
+    "fields": {
+      "order": 9,
+      "sku": "WC-770",
+      "name": "HD webcam",
+      "quantity": 1,
+      "unit_price_cents": 6900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 119,
+    "fields": {
+      "order": 10,
+      "sku": "LM-150",
+      "name": "Desk lamp",
+      "quantity": 2,
+      "unit_price_cents": 3900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 120,
+    "fields": {
+      "order": 10,
+      "sku": "SP-404",
+      "name": "Desk speaker",
+      "quantity": 1,
+      "unit_price_cents": 5900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 121,
+    "fields": {
+      "order": 11,
+      "sku": "KB-204",
+      "name": "Mechanical keyboard",
+      "quantity": 1,
+      "unit_price_cents": 8900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 122,
+    "fields": {
+      "order": 11,
+      "sku": "MS-118",
+      "name": "Wireless mouse",
+      "quantity": 1,
+      "unit_price_cents": 2900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 123,
+    "fields": {
+      "order": 12,
+      "sku": "MS-118",
+      "name": "Wireless mouse",
+      "quantity": 2,
+      "unit_price_cents": 2900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 124,
+    "fields": {
+      "order": 12,
+      "sku": "LS-501",
+      "name": "Laptop stand",
+      "quantity": 1,
+      "unit_price_cents": 4500
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 125,
+    "fields": {
+      "order": 13,
+      "sku": "HD-330",
+      "name": "Noise-canceling headphones",
+      "quantity": 1,
+      "unit_price_cents": 19900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 126,
+    "fields": {
+      "order": 13,
+      "sku": "DK-090",
+      "name": "Docking station",
+      "quantity": 1,
+      "unit_price_cents": 15900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 127,
+    "fields": {
+      "order": 14,
+      "sku": "CB-012",
+      "name": "USB-C cable 2 m",
+      "quantity": 2,
+      "unit_price_cents": 1200
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 128,
+    "fields": {
+      "order": 14,
+      "sku": "KB-204",
+      "name": "Mechanical keyboard",
+      "quantity": 1,
+      "unit_price_cents": 8900
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 129,
+    "fields": {
+      "order": 15,
+      "sku": "LS-501",
+      "name": "Laptop stand",
+      "quantity": 1,
+      "unit_price_cents": 4500
+    }
+  },
+  {
+    "model": "orders.orderitem",
+    "pk": 130,
+    "fields": {
+      "order": 15,
+      "sku": "CB-012",
+      "name": "USB-C cable 2 m",
+      "quantity": 1,
+      "unit_price_cents": 1200
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 1,
+    "fields": {
+      "order": 1,
+      "invoice_number": "INV-1001",
+      "billing_name": "Dana Whitfield",
+      "billing_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 11800
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 2,
+    "fields": {
+      "order": 2,
+      "invoice_number": "INV-1002",
+      "billing_name": "Eli Moreno",
+      "billing_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 10300
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 3,
+    "fields": {
+      "order": 3,
+      "invoice_number": "INV-1003",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 35800
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 4,
+    "fields": {
+      "order": 4,
+      "invoice_number": "INV-1004",
+      "billing_name": "Dana Whitfield",
+      "billing_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 11300
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 5,
+    "fields": {
+      "order": 5,
+      "invoice_number": "INV-1005",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 5700
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 6,
+    "fields": {
+      "order": 6,
+      "invoice_number": "INV-1006",
+      "billing_name": "Eli Moreno",
+      "billing_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 41700
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 7,
+    "fields": {
+      "order": 7,
+      "invoice_number": "INV-1007",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 31800
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 8,
+    "fields": {
+      "order": 8,
+      "invoice_number": "INV-1008",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 51700
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 9,
+    "fields": {
+      "order": 9,
+      "invoice_number": "INV-1009",
+      "billing_name": "Dana Whitfield",
+      "billing_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 12800
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 10,
+    "fields": {
+      "order": 10,
+      "invoice_number": "INV-1010",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 13700
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 11,
+    "fields": {
+      "order": 11,
+      "invoice_number": "INV-1011",
+      "billing_name": "Eli Moreno",
+      "billing_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 11800
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 12,
+    "fields": {
+      "order": 12,
+      "invoice_number": "INV-1012",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 10300
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 13,
+    "fields": {
+      "order": 13,
+      "invoice_number": "INV-1013",
+      "billing_name": "Farah Haddad",
+      "billing_address": "77 Juniper Court, Austin, TX 78704",
+      "total_cents": 35800
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 14,
+    "fields": {
+      "order": 14,
+      "invoice_number": "INV-1014",
+      "billing_name": "Dana Whitfield",
+      "billing_address": "12 Birch Lane, Springfield, IL 62704",
+      "total_cents": 11300
+    }
+  },
+  {
+    "model": "orders.invoice",
+    "pk": 15,
+    "fields": {
+      "order": 15,
+      "invoice_number": "INV-1015",
+      "billing_name": "Eli Moreno",
+      "billing_address": "480 Harbor Street, Apt 3B, Portland, OR 97209",
+      "total_cents": 5700
+    }
+  }
+]

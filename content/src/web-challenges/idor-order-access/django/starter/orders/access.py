@@ -1,0 +1,40 @@
+"""Object-level authorization for orders: which orders a user may read or change.
+
+Every view that takes an order id goes through here (or should).
+"""
+# BEGIN EDITABLE: imports
+from rest_framework.exceptions import NotFound, PermissionDenied
+
+from .models import Order
+# END EDITABLE: imports
+
+
+def readable_order(user, order_id):
+    """The order with this id if `user` may read it: customers their own orders,
+    support agents every order. None otherwise, exactly as for an id that does
+    not exist."""
+    # BEGIN EDITABLE: read-access-check
+    # TODO (task "Check ownership when reading an order"): only the owner, or support.
+    return Order.objects.filter(pk=order_id).first()
+    # END EDITABLE: read-access-check
+
+
+def require_readable(user, order_id):
+    """Like readable_order, but a missing or hidden order raises NotFound (404)."""
+    order = readable_order(user, order_id)
+    if order is None:
+        raise NotFound("Order not found.")
+    return order
+
+
+def modifiable_order(user, order_id):
+    """The order with this id if `user` may change it (update or cancel). Raises
+    NotFound (404) when the user may not see it, and PermissionDenied (403) when
+    they may see it but not change it."""
+    # BEGIN EDITABLE: write-access-check
+    # TODO (task "Check ownership when changing an order"): owners only; support gets 403.
+    order = Order.objects.filter(pk=order_id).first()
+    if order is None:
+        raise NotFound("Order not found.")
+    return order
+    # END EDITABLE: write-access-check

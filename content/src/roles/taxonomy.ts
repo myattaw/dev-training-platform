@@ -980,6 +980,10 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       challenge('secure-customer-api', 'csharp'),
       webChallenge('role-based-access-control'),
       webChallenge('user-registration'),
+      webChallenge('idor-order-access'),
+      webChallenge('mass-assignment'),
+      webChallenge('sql-injection-search'),
+      webChallenge('jwt-validation'),
     ],
     tracks: ['engineering-practices'],
   },
@@ -1036,6 +1040,9 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       skill('az-service-bus'),
       skill('aws-messaging-events'),
       skill('aspnet-testing-architecture'),
+      webChallenge('missing-timeouts'),
+      webChallenge('retry-storm-circuit-breaker'),
+      webChallenge('trace-with-correlation-ids'),
     ],
     gap: {
       notCovered:
@@ -1104,7 +1111,11 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'application caching',
     ],
     variants: ['Redis', 'Memcached'],
-    practice: [skill('sd-caching')],
+    practice: [
+      skill('sd-caching'),
+      webChallenge('stale-cache-invalidation'),
+      webChallenge('cache-stampede'),
+    ],
     tracks: ['system-design'],
   },
   {
@@ -1167,7 +1178,12 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'distributed transactions',
       'saga pattern',
     ],
-    practice: [skill('sd-consistency')],
+    practice: [
+      skill('sd-consistency'),
+      webChallenge('idempotent-payments'),
+      webChallenge('send-email-after-commit'),
+      webChallenge('retry-storm-circuit-breaker'),
+    ],
     tracks: ['system-design'],
   },
   {
@@ -1632,11 +1648,11 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'Azure Monitor',
       'CloudWatch',
     ],
-    practice: [skill('sd-reliability')],
+    practice: [skill('sd-reliability'), webChallenge('trace-with-correlation-ids')],
     coverage: 'partial',
     gap: {
       notCovered:
-        'What to measure and alert on (golden signals, percentiles, SLOs) is practiced; building dashboards and alerts in a monitoring product is not.',
+        'What to measure and alert on (golden signals, percentiles, SLOs) and tracing a request through logs with correlation IDs are practiced; building dashboards and alerts in a monitoring product is not.',
       resources: [
         {
           label: 'Azure Monitor overview',
