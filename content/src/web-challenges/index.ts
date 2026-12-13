@@ -30,6 +30,16 @@ import * as idempotentPayments from './idempotent-payments/challenge';
 import * as connectionPoolExhaustion from './connection-pool-exhaustion/challenge';
 import * as deadlockInTransfers from './deadlock-in-transfers/challenge';
 import * as moneyAndTimeBugs from './money-and-time-bugs/challenge';
+import * as idorOrderAccess from './idor-order-access/challenge';
+import * as massAssignment from './mass-assignment/challenge';
+import * as sqlInjectionSearch from './sql-injection-search/challenge';
+import * as jwtValidation from './jwt-validation/challenge';
+import * as missingTimeouts from './missing-timeouts/challenge';
+import * as retryStormCircuitBreaker from './retry-storm-circuit-breaker/challenge';
+import * as staleCacheInvalidation from './stale-cache-invalidation/challenge';
+import * as cacheStampede from './cache-stampede/challenge';
+import * as zeroDowntimeColumnRename from './zero-downtime-column-rename/challenge';
+import * as traceWithCorrelationIds from './trace-with-correlation-ids/challenge';
 
 export interface WebChallengeEntry {
   readonly source: WebChallengeSource;
@@ -60,6 +70,17 @@ export const WEB_CHALLENGES: readonly WebChallengeEntry[] = [
   connectionPoolExhaustion,
   deadlockInTransfers,
   moneyAndTimeBugs,
+  // Enterprise incidents: security, resilience, caching, schema changes, observability
+  idorOrderAccess,
+  massAssignment,
+  sqlInjectionSearch,
+  jwtValidation,
+  missingTimeouts,
+  retryStormCircuitBreaker,
+  staleCacheInvalidation,
+  cacheStampede,
+  zeroDowntimeColumnRename,
+  traceWithCorrelationIds,
   // Frontend (Angular)
   shoppingCart,
   employeeDirectory,
