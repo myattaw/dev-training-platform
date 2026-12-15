@@ -17,6 +17,7 @@ const MONOGRAMS: Readonly<Record<string, string>> = {
   aws: 'AWS',
   'engineering-practices': 'ENG',
   'power-platform': 'PP',
+  linux: 'LX',
   python: 'PY',
   django: 'DJ',
   java: 'JA',

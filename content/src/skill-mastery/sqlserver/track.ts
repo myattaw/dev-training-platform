@@ -1,5 +1,6 @@
 import type { TrackSource } from '@pracstack/content-model';
 import { advancedQueryFamilies } from './advanced';
+import { agentJobFamilies } from './agent-jobs';
 import { ssisFamilies, ssrsFamilies } from './integration-reporting';
 import { dataModelingFamilies } from './modeling';
 import { performanceFamilies } from './performance';
@@ -20,7 +21,7 @@ export const sqlServerTrack: TrackSource = {
   name: 'SQL Server (T-SQL)',
   category: 'databases',
   description:
-    'Microsoft SQL Server and T-SQL: querying, joins and window functions, stored procedures and error handling, transactions and concurrency, indexing and query performance, table design, and SSIS and SSRS.',
+    'Microsoft SQL Server and T-SQL: querying, joins and window functions, stored procedures and error handling, transactions and concurrency, indexing and query performance, table design, SSIS and SSRS, and scheduling with SQL Server Agent.',
   topics: [
     {
       id: 'mssql-querying-data',
@@ -109,9 +110,9 @@ export const sqlServerTrack: TrackSource = {
     },
     {
       id: 'mssql-integration-reporting',
-      name: 'Integration and reporting',
+      name: 'Integration, scheduling and reporting',
       description:
-        'Move and transform data with SSIS packages and publish paginated reports with SSRS.',
+        'Move and transform data with SSIS packages, schedule them with SQL Server Agent, and publish paginated reports with SSRS.',
       skills: [
         {
           id: 'mssql-ssis',
@@ -120,6 +121,14 @@ export const sqlServerTrack: TrackSource = {
           description:
             'Control and data flow, Lookups and error outputs, data conversion, incremental loads and slowly changing dimensions, parameters and environments, performance, and deploying and troubleshooting through the SSIS catalog.',
           questions: ssisFamilies,
+        },
+        {
+          id: 'mssql-agent-jobs',
+          prerequisites: ['mssql-ssis'],
+          name: 'SQL Server Agent jobs and environments',
+          description:
+            'Jobs, steps and schedules, running SSIS packages from the catalog, environments and environment references across development, test and production, proxies and credentials, operators, alerts and notifications, job history and troubleshooting failed jobs.',
+          questions: agentJobFamilies,
         },
         {
           id: 'mssql-ssrs',

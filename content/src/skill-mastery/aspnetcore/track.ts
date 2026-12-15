@@ -1,6 +1,7 @@
 import type { TrackSource } from '@pracstack/content-model';
 import { efCoreFamilies, testingArchitectureFamilies } from './data-architecture';
 import { httpRestFamilies, minimalApiRoutingFamilies } from './http-routing';
+import { iisHostingFamilies } from './iis-hosting';
 import { diConfigFamilies, middlewareFamilies } from './pipeline-di';
 import { securityFamilies, validationErrorFamilies } from './validation-security';
 
@@ -16,7 +17,7 @@ export const aspnetCoreTrack: TrackSource = {
   name: 'ASP.NET Core',
   category: 'frameworks',
   description:
-    'Build web APIs with ASP.NET Core on .NET 10: HTTP and REST design, minimal APIs and routing, middleware, dependency injection and configuration, validation and error handling, security, EF Core data access, testing and architecture. HTTP, middleware and DI questions run a real ASP.NET Core app and check its actual responses.',
+    'Build web APIs with ASP.NET Core on .NET 10: HTTP and REST design, minimal APIs and routing, middleware, dependency injection and configuration, validation and error handling, security, EF Core data access, testing and architecture, and hosting on IIS. HTTP, middleware and DI questions run a real ASP.NET Core app and check its actual responses.',
   topics: [
     {
       id: 'aspnet-web-api-fundamentals',
@@ -108,6 +109,22 @@ export const aspnetCoreTrack: TrackSource = {
           description:
             'Unit and integration tests, test doubles, TDD and BDD, service layers, DTOs versus entities, repositories over EF Core, clean architecture, modular monoliths and the outbox pattern.',
           questions: testingArchitectureFamilies,
+        },
+      ],
+    },
+    {
+      id: 'aspnet-hosting',
+      name: 'Hosting and deployment',
+      description:
+        'Install, configure and troubleshoot web applications on Windows Server and IIS.',
+      skills: [
+        {
+          id: 'aspnet-iis-hosting',
+          prerequisites: ['aspnet-middleware-pipeline'],
+          name: 'Hosting on IIS',
+          description:
+            'IIS sites, bindings and host headers, application pools and their identities, installing an application and the ASP.NET Core Hosting Bundle, in-process and out-of-process hosting, `web.config`, HTTPS certificates, logs, and diagnosing 500.30, 502.5 and 503 errors.',
+          questions: iisHostingFamilies,
         },
       ],
     },

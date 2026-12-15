@@ -41,6 +41,8 @@ export const DOC_HOSTS: readonly string[] = [
   'docs.github.com',
   'semver.org',
   '12factor.net',
+  'docs.redhat.com',
+  'man7.org',
 ];
 
 /** Lessons should be read in one sitting: warn outside this range (minutes). */

@@ -90,14 +90,15 @@ catalog.
 | Track | Skills | How answers are verified |
 | --- | --- | --- |
 | C# (`csharp`) | 15: value and reference types, nullable types, pattern matching, collections, OOP, records and immutability, methods and generics, delegates and events, LINQ, deferred execution, exceptions, async, unit testing and TDD, dependency injection and SOLID, refactoring | Every C# snippet is compiled, and every program run, by the real C# runner (`content/src/checks/csharp-snippets.spec.ts`) |
-| ASP.NET Core (`aspnet-core`) | 8: HTTP and REST, minimal APIs and routing, middleware, DI and configuration, validation and errors, security, EF Core, testing and architecture | C# compiled against the ASP.NET Core framework; HTTP, middleware, DI and authorization questions run a real app on loopback. EF Core and design questions are reviewed reasoning |
-| SQL Server (`sql-server`) | 9: querying, joins and aggregation, advanced queries, programming, transactions, performance, data modeling, SSIS, SSRS | 20 runnable T-SQL questions (querying, joins, advanced queries) run on a real SQL Server where available (locally; not yet on AWS); the rest are reviewed reasoning (see [sql.md](sql.md)) |
+| ASP.NET Core (`aspnet-core`) | 9: HTTP and REST, minimal APIs and routing, middleware, DI and configuration, validation and errors, security, EF Core, testing and architecture, hosting on IIS | C# compiled against the ASP.NET Core framework; HTTP, middleware, DI and authorization questions run a real app on loopback. EF Core, design and IIS questions are reviewed reasoning |
+| SQL Server (`sql-server`) | 10: querying, joins and aggregation, advanced queries, programming, transactions, performance, data modeling, SSIS, SQL Server Agent jobs and environments, SSRS | 20 runnable T-SQL questions (querying, joins, advanced queries) run on a real SQL Server where available (locally; not yet on AWS); the rest are reviewed reasoning (see [sql.md](sql.md)) |
 | Azure (`azure`) | 5: identity and security, Functions, Service Bus, Logic Apps and integration, Azure DevOps pipelines | Reviewed reasoning with realistic artifacts; no Azure account is used |
-| Engineering practices (`engineering-practices`) | 5: Git, CI/CD, testing, agile and SDLC, secure coding | Reviewed reasoning; the C# test-double and security snippets are compiled and run |
-| Power Platform (`power-platform`) | 6: Power Apps, Power Automate, Dataverse, Dynamics 365, ALM and governance, Power BI | Reviewed reasoning; no Microsoft tenant is used |
+| Engineering practices (`engineering-practices`) | 10: Git, CI/CD, testing, test plans and execution, secure coding, agile and SDLC, systems analysis and design, program documentation, file organization and access methods, XML | Reviewed reasoning; the C# test-double and security snippets are compiled and run, and so are any TypeScript programs in the file organization questions |
+| Power Platform (`power-platform`) | 7: Power Apps, Power Automate, Microsoft 365 integration (Forms, SharePoint, Teams), Dataverse, Dynamics 365, ALM and governance, Power BI | Reviewed reasoning; no Microsoft tenant is used |
+| Linux and RHEL (`linux`) | 6: shell and files, users and permissions, processes, services and logs, RHEL administration, database administration on RHEL, ODBC | Reviewed reasoning with terminal output and configuration files; there is no shell sandbox |
 
 Every skill has at least 15 questions, at least two at each tier and at least seven at tiers 4–5
-(`content/src/content.spec.ts`). Not written yet: hands-on Microsoft tenant labs.
+(`content/src/content.spec.ts`). Not written yet: hands-on Microsoft tenant labs, and a Linux shell sandbox.
 
 ## Learning roadmaps
 

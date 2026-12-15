@@ -38,6 +38,8 @@ contain no secrets: only names and ids that the catalogs already publish.
 | SQL Server Database Developer | Available |
 | Azure Developer | Available |
 | Power Platform Developer | Available |
+| Programmer Analyst | Available (public-sector style: analysis, structured programming, documentation, testing, OS, files, RHEL and ODBC) |
+| SQL Server and Power Platform Application Developer | Available (SQL Server, SSIS and Agent, IIS, Power Automate, Power BI, Forms and Microsoft 365, test plans, GitHub, XML) |
 | Enterprise Application Developer | Coming soon |
 | Power Platform Solution Architect | Coming soon |
 
@@ -141,9 +143,9 @@ something, which drives preparation priority:
 
 | Requirement level | From | Priority |
 | --- | --- | --- |
-| Required | Requirements / Minimum qualifications / What we're looking for…, or "required", "must have", "strong", "proficiency" | High |
+| Required | Requirements / Minimum qualifications / What we're looking for / Knowledge(s), skills and abilities (required)…, or "required", "must have", "strong", "proficiency" | High |
 | Core responsibility | Responsibilities / What will you do? / In this role…, or a line starting with a work verb ("Write", "Maintain", "Debug") | High |
-| Preferred | Preferred qualifications / Nice to have, or "preferred", "is a plus", "an advantage" | Medium |
+| Preferred | Preferred qualifications / Nice to have / Preferences will be given to candidates who…, or "preferred", "is a plus", "an advantage" | Medium |
 | General familiarity | "familiarity with", "exposure to", "basic knowledge of" | Low |
 | One of several options | "X or Y", or examples ("such as", "e.g.") | The group's level, for the chosen option only |
 | Mentioned | About us, Benefits… | Low |

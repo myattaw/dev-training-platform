@@ -1,4 +1,6 @@
 import type { LessonSource } from '@pracstack/content-model';
+import { dataFormatsLessons } from './data-formats';
+import { analysisDocsLessons } from './analysis-docs';
 import { doc, fragment, text, ts, yaml } from '../helpers';
 
 export const engineeringLessons: readonly LessonSource[] = [
@@ -1242,4 +1244,6 @@ Consequences
       ),
     ],
   },
+  ...analysisDocsLessons,
+  ...dataFormatsLessons,
 ];

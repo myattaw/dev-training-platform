@@ -1,4 +1,5 @@
 import type { LessonSource } from '@pracstack/content-model';
+import { agentJobLessons } from './agent-jobs';
 import { doc, fragment, sql, text } from '../helpers';
 
 const TICKETS = text(`TicketId  Title         Priority  Assignee  Estimate
@@ -2316,4 +2317,5 @@ WHERE a.UserName = @UserName
       ),
     ],
   },
+  ...agentJobLessons,
 ];

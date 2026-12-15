@@ -21,7 +21,9 @@ import {
   JAVA_BACKEND_POSTING,
   ORACLE_PLSQL_DEVELOPER_POSTING,
   POWER_PLATFORM_POSTING,
+  PROGRAMMER_ANALYST_POSTING,
   SQL_SERVER_DEVELOPER_POSTING,
+  SQL_SERVER_POWER_PLATFORM_POSTING,
 } from './fixtures/job-postings';
 import { TAXONOMY } from './taxonomy';
 
@@ -289,7 +291,8 @@ describe('study plan for the enterprise posting (real content)', () => {
     const p = plan({ format: 'enterprise', interviewDate: '2026-03-09', dailyMinutes: 120 });
     const scheduled = p.days.flatMap((d) => d.items);
     const firstTen = scheduled.slice(0, 10);
-    expect(firstTen.filter((i) => i.style === 'algorithm')).toEqual([]);
+    // At most one short algorithm challenge, used to fill the end of a day.
+    expect(firstTen.filter((i) => i.style === 'algorithm').length).toBeLessThanOrEqual(1);
     expect(scheduled.some((i) => i.style === 'enterprise')).toBe(true);
     const keys = scheduled.map((i) => i.key);
     for (const k of ['challenge:reverse-string:csharp', 'challenge:balanced-brackets:csharp']) {
@@ -307,9 +310,12 @@ describe('study plan for the enterprise posting (real content)', () => {
       'aspnet-mvc',
       'os-fundamentals',
       'technical-documentation',
-      'systems-analysis',
     ])
       expect(keys, id).toContain(`external:${id}`);
+    // Systems analysis and file organization now have their own practice.
+    for (const key of ['skill:eng-systems-analysis', 'skill:eng-file-organization'])
+      expect(keys, key).toContain(key);
+    expect(keys).not.toContain('external:systems-analysis');
     const mvc = p.path.find((i) => i.key === 'external:aspnet-mvc');
     expect(mvc?.resources?.[0]?.url).toMatch(/^https:\/\/learn\.microsoft\.com\//);
   });
@@ -334,9 +340,84 @@ describe('study plan for the enterprise posting (real content)', () => {
     expect(focus?.matchedTermIds.length).toBeGreaterThanOrEqual(2);
     expect([
       'enterprise-application-developer',
+      'programmer-analyst',
       'dotnet-backend-developer',
       'sql-server-database-developer',
       'csharp-dotnet-developer',
     ]).toContain(focus?.role.id);
+  });
+});
+
+describe('public-sector programmer analyst posting (knowledge statements, preferences)', () => {
+  const a = analyze(PROGRAMMER_ANALYST_POSTING);
+
+  it('finds every knowledge statement PracStack can practice, as required', () => {
+    for (const id of [
+      'os-fundamentals',
+      'file-organization',
+      'technical-documentation',
+      'structured-programming',
+      'sdlc',
+      'systems-analysis',
+      'software-testing',
+      'debugging',
+      'application-maintenance',
+    ])
+      expect(levelOf(a, id), id).toBe('required');
+  });
+
+  it('keeps RHEL database administration and ODBC preferred', () => {
+    for (const id of ['rhel', 'database-administration', 'odbc'])
+      expect(levelOf(a, id), id).toBe('preferred');
+    expect(term(a, 'linux')).toBeUndefined();
+  });
+
+  it('has direct practice for every detected term', () => {
+    for (const t of a.terms) expect(t.term.practice.length, t.term.id).toBeGreaterThan(0);
+  });
+
+  it('lists communication as a qualification, not practice', () => {
+    expect(a.qualifications.map((q) => q.kind)).toContain('communication');
+  });
+
+  it('infers the Programmer Analyst role', () => {
+    const focus = inferFocus(planRequirements(a, TAXONOMY), ROLES);
+    expect(focus?.role.id).toBe('programmer-analyst');
+  });
+});
+
+describe('SQL Server and Power Platform posting', () => {
+  const a = analyze(SQL_SERVER_POWER_PLATFORM_POSTING);
+
+  it('finds SQL Server, SSIS, job scheduling, stored procedures, IIS and test plans as required', () => {
+    for (const id of [
+      'sql-server',
+      'ssis',
+      'job-scheduling',
+      'stored-procedures',
+      'iis',
+      'test-planning',
+      'power-platform',
+    ])
+      expect(levelOf(a, id), id).toBe('required');
+  });
+
+  it('finds GitHub, XML and Microsoft 365 as familiarity', () => {
+    for (const id of ['git', 'xml', 'microsoft-365'])
+      expect(levelOf(a, id), id).toBe('familiarity');
+  });
+
+  it('reads "Forms" as Microsoft Forms next to Power Platform words', () => {
+    expect(term(a, 'microsoft-forms')).toMatchObject({ confidence: 'low' });
+    expect(term(analyze('Experience building web forms.'), 'microsoft-forms')).toBeUndefined();
+  });
+
+  it('has direct practice for every detected term', () => {
+    for (const t of a.terms) expect(t.term.practice.length, t.term.id).toBeGreaterThan(0);
+  });
+
+  it('infers the SQL Server and Power Platform role', () => {
+    const focus = inferFocus(planRequirements(a, TAXONOMY), ROLES);
+    expect(focus?.role.id).toBe('sql-server-power-platform-developer');
   });
 });

@@ -777,7 +777,7 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     label: 'SSIS',
     category: 'database',
     aliases: ['SQL Server Integration Services'],
-    practice: [skill('mssql-ssis')],
+    practice: [skill('mssql-ssis'), skill('mssql-agent-jobs')],
     gap: {
       notCovered:
         'Knowledge questions only: building, deploying and running SSIS packages in Visual Studio and the SSIS catalog is not practiced.',
@@ -876,15 +876,102 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     practice: [skill('mssql-data-modeling')],
     tracks: ['sql-server'],
   },
+  {
+    id: 'sql-server-agent',
+    label: 'SQL Server Agent',
+    category: 'database',
+    aliases: ['SQL Server Agent jobs', 'SQL Agent', 'SQL Agent jobs'],
+    practice: [skill('mssql-agent-jobs')],
+    tracks: ['sql-server'],
+    gap: {
+      notCovered:
+        'Knowledge questions only: creating and running jobs on a real SQL Server instance is not practiced.',
+      resources: [
+        {
+          label: 'SQL Server Agent documentation',
+          url: 'https://learn.microsoft.com/en-us/ssms/agent/sql-server-agent',
+        },
+      ],
+    },
+  },
+  {
+    id: 'job-scheduling',
+    label: 'job scheduling',
+    category: 'database',
+    aliases: ['scheduled jobs', 'batch scheduling', 'batch jobs', 'cron jobs'],
+    practice: [skill('mssql-agent-jobs'), skill('linux-processes-services')],
+    note: 'Practiced for SQL Server Agent and for cron and systemd timers on Linux. Enterprise schedulers (Control-M, Autosys) are not covered.',
+  },
+  {
+    id: 'database-administration',
+    label: 'database administration',
+    category: 'database',
+    aliases: ['database administrator', 'database admin', 'DBA'],
+    matchCase: ['DBA'],
+    practice: [
+      skill('linux-rhel-database-admin'),
+      skill('mssql-agent-jobs'),
+      skill('mssql-performance'),
+      skill('mssql-transactions'),
+    ],
+    coverage: 'partial',
+    gap: {
+      notCovered:
+        'Installing, backing up, patching and monitoring database servers are practiced as scenarios; you do not administer a live server on PracStack, and high availability (clustering, replication, Always On) is not covered.',
+      resources: [
+        {
+          label: 'PostgreSQL: Server Administration',
+          url: 'https://www.postgresql.org/docs/current/admin.html',
+        },
+      ],
+    },
+  },
+  {
+    id: 'odbc',
+    label: 'ODBC',
+    category: 'database',
+    aliases: ['Open Database Connectivity', 'unixODBC'],
+    matchCase: ['ODBC'],
+    practice: [skill('linux-odbc')],
+    tracks: ['linux'],
+    gap: {
+      notCovered:
+        'Knowledge questions only: installing drivers and connecting to a real database through ODBC is not practiced.',
+      resources: [
+        {
+          label: 'Microsoft ODBC Driver for SQL Server on Linux',
+          url: 'https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server',
+        },
+      ],
+    },
+  },
 
   /* ---------------- Testing ---------------- */
   {
     id: 'software-testing',
     label: 'software testing',
     category: 'testing',
-    aliases: ['testing', 'quality assurance', 'test plans', 'test cases'],
+    aliases: ['testing', 'quality assurance', 'testing methodologies', 'testing methodology'],
     variants: ['test'],
-    practice: [skill('eng-testing'), skill('cs-unit-testing')],
+    practice: [skill('eng-testing'), skill('eng-test-planning'), skill('cs-unit-testing')],
+    tracks: ['engineering-practices'],
+  },
+  {
+    id: 'test-planning',
+    label: 'test plans',
+    category: 'testing',
+    aliases: [
+      'test plan',
+      'test cases',
+      'test case',
+      'test scripts',
+      'user acceptance testing',
+      'acceptance testing',
+      'defect tracking',
+    ],
+    variants: ['UAT'],
+    matchCase: ['UAT'],
+    practice: [skill('eng-test-planning')],
     tracks: ['engineering-practices'],
   },
   {
@@ -1061,13 +1148,16 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     id: 'systems-analysis',
     label: 'systems analysis and design',
     category: 'practice',
-    aliases: ['system analysis and design', 'systems analysis', 'systems analyst'],
-    practice: [],
-    relatedPractice: [skill('eng-agile-sdlc')],
-    gap: {
-      notCovered:
-        'Analyzing a business process and producing design specifications (use cases, data flows, interface designs) is not practiced. The SDLC skill covers where analysis fits.',
-    },
+    aliases: [
+      'system analysis and design',
+      'systems analysis',
+      'systems analyst',
+      'programmer analyst',
+      'process analysis',
+      'business process analysis',
+    ],
+    practice: [skill('eng-systems-analysis'), skill('eng-agile-sdlc')],
+    tracks: ['engineering-practices'],
   },
 
   /* ---------------- DevOps and tooling ---------------- */
@@ -1121,6 +1211,84 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     aliases: ['source control', 'version control', 'source code control'],
     variants: ['GitHub', 'GitLab', 'Bitbucket'],
     practice: [skill('eng-git-workflow')],
+    tracks: ['engineering-practices'],
+  },
+  {
+    id: 'linux',
+    label: 'Linux',
+    category: 'devops',
+    aliases: ['Linux administration', 'Linux servers', 'Linux server', 'Linux command line'],
+    variants: ['Unix'],
+    practice: skills(
+      'linux-shell-files',
+      'linux-users-permissions',
+      'linux-processes-services',
+      'linux-rhel-admin',
+    ),
+    tracks: ['linux'],
+    gap: {
+      notCovered:
+        'Scenario questions only: you read terminal output and configuration files, but there is no shell to run commands in. Practice on a virtual machine as well.',
+      resources: [
+        {
+          label: 'Red Hat Enterprise Linux 9 documentation',
+          url: 'https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9',
+        },
+      ],
+    },
+  },
+  {
+    id: 'rhel',
+    label: 'Red Hat Enterprise Linux',
+    category: 'devops',
+    aliases: ['RedHat Enterprise Linux', 'Red Hat Linux', 'RedHat Linux'],
+    variants: ['RHEL', 'Red Hat', 'RedHat'],
+    matchCase: ['RHEL'],
+    practice: skills(
+      'linux-rhel-admin',
+      'linux-rhel-database-admin',
+      'linux-processes-services',
+      'linux-users-permissions',
+    ),
+    tracks: ['linux'],
+    gap: {
+      notCovered:
+        'Scenario questions only (dnf, systemd, firewalld, SELinux, storage): there is no RHEL machine to administer on PracStack. A free Red Hat Developer subscription gives you one to practice on.',
+      resources: [
+        {
+          label: 'Red Hat Enterprise Linux 9 documentation',
+          url: 'https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9',
+        },
+      ],
+    },
+  },
+  {
+    id: 'iis',
+    label: 'IIS',
+    category: 'devops',
+    aliases: ['Internet Information Services', 'IIS sites', 'Microsoft IIS'],
+    matchCase: ['IIS'],
+    practice: [skill('aspnet-iis-hosting')],
+    tracks: ['aspnet-core'],
+    gap: {
+      notCovered:
+        'Scenario questions only: installing and configuring sites on a real Windows Server is not practiced.',
+      resources: [
+        {
+          label: 'Host ASP.NET Core on Windows with IIS',
+          url: 'https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/',
+        },
+      ],
+    },
+  },
+  {
+    id: 'xml',
+    label: 'XML',
+    category: 'architecture',
+    aliases: ['Extensible Markup Language', 'XPath', 'XSLT', 'XML Schema'],
+    variants: ['XSD'],
+    matchCase: ['XML', 'XSD'],
+    practice: [skill('eng-xml')],
     tracks: ['engineering-practices'],
   },
   {
@@ -1256,6 +1424,71 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     note: 'Formerly Microsoft Flow.',
   },
   {
+    id: 'microsoft-forms',
+    label: 'Microsoft Forms',
+    category: 'business-apps',
+    aliases: ['MS Forms'],
+    ambiguity: {
+      aliases: ['Forms'],
+      context: [
+        'Power Platform',
+        'Power Automate',
+        'PowerBI',
+        'Power BI',
+        'Power Apps',
+        'Microsoft 365',
+        'Office 365',
+        'O365',
+        'M365',
+        'SharePoint',
+      ],
+      note: '“Forms” on its own counts as Microsoft Forms only next to Power Platform or Microsoft 365 words.',
+    },
+    matchCase: ['Forms'],
+    practice: [skill('pp-m365-integration')],
+    tracks: ['power-platform'],
+  },
+  {
+    id: 'sharepoint',
+    label: 'SharePoint',
+    category: 'business-apps',
+    aliases: ['SharePoint Online', 'SharePoint lists', 'SharePoint Server'],
+    practice: [skill('pp-m365-integration')],
+    tracks: ['power-platform'],
+    coverage: 'partial',
+    gap: {
+      notCovered:
+        'SharePoint lists and libraries as data for Power Apps and Power Automate are practiced; SharePoint administration and SharePoint Framework (SPFx) development are not.',
+      resources: [
+        {
+          label: 'SharePoint Framework overview',
+          url: 'https://learn.microsoft.com/en-us/sharepoint/dev/spfx/sharepoint-framework-overview',
+        },
+      ],
+    },
+  },
+  {
+    id: 'microsoft-365',
+    label: 'Microsoft 365',
+    category: 'business-apps',
+    aliases: ['Office 365', 'Microsoft Office 365', 'Microsoft Teams', 'Microsoft 365 environment'],
+    variants: ['O365', 'M365', 'MS 365'],
+    matchCase: ['O365', 'M365'],
+    practice: [skill('pp-m365-integration'), skill('pp-power-automate')],
+    tracks: ['power-platform'],
+    coverage: 'partial',
+    gap: {
+      notCovered:
+        'Building apps and flows on Forms, SharePoint, Teams, Outlook and Excel Online is practiced; Microsoft 365 administration and Microsoft Graph programming are not.',
+      resources: [
+        {
+          label: 'Microsoft Graph overview',
+          url: 'https://learn.microsoft.com/en-us/graph/overview',
+        },
+      ],
+    },
+  },
+  {
     id: 'dataverse',
     label: 'Dataverse',
     category: 'business-apps',
@@ -1356,6 +1589,8 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'maintain existing applications',
       'maintaining existing applications',
       'maintenance of existing',
+      'maintain application programs',
+      'maintain applications',
     ],
     variants: ['maintenance'],
     practice: [
@@ -1526,10 +1761,11 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'OS fundamentals',
       'OS concepts',
     ],
-    practice: [],
+    practice: skills('linux-shell-files', 'linux-users-permissions', 'linux-processes-services'),
+    tracks: ['linux'],
     gap: {
       notCovered:
-        'Processes, threads, memory, permissions and the command line are not practiced (C# async practice touches threads and tasks).',
+        'Practiced on Linux through scenarios (terminal output, permissions, processes, services); you do not run commands on a real machine, and Windows administration is not covered.',
     },
   },
   {
@@ -1544,16 +1780,8 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       'file systems',
       'file system',
     ],
-    practice: [],
-    gap: {
-      notCovered: 'Reading and writing files, file formats and access methods are not practiced.',
-      resources: [
-        {
-          label: 'File and stream I/O in .NET',
-          url: 'https://learn.microsoft.com/en-us/dotnet/standard/io/',
-        },
-      ],
-    },
+    practice: [skill('eng-file-organization')],
+    tracks: ['engineering-practices'],
   },
   {
     id: 'security-remediation',
@@ -1758,8 +1986,14 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     id: 'sdlc',
     label: 'SDLC',
     category: 'practice',
-    aliases: ['software development life cycle', 'software development lifecycle'],
-    practice: [skill('eng-agile-sdlc')],
+    aliases: [
+      'software development life cycle',
+      'software development lifecycle',
+      'project development cycle',
+      'project development life cycle',
+      'systems development life cycle',
+    ],
+    practice: [skill('eng-agile-sdlc'), skill('eng-systems-analysis')],
     tracks: ['engineering-practices'],
   },
   {
@@ -1779,11 +2013,19 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     id: 'technical-documentation',
     label: 'technical documentation',
     category: 'practice',
-    aliases: ['technical writing', 'technical docs', 'documentation'],
-    practice: [],
+    aliases: [
+      'technical writing',
+      'technical docs',
+      'documentation',
+      'program documentation',
+      'documentation procedures',
+    ],
+    practice: [skill('eng-documentation')],
+    tracks: ['engineering-practices'],
+    coverage: 'partial',
     gap: {
       notCovered:
-        'Writing documentation is not practiced or assessed on PracStack. Be ready to describe documents you have written: design specifications, runbooks, user guides.',
+        'You judge and improve comments, READMEs, runbooks, specifications and defect reports in scenarios; your own writing is not reviewed. Be ready to describe documents you have written: design specifications, runbooks, user guides.',
       resources: [
         {
           label: 'Microsoft Writing Style Guide',
