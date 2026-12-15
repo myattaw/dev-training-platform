@@ -83,14 +83,15 @@ describe('the real content', { timeout: 120_000 }, () => {
       expect.objectContaining({ id: 'python', skillCount: 18 }),
       expect.objectContaining({ id: 'java', skillCount: 18 }),
       expect.objectContaining({ id: 'swift', skillCount: 15 }),
-      expect.objectContaining({ id: 'aspnet-core', skillCount: 8 }),
+      expect.objectContaining({ id: 'aspnet-core', skillCount: 9 }),
       expect.objectContaining({ id: 'spring-boot', skillCount: 15 }),
       expect.objectContaining({ id: 'django', skillCount: 15 }),
-      expect.objectContaining({ id: 'sql-server', skillCount: 9 }),
+      expect.objectContaining({ id: 'sql-server', skillCount: 10 }),
       expect.objectContaining({ id: 'aws', skillCount: 5 }),
       expect.objectContaining({ id: 'azure', skillCount: 5 }),
-      expect.objectContaining({ id: 'power-platform', skillCount: 6 }),
-      expect.objectContaining({ id: 'engineering-practices', skillCount: 5 }),
+      expect.objectContaining({ id: 'power-platform', skillCount: 7 }),
+      expect.objectContaining({ id: 'linux', skillCount: 6 }),
+      expect.objectContaining({ id: 'engineering-practices', skillCount: 10 }),
     ]);
     expect(manifest.contentVersion).toMatch(/^[0-9a-f]{12}$/);
   });
@@ -195,6 +196,8 @@ describe('the real content', { timeout: 120_000 }, () => {
       ['python-backend-developer', 'available'],
       ['swift-developer-fundamentals', 'available'],
       ['associate-software-engineer', 'available'],
+      ['programmer-analyst', 'available'],
+      ['sql-server-power-platform-developer', 'available'],
       ['enterprise-application-developer', 'coming-soon'],
       ['power-platform-solution-architect', 'coming-soon'],
     ]);

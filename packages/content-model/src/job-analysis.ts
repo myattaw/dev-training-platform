@@ -508,11 +508,11 @@ const normalizeHeading = (s: string) =>
 const HEADINGS: readonly (readonly [PostingSection, RegExp])[] = [
   [
     'preferred',
-    /^(?:(?:preferred|desired|additional|bonus|nice[- ]to[- ]have|good[- ]to[- ]have)(?: (?:qualifications|skills|experience|requirements))?|nice[- ]to[- ]haves|bonus points|pluses|desirable|it's a plus if you have)$/,
+    /^(?:(?:preferred|desired|additional|bonus|nice[- ]to[- ]have|good[- ]to[- ]have)(?: (?:qualifications|skills|experience|requirements))?|nice[- ]to[- ]haves|bonus points|pluses|desirable|it's a plus if you have|preferences? (?:will be|is|are) given to (?:candidates|applicants)(?: who(?: possess| have)?)?)$/,
   ],
   [
     'required',
-    /^(?:requirements?|required(?: (?:qualifications|skills|experience))?|minimum (?:qualifications|requirements)|basic qualifications|qualifications|must[- ]haves?|what we're looking for|what we are looking for|what you(?:'ll| will)? (?:need|bring)|who you are|(?:technical )?skills(?: and (?:experience|qualifications))?|your (?:skills|experience|profile|background)|you have|requirements and qualifications|knowledge,? skills,? and abilities|experience(?: and qualifications)?|job requirements|education and experience)$/,
+    /^(?:requirements?|required(?: (?:qualifications|skills|experience))?|minimum (?:qualifications|requirements)|basic qualifications|qualifications|must[- ]haves?|what we're looking for|what we are looking for|what you(?:'ll| will)? (?:need|bring)|who you are|(?:technical )?skills(?: and (?:experience|qualifications))?|your (?:skills|experience|profile|background)|you have|requirements and qualifications|knowledges?,? skills,? and abilities(?: required)?|experience(?: and qualifications)?|job requirements|education and experience)$/,
   ],
   [
     'responsibilities',

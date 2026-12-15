@@ -9,6 +9,7 @@ import { djangoTrack } from './django/track';
 import { engineeringTrack } from './engineering/track';
 import { htmlTrack } from './html/track';
 import { javaTrack } from './java/track';
+import { linuxTrack } from './linux/track';
 import { oracleTrack } from './oracle/track';
 import { plsqlTrack } from './plsql/track';
 import { postgresqlTrack } from './postgresql/track';
@@ -39,5 +40,6 @@ export const TRACKS: readonly TrackSource[] = [
   awsTrack,
   azureTrack,
   powerPlatformTrack,
+  linuxTrack,
   engineeringTrack,
 ];

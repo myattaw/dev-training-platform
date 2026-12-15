@@ -121,3 +121,49 @@ Responsibilities
 Qualifications
 - 3 years of experience with Oracle databases and PL/SQL.
 - Experience with Unix shell scripting is a plus.`;
+
+/** A public-sector programmer analyst posting: civil-service style knowledge statements. */
+export const PROGRAMMER_ANALYST_POSTING = `KNOWLEDGES, SKILLS, AND ABILITIES REQUIRED:
+
+Knowledge of high-level programming languages and enterprise class application development tools.
+Knowledge of operating system facilities.
+Knowledge of computerized file organization and access techniques.
+Knowledge of program documentation procedures.
+Knowledge of structured programming.
+Knowledge of programmer productivity tools and aids.
+Knowledge of computerized problem-solving tools.
+Knowledge of all phases of the project development cycle.
+Knowledge of systems analysis and design techniques.
+Knowledge of state government or business application areas.
+Ability to work effectively as a member of a project team.
+Ability to communicate effectively.
+Ability to write clearly and effectively.
+Ability to design, develop, test, debug, and maintain application programs.
+
+Preferences will be given to candidates who:
+
+Experience with RedHat Enterprise Linux database administration
+Knowledge of ODBC`;
+
+/** A Microsoft-stack application developer posting: SQL Server, SSIS, IIS, Power Platform, O365. */
+export const SQL_SERVER_POWER_PLATFORM_POSTING = `KNOWLEDGE, SKILLS AND ABILITIES:
+Programming experience with relational databases, specifically SQL Server, including SSIS packages, Job Scheduling, Environment Management, custom ad-hoc queries, and analyzing stored procedures and functions
+Experience with software installation process and configuration of web-based applications involving IIS sites
+Experience with the Microsoft Power Platform, including Power Automate, PowerBI, and Forms
+Experience with software testing methodologies including creating and executing test plans
+Familiarity with GitHub
+Familiarity with developing in the Microsoft O365 environment
+Familiarity with Extensible Markup Language (XML)
+Able to accomplish tasks in a timely manner with limited supervision
+Able to work as a member of a team consisting of onsite and remote technical resources
+Comfortable working directly with end-user community for troubleshooting, training and process analysist
+Strong time management skills to balance multiple assignments across multiple projects at the same time
+Strong oral and written communication skills, including the ability to write clearly and effectively at a level appropriate to the target audience, which will include business users, senior business managers, project managers, and all levels of IT support and management
+Desire and commitment to a high level of support to the customer, establishing and maintaining a positive relationship.
+
+Preferences will be given to candidates who possess:
+
+Strong expertise in SQL background; demonstratable
+Experience developing or maintaining web applications in a Microsoft environment
+Experience with SSIS
+Experience with PowerBI/Power Platform`;

@@ -369,6 +369,21 @@ We run on Azure.`;
     });
   });
 
+  it('recognizes civil-service headings: knowledges, skills and abilities, and preferences', () => {
+    expect(levels('KNOWLEDGES, SKILLS, AND ABILITIES REQUIRED:\nKnowledge of Java.')).toEqual({
+      java: 'required',
+    });
+    expect(levels('Knowledge, Skills and Abilities:\nExperience with C#')).toEqual({
+      csharp: 'required',
+    });
+    expect(
+      levels('Preferences will be given to candidates who:\nExperience with SQL Server'),
+    ).toEqual({ 'sql-server': 'preferred' });
+    expect(
+      levels('Preferences will be given to candidates who possess:\nExperience with C#'),
+    ).toEqual({ csharp: 'preferred' });
+  });
+
   it('lets sentence wording override the section: "is a plus" inside Requirements is preferred', () => {
     const posting = `Requirements:
 - C# is required.

@@ -743,8 +743,8 @@ export const ROLES: readonly JobRole[] = [
     title: 'SQL Server Database Developer',
     summary: 'T-SQL querying and programming, transactions, performance and schema design.',
     description:
-      'Writes and tunes the T-SQL behind business applications: queries and reports, stored procedures, transactions under concurrency, indexes and schema design. ETL and reporting services (SSIS, SSRS) are part of many such roles but are not covered on PracStack yet.',
-    technologies: ['sql-server', 'sql', 'data-modeling', 'ssis', 'ssrs'],
+      'Writes and tunes the T-SQL behind business applications: queries and reports, stored procedures, transactions under concurrency, indexes and schema design, plus the ETL, scheduling and reporting around them (SSIS, SQL Server Agent, SSRS). SSIS, Agent and SSRS are knowledge questions: packages, jobs and reports are not built on a real server.',
+    technologies: ['sql-server', 'sql', 'data-modeling', 'ssis', 'sql-server-agent', 'ssrs'],
     competencies: [
       {
         id: 'querying',
@@ -784,9 +784,10 @@ export const ROLES: readonly JobRole[] = [
       },
       {
         id: 'etl-reporting',
-        name: 'ETL and reporting (SSIS, SSRS)',
-        description: 'Integration Services packages and Reporting Services reports.',
-        activities: skills('mssql-ssis', 'mssql-ssrs'),
+        name: 'ETL, scheduling and reporting (SSIS, Agent, SSRS)',
+        description:
+          'Integration Services packages, SQL Server Agent jobs and environments, and Reporting Services reports.',
+        activities: skills('mssql-ssis', 'mssql-agent-jobs', 'mssql-ssrs'),
       },
     ],
   },
@@ -1273,6 +1274,185 @@ export const ROLES: readonly JobRole[] = [
         name: 'Testing and debugging',
         description: 'Unit tests, reading stack traces and fixing common bugs.',
         activities: skills('java-testing', 'py-testing-debugging'),
+      },
+    ],
+  },
+  {
+    id: 'programmer-analyst',
+    version: 1,
+    status: 'available',
+    title: 'Programmer Analyst',
+    summary:
+      'Classic application programming: analysis and design, structured programs, documentation, testing, operating systems, files, and databases on Red Hat Enterprise Linux.',
+    description:
+      'The all-round application developer that public-sector and enterprise IT shops hire: analyzes what the business needs, designs, writes, tests, debugs, documents and maintains application programs, and works close to the operating system, files and databases. This path covers the knowledge such postings list, with Linux and RHEL database administration and ODBC for the many that run on Red Hat. Business-domain knowledge, communication and teamwork come from experience, not practice here.',
+    technologies: [
+      'structured-programming',
+      'sdlc',
+      'systems-analysis',
+      'technical-documentation',
+      'software-testing',
+      'debugging',
+      'os-fundamentals',
+      'file-organization',
+      'linux',
+      'rhel',
+      'database-administration',
+      'odbc',
+    ],
+    competencies: [
+      {
+        id: 'development-cycle',
+        name: 'The project development cycle',
+        description:
+          'Every phase of a development project, what each one produces, and how agile teams run them.',
+        activities: skills('eng-agile-sdlc'),
+      },
+      {
+        id: 'systems-analysis',
+        name: 'Systems analysis and design',
+        description:
+          'Requirements, use cases, data flow and entity-relationship models, and design specifications.',
+        activities: skills('eng-systems-analysis'),
+      },
+      {
+        id: 'structured-programming',
+        name: 'Structured programming and problem solving',
+        description:
+          'Sequence, selection and loops applied to real problems, in the language you choose.',
+        activities: [
+          challenge('reverse-string'),
+          challenge('balanced-brackets'),
+          challenge('apply-edit-commands'),
+        ],
+      },
+      {
+        id: 'testing-debugging',
+        name: 'Testing and debugging',
+        description:
+          'Test plans and test cases, defect reports, automated tests, and finding and fixing bugs.',
+        activities: [
+          ...skills('eng-test-planning', 'eng-testing'),
+          webChallenge('fix-broken-task-api'),
+        ],
+      },
+      {
+        id: 'documentation',
+        name: 'Program documentation',
+        description:
+          'Comments, READMEs, runbooks, change logs and user documentation written for their audience.',
+        activities: skills('eng-documentation'),
+      },
+      {
+        id: 'operating-system',
+        name: 'Operating system facilities',
+        description: 'The Linux shell, files, users and permissions, processes, services and logs.',
+        activities: skills(
+          'linux-shell-files',
+          'linux-users-permissions',
+          'linux-processes-services',
+        ),
+      },
+      {
+        id: 'file-organization',
+        name: 'File organization and access',
+        description:
+          'Sequential, indexed and hashed files, record layouts, and the indexes databases build on them.',
+        activities: skills('eng-file-organization'),
+      },
+      {
+        id: 'rhel-databases',
+        name: 'RHEL and database administration (preferred)',
+        description:
+          'Administering Red Hat Enterprise Linux, running database servers on it, and connecting applications through ODBC.',
+        activities: skills('linux-rhel-admin', 'linux-rhel-database-admin', 'linux-odbc'),
+      },
+      {
+        id: 'version-control',
+        name: 'Working in a project team',
+        description: 'Sharing and reviewing code through Git and pull requests.',
+        activities: skills('eng-git-workflow'),
+      },
+    ],
+  },
+  {
+    id: 'sql-server-power-platform-developer',
+    version: 1,
+    status: 'available',
+    title: 'SQL Server and Power Platform Application Developer',
+    summary:
+      'SQL Server with SSIS and Agent jobs, IIS-hosted web applications, Power Automate, Power BI and Microsoft 365, with test plans and GitHub.',
+    description:
+      'Supports and extends the business applications of a Microsoft shop: writes ad-hoc queries and analyzes stored procedures, runs SSIS packages on SQL Server Agent schedules across environments, installs and configures web applications on IIS, automates processes with Power Automate, Forms and SharePoint, reports with Power BI, and plans and runs the tests. Working with end users, training and customer relationships are part of such roles and come from experience, not practice here.',
+    technologies: [
+      'sql-server',
+      'stored-procedures',
+      'ssis',
+      'sql-server-agent',
+      'iis',
+      'power-platform',
+      'power-automate',
+      'power-bi',
+      'microsoft-forms',
+      'microsoft-365',
+      'test-planning',
+      'git',
+      'xml',
+    ],
+    competencies: [
+      {
+        id: 'sql-querying',
+        name: 'SQL Server querying',
+        description: 'Ad-hoc queries: filtering, joins, aggregation, CTEs and window functions.',
+        activities: skills('mssql-querying', 'mssql-joins-aggregation', 'mssql-advanced-queries'),
+      },
+      {
+        id: 'stored-procedures',
+        name: 'Stored procedures and functions',
+        description:
+          'Reading and analyzing stored procedures and functions, error handling and transactions.',
+        activities: skills('mssql-programming', 'mssql-transactions'),
+      },
+      {
+        id: 'ssis-scheduling',
+        name: 'SSIS, job scheduling and environments',
+        description:
+          'Integration Services packages, SQL Server Agent jobs and schedules, and environments from development to production.',
+        activities: skills('mssql-ssis', 'mssql-agent-jobs'),
+      },
+      {
+        id: 'iis-web-apps',
+        name: 'Web applications on IIS',
+        description:
+          'Installing and configuring IIS sites and application pools, and the Microsoft web stack they host.',
+        activities: [
+          ...skills('aspnet-iis-hosting', 'aspnet-http-rest'),
+          webChallenge('employee-rest-api', 'aspnetcore'),
+        ],
+      },
+      {
+        id: 'power-platform',
+        name: 'Power Automate and Power BI',
+        description: 'Cloud flows, and data models and DAX for reports.',
+        activities: skills('pp-power-automate', 'pp-power-bi'),
+      },
+      {
+        id: 'microsoft-365',
+        name: 'Forms, SharePoint and Microsoft 365',
+        description: 'Microsoft Forms, SharePoint lists, Teams and Outlook in apps and flows.',
+        activities: skills('pp-m365-integration'),
+      },
+      {
+        id: 'testing',
+        name: 'Test plans and testing methods',
+        description: 'Writing and executing test plans and test cases, and reporting defects.',
+        activities: skills('eng-test-planning', 'eng-testing'),
+      },
+      {
+        id: 'github-xml',
+        name: 'GitHub and XML',
+        description: 'Git and pull requests on GitHub, and reading and querying XML.',
+        activities: skills('eng-git-workflow', 'eng-xml'),
       },
     ],
   },

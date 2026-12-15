@@ -164,6 +164,8 @@ export const RESOURCE_HOSTS: readonly string[] = [
   'hibernate.org',
   'docs.djangoproject.com',
   'www.django-rest-framework.org',
+  'docs.redhat.com',
+  'www.postgresql.org',
 ];
 
 /** The host of an https URL, or '' when it is not one. */

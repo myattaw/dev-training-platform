@@ -1,4 +1,5 @@
 import type { LessonSource } from '@pracstack/content-model';
+import { iisLessons } from './iis';
 import { csharp, doc, fragment, text } from '../helpers';
 
 export const aspnetCoreLessons: readonly LessonSource[] = [
@@ -2910,4 +2911,5 @@ await db.SaveChangesAsync();   // both rows, one transaction`,
       ),
     ],
   },
+  ...iisLessons,
 ];

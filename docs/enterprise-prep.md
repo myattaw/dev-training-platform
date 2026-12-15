@@ -13,7 +13,7 @@ what each part needs to run on AWS.
 | C# Skill Mastery questions | Every C# snippet is compiled, and every program is run, by the same runner at content-check time (`content/src/checks/csharp-snippets.spec.ts`) |
 | ASP.NET Core Skill Mastery questions | Compiled against the ASP.NET Core shared framework; HTTP and dependency-injection questions run a real app |
 | SQL Server (T-SQL) | Runnable questions (querying skills) run on a real SQL Server where one is available: locally, SQL Server Developer in Docker; not yet on AWS. The other questions are reviewed reasoning (see "SQL Server" below) |
-| Azure, Power Platform, engineering practices | **Not executed.** Scenario-based questions with realistic artifacts; no Azure, Microsoft 365 or Power Platform tenant is used |
+| Azure, Power Platform, Linux and RHEL, IIS, engineering practices | **Not executed.** Scenario-based questions with realistic artifacts; no Azure, Microsoft 365 or Power Platform tenant, Linux machine or IIS server is used |
 
 Questions that are not machine-checked say so in their track description, and no page
 claims execution that does not happen.

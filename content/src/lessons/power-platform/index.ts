@@ -1,4 +1,5 @@
 import type { LessonSource } from '@pracstack/content-model';
+import { m365Lessons } from './m365';
 import { doc, fragment, json, text, ts } from '../helpers';
 
 export const powerPlatformLessons: readonly LessonSource[] = [
@@ -1328,4 +1329,5 @@ COUNTROWS (
       ),
     ],
   },
+  ...m365Lessons,
 ];

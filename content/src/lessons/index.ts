@@ -14,6 +14,7 @@ import { djangoLessons } from './django';
 import { engineeringLessons } from './engineering-practices';
 import { htmlLessons } from './html';
 import { javaLessons } from './java';
+import { linuxLessons } from './linux';
 import { oracleSqlLessons } from './oracle-sql';
 import { plsqlLessons } from './oracle-plsql';
 import { postgresqlLessons } from './postgresql';
@@ -52,5 +53,6 @@ export const LESSONS: readonly LessonSource[] = [
   ...awsLessons,
   ...azureLessons,
   ...powerPlatformLessons,
+  ...linuxLessons,
   ...engineeringLessons,
 ];

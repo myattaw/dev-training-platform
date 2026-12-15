@@ -2,6 +2,7 @@ import type { TrackSource } from '@pracstack/content-model';
 import { almFamilies, powerBiFamilies, powerBiSelectFamilies } from './alm-bi';
 import { powerAppsFamilies, powerAutomateFamilies } from './apps-automate';
 import { dataverseFamilies, dataverseSelectFamilies, dynamicsFamilies } from './dataverse-d365';
+import { m365Families } from './m365';
 
 /**
  * Microsoft Power Platform. PracStack has no connection to a Microsoft tenant, so
@@ -14,7 +15,7 @@ export const powerPlatformTrack: TrackSource = {
   name: 'Power Platform',
   category: 'enterprise',
   description:
-    'Scenario-based assessments for Microsoft Power Platform: Power Apps and Power Fx, Power Automate cloud flows, Dataverse data modeling and security, ALM and governance, Dynamics 365 extensibility and Power BI modeling with DAX. You reason about formulas, flow definitions, designs and DAX shown in each question; nothing runs in a Microsoft environment. Hands-on labs would need a Microsoft tenant, which PracStack does not provide.',
+    'Scenario-based assessments for Microsoft Power Platform: Power Apps and Power Fx, Power Automate cloud flows, Microsoft 365 integration (Forms, SharePoint, Teams and Outlook), Dataverse data modeling and security, ALM and governance, Dynamics 365 extensibility and Power BI modeling with DAX. You reason about formulas, flow definitions, designs and DAX shown in each question; nothing runs in a Microsoft environment. Hands-on labs would need a Microsoft tenant, which PracStack does not provide.',
   topics: [
     {
       id: 'pp-apps-automation',
@@ -35,6 +36,14 @@ export const powerPlatformTrack: TrackSource = {
           description:
             'Trigger types and trigger conditions, expressions, approvals, loops and concurrency, Try/Catch/Finally with run-after, retries, idempotency and child flows.',
           questions: powerAutomateFamilies,
+        },
+        {
+          id: 'pp-m365-integration',
+          prerequisites: ['pp-power-automate'],
+          name: 'Microsoft 365 integration: Forms, SharePoint and Teams',
+          description:
+            'Microsoft Forms responses in flows, SharePoint lists and libraries as data sources, delegation and column types, permissions and sharing, Teams and Outlook connectors, Excel Online tables, and when to choose SharePoint or Dataverse.',
+          questions: m365Families,
         },
       ],
     },
