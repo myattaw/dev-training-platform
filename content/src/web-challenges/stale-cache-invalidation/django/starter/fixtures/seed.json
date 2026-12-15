@@ -1,0 +1,22 @@
+[
+  {"model":"catalog.product","pk":1,"fields":{"name":"Oak Writing Desk","category":"desks","price_usd":"299.00"}},
+  {"model":"catalog.product","pk":2,"fields":{"name":"Walnut Executive Desk","category":"desks","price_usd":"449.00"}},
+  {"model":"catalog.product","pk":3,"fields":{"name":"Mesh Task Chair","category":"chairs","price_usd":"189.00"}},
+  {"model":"catalog.product","pk":4,"fields":{"name":"Lounge Chair","category":"chairs","price_usd":"349.00"}},
+  {"model":"catalog.product","pk":5,"fields":{"name":"Brass Desk Lamp","category":"lamps","price_usd":"49.00"}},
+  {"model":"catalog.product","pk":6,"fields":{"name":"Arc Floor Lamp","category":"lamps","price_usd":"129.00"}},
+  {"model":"catalog.product","pk":7,"fields":{"name":"Standing Desk Frame","category":"desks","price_usd":"599.00"}},
+  {"model":"catalog.product","pk":8,"fields":{"name":"Oak Bookshelf","category":"storage","price_usd":"159.00"}},
+  {"model":"catalog.product","pk":9,"fields":{"name":"Rolling Filing Cabinet","category":"storage","price_usd":"219.00"}},
+  {"model":"catalog.product","pk":10,"fields":{"name":"Monitor Riser","category":"accessories","price_usd":"39.00"}},
+  {"model":"catalog.product","pk":11,"fields":{"name":"Cable Management Tray","category":"accessories","price_usd":"25.00"}},
+  {"model":"catalog.product","pk":12,"fields":{"name":"Wool Desk Mat","category":"accessories","price_usd":"19.00"}},
+  {"model":"catalog.product","pk":13,"fields":{"name":"Floating Wall Shelf","category":"shelving","price_usd":"59.00"}},
+  {"model":"catalog.product","pk":14,"fields":{"name":"Plant Stand","category":"decor","price_usd":"45.00"}},
+  {"model":"catalog.product","pk":15,"fields":{"name":"Framed Print","category":"decor","price_usd":"85.00"}},
+  {"model":"catalog.product","pk":16,"fields":{"name":"Footrest","category":"ergonomics","price_usd":"35.00"}},
+  {"model":"catalog.product","pk":17,"fields":{"name":"Wrist Rest","category":"ergonomics","price_usd":"15.00"}},
+  {"model":"catalog.product","pk":18,"fields":{"name":"Coat Rack","category":"entryway","price_usd":"75.00"}},
+  {"model":"catalog.product","pk":19,"fields":{"name":"Umbrella Stand","category":"entryway","price_usd":"29.00"}},
+  {"model":"catalog.product","pk":20,"fields":{"name":"Pendant Light","category":"lighting","price_usd":"159.00"}}
+]

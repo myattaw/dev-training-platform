@@ -1,0 +1,122 @@
+[
+  {
+    "model": "accounts.account",
+    "pk": 1,
+    "fields": {
+      "username": "nora",
+      "display_name": "Nora Lindqvist",
+      "email": "nora@example.com",
+      "phone": "+1 312 555 0141",
+      "marketing_opt_in": false,
+      "role": "customer",
+      "credit_limit_cents": 50000,
+      "balance_cents": 1250,
+      "email_verified": true
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 2,
+    "fields": {
+      "username": "omar",
+      "display_name": "Omar Rahman",
+      "email": "omar@example.com",
+      "phone": "+1 415 555 0142",
+      "marketing_opt_in": true,
+      "role": "customer",
+      "credit_limit_cents": 50000,
+      "balance_cents": 0,
+      "email_verified": false
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 3,
+    "fields": {
+      "username": "pia",
+      "display_name": "Pia Novak",
+      "email": "pia@example.com",
+      "phone": null,
+      "marketing_opt_in": true,
+      "role": "customer",
+      "credit_limit_cents": 25000,
+      "balance_cents": 4800,
+      "email_verified": true
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 4,
+    "fields": {
+      "username": "rhea",
+      "display_name": "Rhea Castillo",
+      "email": "rhea@example.com",
+      "phone": "+1 646 555 0144",
+      "marketing_opt_in": false,
+      "role": "customer",
+      "credit_limit_cents": 50000,
+      "balance_cents": 0,
+      "email_verified": true
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 5,
+    "fields": {
+      "username": "quinn",
+      "display_name": "Quinn Adeyemi",
+      "email": "quinn@example.com",
+      "phone": null,
+      "marketing_opt_in": false,
+      "role": "admin",
+      "credit_limit_cents": 0,
+      "balance_cents": 0,
+      "email_verified": true
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 6,
+    "fields": {
+      "username": "theo",
+      "display_name": "Theo Kowalski",
+      "email": "theo@example.com",
+      "phone": "+1 720 555 0146",
+      "marketing_opt_in": false,
+      "role": "customer",
+      "credit_limit_cents": 30000,
+      "balance_cents": 7700,
+      "email_verified": false
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 7,
+    "fields": {
+      "username": "uma",
+      "display_name": "Uma Sato",
+      "email": "uma@example.com",
+      "phone": "+1 206 555 0147",
+      "marketing_opt_in": true,
+      "role": "customer",
+      "credit_limit_cents": 40000,
+      "balance_cents": 300,
+      "email_verified": true
+    }
+  },
+  {
+    "model": "accounts.account",
+    "pk": 8,
+    "fields": {
+      "username": "vera",
+      "display_name": "Vera Okafor",
+      "email": "vera@example.com",
+      "phone": null,
+      "marketing_opt_in": false,
+      "role": "customer",
+      "credit_limit_cents": 20000,
+      "balance_cents": 15000,
+      "email_verified": true
+    }
+  }
+]

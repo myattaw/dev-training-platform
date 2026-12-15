@@ -5,6 +5,9 @@ import { iisHostingFamilies } from './iis-hosting';
 import { diConfigFamilies, middlewareFamilies } from './pipeline-di';
 import { securityFamilies, validationErrorFamilies } from './validation-security';
 
+import { httpRestGenerated, routingGenerated } from './generated-http';
+import { diConfigGenerated, middlewareGenerated } from './generated-pipeline';
+import { securityGenerated, testingGenerated, validationGenerated } from './generated-security';
 /**
  * ASP.NET Core on .NET 10. HTTP, routing, middleware, DI, validation and security
  * questions run real programs in the C# runner, most of them hosting a real
@@ -29,7 +32,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'HTTP and REST API design',
           description:
             'Methods, safety and idempotency, status codes, `Location` and conditional headers, resource design, pagination, problem details and idempotency keys.',
-          questions: httpRestFamilies,
+          questions: [...httpRestFamilies, ...httpRestGenerated],
         },
         {
           id: 'aspnet-minimal-apis-routing',
@@ -37,7 +40,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'Minimal APIs and routing',
           description:
             'Route templates and constraints, parameter binding from route, query, body and services, `Results` and `TypedResults`, route groups, route precedence and controllers with `[ApiController]`.',
-          questions: minimalApiRoutingFamilies,
+          questions: [...minimalApiRoutingFamilies, ...routingGenerated],
         },
       ],
     },
@@ -53,7 +56,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'Middleware pipeline',
           description:
             'Middleware order, short-circuiting, `Use`, `Run`, `Map` and `UseWhen`, exception handler placement, routing, authentication and authorization order, and scoped services in middleware.',
-          questions: middlewareFamilies,
+          questions: [...middlewareFamilies, ...middlewareGenerated],
         },
         {
           id: 'aspnet-dependency-injection-config',
@@ -61,7 +64,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'Dependency injection and configuration',
           description:
             'Service lifetimes, captive dependencies, multiple registrations, configuration sources and precedence, the options pattern and its validation, and logging.',
-          questions: diConfigFamilies,
+          questions: [...diConfigFamilies, ...diConfigGenerated],
         },
       ],
     },
@@ -77,7 +80,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'Validation and error handling',
           description:
             'Data annotations, validation in controllers and minimal APIs, 400 versus 422, problem details, global exception handling, and error responses that do not leak secrets.',
-          questions: validationErrorFamilies,
+          questions: [...validationErrorFamilies, ...validationGenerated],
         },
         {
           id: 'aspnet-security',
@@ -85,7 +88,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'API security',
           description:
             'Authentication versus authorization, 401 and 403, claims, roles and policies, resource-based authorization, BOLA/IDOR, over-posting, JWT validation and secure defaults.',
-          questions: securityFamilies,
+          questions: [...securityFamilies, ...securityGenerated],
         },
       ],
     },
@@ -108,7 +111,7 @@ export const aspnetCoreTrack: TrackSource = {
           name: 'Testing and architecture',
           description:
             'Unit and integration tests, test doubles, TDD and BDD, service layers, DTOs versus entities, repositories over EF Core, clean architecture, modular monoliths and the outbox pattern.',
-          questions: testingArchitectureFamilies,
+          questions: [...testingArchitectureFamilies, ...testingGenerated],
         },
       ],
     },

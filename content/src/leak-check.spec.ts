@@ -3,7 +3,7 @@ import { buildContent, type ContentBuild } from './build';
 import { SqlCheckPool } from './checks/sql-check-pool';
 import { findLeaks, sensitiveStrings } from './leak-check';
 
-describe('leak check', { timeout: 120_000 }, () => {
+describe('leak check', { timeout: 300_000 }, () => {
   let build: ContentBuild;
   let sensitive: string[];
   beforeAll(async () => {

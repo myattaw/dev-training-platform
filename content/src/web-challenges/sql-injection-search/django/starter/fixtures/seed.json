@@ -1,0 +1,146 @@
+[
+  {
+    "model": "accounts.customer",
+    "pk": 1,
+    "fields": {
+      "name": "Acme Supplies",
+      "city": "Chicago",
+      "email": "orders@acme-supplies.example",
+      "signed_up": "2021-03-14"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 2,
+    "fields": {
+      "name": "O'Brien Logistics",
+      "city": "Boston",
+      "email": "ops@obrien-logistics.example",
+      "signed_up": "2022-07-01"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 3,
+    "fields": {
+      "name": "100% Organic Farms",
+      "city": "Portland",
+      "email": "hello@organic-farms.example",
+      "signed_up": "2020-11-23"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 4,
+    "fields": {
+      "name": "Data_Works Analytics",
+      "city": "Austin",
+      "email": "billing@dataworks.example",
+      "signed_up": "2023-02-08"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 5,
+    "fields": {
+      "name": "Blue Harbor Foods",
+      "city": "Seattle",
+      "email": "ap@blueharbor.example",
+      "signed_up": "2019-05-30"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 6,
+    "fields": {
+      "name": "Northwind Traders",
+      "city": "Chicago",
+      "email": "accounts@northwind.example",
+      "signed_up": "2018-09-12"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 7,
+    "fields": {
+      "name": "D'Angelo Bakery",
+      "city": "Boston",
+      "email": "info@dangelo-bakery.example",
+      "signed_up": "2024-01-19"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 8,
+    "fields": {
+      "name": "Datapoint Systems",
+      "city": "Denver",
+      "email": "finance@datapoint.example",
+      "signed_up": "2022-12-05"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 9,
+    "fields": {
+      "name": "Green Valley Co-op",
+      "city": "Portland",
+      "email": "coop@greenvalley.example",
+      "signed_up": "2021-08-27"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 10,
+    "fields": {
+      "name": "Summit Outdoor Gear",
+      "city": "Denver",
+      "email": "sales@summit-gear.example",
+      "signed_up": "2020-04-16"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 11,
+    "fields": {
+      "name": "Harbor Light Marine",
+      "city": "Seattle",
+      "email": "office@harborlight.example",
+      "signed_up": "2023-10-02"
+    }
+  },
+  {
+    "model": "accounts.customer",
+    "pk": 12,
+    "fields": {
+      "name": "Zenith Software",
+      "city": "Austin",
+      "email": "ar@zenith-software.example",
+      "signed_up": "2019-12-11"
+    }
+  },
+  {
+    "model": "accounts.apicredential",
+    "pk": 1,
+    "fields": {
+      "service": "payments-gateway",
+      "secret_value": "sandbox-pay-7Hq2-NOT-A-REAL-KEY"
+    }
+  },
+  {
+    "model": "accounts.apicredential",
+    "pk": 2,
+    "fields": {
+      "service": "email-relay",
+      "secret_value": "sandbox-mail-K9x4-NOT-A-REAL-KEY"
+    }
+  },
+  {
+    "model": "accounts.apicredential",
+    "pk": 3,
+    "fields": {
+      "service": "tax-service",
+      "secret_value": "sandbox-tax-P3m8-NOT-A-REAL-KEY"
+    }
+  }
+]

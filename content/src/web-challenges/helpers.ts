@@ -76,6 +76,8 @@ interface Expect {
   readonly json?: readonly JsonAssertion[];
   readonly headers?: readonly HeaderAssertion[];
   readonly capture?: Readonly<Record<string, string>>;
+  /** Extra request headers, e.g. `If-Match` or `Idempotency-Key` (literal values: captures are not substituted into headers). */
+  readonly requestHeaders?: Readonly<Record<string, string>>;
 }
 
 const step = (
@@ -83,24 +85,28 @@ const step = (
   path: string,
   body: unknown,
   expect: Expect,
-): HttpTestStep => ({
-  request: {
-    method,
-    path,
-    ...(body === undefined
-      ? {}
-      : {
-          body: typeof body === 'string' ? body : JSON.stringify(body),
-          headers: { 'Content-Type': 'application/json' },
-        }),
-  },
-  expect: {
-    status: expect.status,
-    ...(expect.json ? { json: expect.json } : {}),
-    ...(expect.headers ? { headers: expect.headers } : {}),
-  },
-  ...(expect.capture ? { capture: expect.capture } : {}),
-});
+): HttpTestStep => {
+  const headers = {
+    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    ...expect.requestHeaders,
+  };
+  return {
+    request: {
+      method,
+      path,
+      ...(body === undefined
+        ? {}
+        : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
+      ...(Object.keys(headers).length > 0 ? { headers } : {}),
+    },
+    expect: {
+      status: expect.status,
+      ...(expect.json ? { json: expect.json } : {}),
+      ...(expect.headers ? { headers: expect.headers } : {}),
+    },
+    ...(expect.capture ? { capture: expect.capture } : {}),
+  };
+};
 
 /** Request builders: `http.post('/api/x', { name: 'A' }, { status: 201 })`. */
 export const http = {

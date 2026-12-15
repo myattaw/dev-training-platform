@@ -43,6 +43,8 @@ export const DOC_HOSTS: readonly string[] = [
   '12factor.net',
   'docs.redhat.com',
   'man7.org',
+  'kafka.apache.org',
+  'sre.google',
 ];
 
 /** Lessons should be read in one sitting: warn outside this range (minutes). */
@@ -142,7 +144,13 @@ export function validateLessons(
       const secret = [
         ...q.hints,
         ...q.explanation.map((b) =>
-          b.kind === 'list' ? b.items.join(' ') : b.kind === 'code' ? b.code : b.text,
+          b.kind === 'list'
+            ? b.items.join(' ')
+            : b.kind === 'code'
+              ? b.code
+              : b.kind === 'diagram'
+                ? b.caption
+                : b.text,
         ),
       ];
       for (const s of secret)
@@ -171,7 +179,9 @@ function checkBlocks(
         ? b.items.length === 0 || b.items.some((x) => x.trim() === '')
         : b.kind === 'code'
           ? false
-          : b.text.trim() === '';
+          : b.kind === 'diagram'
+            ? b.mermaid.trim() === '' || b.caption.trim() === ''
+            : b.text.trim() === '';
     if (empty) error(`${path}[${i}]`, 'empty block');
   });
 }

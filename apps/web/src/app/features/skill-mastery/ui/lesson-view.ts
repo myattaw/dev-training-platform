@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { Lesson } from '@pracstack/content-model';
 import { InlineText } from '../../../shared/content/inline-text/inline-text';
+import { MermaidDiagram } from '../../../shared/content/mermaid-diagram/mermaid-diagram';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { LessonCodeSample } from './lesson-code';
 
@@ -40,7 +41,7 @@ export function presentSections(lesson: Lesson): (typeof LESSON_SECTIONS)[number
  */
 @Component({
   selector: 'app-lesson-view',
-  imports: [InlineText, Icon, LessonCodeSample],
+  imports: [InlineText, Icon, LessonCodeSample, MermaidDiagram],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let l = lesson();
@@ -66,6 +67,9 @@ export function presentSections(lesson: Lesson): (typeof LESSON_SECTIONS)[number
                 }
                 @case ('code') {
                   <app-lesson-code [code]="block.code" [caption]="block.caption" />
+                }
+                @case ('diagram') {
+                  <app-mermaid-diagram [source]="block.mermaid" [caption]="block.caption" />
                 }
                 @case ('note') {
                   <p class="note" [class.warning]="block.tone === 'warning'">

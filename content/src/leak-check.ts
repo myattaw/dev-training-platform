@@ -53,6 +53,23 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   '404 Not Found',
   '500 Internal Server Error',
   'WWW-Authenticate',
+  '412 Precondition Failed',
+  '428 Precondition Required',
+  '422 Unprocessable Content',
+  '204 No Content',
+  'Content-Type',
+  // A REST path and a JSON field name that public lessons use as examples and that the
+  // enterprise incident web challenges also use in their (private) tests.
+  '/api/account',
+  'invoiceNumber',
+  // Data-access and transaction vocabulary that public lessons and questions teach, which
+  // the enterprise incident web challenges also name as task concepts and reference titles.
+  '@Transactional(readOnly = true)',
+  'LazyInitializationException',
+  'UnexpectedRollbackException',
+  'REQUIRES_NEW',
+  'select_related',
+  'prefetch_related',
   // Language and framework names used by lessons that are also an option somewhere: a
   // PL/SQL trigger clause, .NET and Python exception types, a Python and a Java generic
   // type idiom, and Django REST framework attributes.
@@ -76,6 +93,9 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   // URL path segment above), also plain words in third-party bundle code.
   'authenticate',
   'registrations',
+  'associations',
+  // A JSON field name in a web challenge's tests that also appears in the bundled Angular runtime types.
+  'shippingAddress',
   // Frontend challenges: generic project file and package names, UI words and messages
   // that also appear in the app's own code or Angular's bundles.
   'angular.json',
@@ -222,6 +242,8 @@ export function findLeaks(
 function containsStringLiteral(text: string, value: string): boolean {
   const forms = new Set([value, JSON.stringify(value).slice(1, -1)]);
   for (const form of forms) {
+    // One plain search first: almost every value is absent, and then no quoted form can match.
+    if (!text.includes(form)) continue;
     for (const quote of ['"', "'", '`']) {
       if (text.includes(quote + form + quote)) return true;
     }

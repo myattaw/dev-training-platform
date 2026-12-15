@@ -63,7 +63,7 @@ export function parseCreateWebRun(body: unknown): CreateWebRunRequest {
 }
 
 const HEADER_NAME =
-  /^(content-type|accept|authorization|if-match|if-none-match|x-[a-z0-9-]{1,40})$/i;
+  /^(content-type|accept|authorization|if-match|if-none-match|idempotency-key|x-[a-z0-9-]{1,40})$/i;
 const REQUEST_PATH = /^\/(?!\/)[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]{0,2047}$/;
 
 /** A subset of visible test ids (checked against the challenge by the service). */
@@ -131,7 +131,7 @@ export function parseWebHttpRequest(body: unknown, n = 1): WebHttpRequest {
     for (const [name, value] of entries) {
       if (!HEADER_NAME.test(name)) {
         throw badRequest(
-          `Request ${n}: header "${name.slice(0, 64)}" is not allowed. Allowed: Content-Type, Accept, Authorization, If-Match, If-None-Match and X-… headers.`,
+          `Request ${n}: header "${name.slice(0, 64)}" is not allowed. Allowed: Content-Type, Accept, Authorization, If-Match, If-None-Match, Idempotency-Key and X-… headers.`,
         );
       }
       if (typeof value !== 'string' || value.length > 1024 || /[\r\n\0]/.test(value)) {

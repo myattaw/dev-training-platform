@@ -9,6 +9,16 @@ import {
   unitTestingFamilies,
 } from './testing-maintainability';
 
+import { collectionsGenerated, oopGenerated, recordsGenerated } from './generated-collections-oop';
+import { asyncGenerated, exceptionsGenerated } from './generated-exceptions-async';
+import {
+  nullableGenerated,
+  patternMatchingGenerated,
+  valueReferenceGenerated,
+} from './generated-fundamentals';
+import { delegatesGenerated, genericsMethodsGenerated } from './generated-generics-delegates';
+import { linqExecutionGenerated, linqGenerated } from './generated-linq';
+import { refactoringGenerated, solidDiGenerated, unitTestingGenerated } from './generated-testing';
 /**
  * C#: modern C# 14 on .NET 10. Every code question is compiled (and run where it is a
  * program) by the real C# runner; see builders.ts and content/src/checks/csharp-snippets.ts.
@@ -33,7 +43,7 @@ export const csharpTrack: TrackSource = {
           name: 'Value and reference types',
           description:
             'Structs and classes, copying, parameter passing, `ref`, equality, boxing and default values.',
-          questions: valueReferenceFamilies,
+          questions: [...valueReferenceFamilies, ...valueReferenceGenerated],
         },
         {
           id: 'cs-nullable-types',
@@ -41,7 +51,7 @@ export const csharpTrack: TrackSource = {
           name: 'Nullable types and null operators',
           description:
             '`int?`, nullable reference types, `??`, `??=`, `?.`, `!`, lifted operators and `T?` in generics.',
-          questions: nullableFamilies,
+          questions: [...nullableFamilies, ...nullableGenerated],
         },
         {
           id: 'cs-pattern-matching',
@@ -49,7 +59,7 @@ export const csharpTrack: TrackSource = {
           name: 'Pattern matching and switch expressions',
           description:
             'Switch expressions, type, relational, property, logical and list patterns, and exhaustiveness.',
-          questions: patternMatchingFamilies,
+          questions: [...patternMatchingFamilies, ...patternMatchingGenerated],
         },
       ],
     },
@@ -64,7 +74,7 @@ export const csharpTrack: TrackSource = {
           name: 'Collections',
           description:
             'Arrays, `List<T>`, `Dictionary<TKey, TValue>`, `HashSet<T>`, `Queue<T>`, `Stack<T>`, collection interfaces, sorting and complexity.',
-          questions: collectionsFamilies,
+          questions: [...collectionsFamilies, ...collectionsGenerated],
         },
       ],
     },
@@ -79,7 +89,7 @@ export const csharpTrack: TrackSource = {
           name: 'Classes, interfaces and inheritance',
           description:
             'Constructors, properties, access modifiers, interfaces, abstract classes, `virtual`/`override` versus `new`, and composition.',
-          questions: oopFamilies,
+          questions: [...oopFamilies, ...oopGenerated],
         },
         {
           id: 'cs-records-immutability',
@@ -87,7 +97,7 @@ export const csharpTrack: TrackSource = {
           name: 'Records, structs and immutability',
           description:
             'Record classes and structs, `with` expressions, value equality, init-only properties and shallow immutability.',
-          questions: recordsImmutabilityFamilies,
+          questions: [...recordsImmutabilityFamilies, ...recordsGenerated],
         },
       ],
     },
@@ -102,7 +112,7 @@ export const csharpTrack: TrackSource = {
           name: 'Methods and generics',
           description:
             'Optional and named arguments, overloading, `ref`/`out`/`in`, generic methods and classes, constraints and extension methods.',
-          questions: genericsMethodsFamilies,
+          questions: [...genericsMethodsFamilies, ...genericsMethodsGenerated],
         },
         {
           id: 'cs-delegates-events',
@@ -110,7 +120,7 @@ export const csharpTrack: TrackSource = {
           name: 'Delegates, lambdas and events',
           description:
             '`Func`, `Action`, `Predicate`, closures, multicast delegates, events and `EventHandler<T>`.',
-          questions: delegatesFamilies,
+          questions: [...delegatesFamilies, ...delegatesGenerated],
         },
       ],
     },
@@ -125,7 +135,7 @@ export const csharpTrack: TrackSource = {
           name: 'LINQ queries',
           description:
             '`Where`, `Select`, `SelectMany`, ordering, grouping, joins, element operators and aggregates.',
-          questions: linqBasicsFamilies,
+          questions: [...linqBasicsFamilies, ...linqGenerated],
         },
         {
           id: 'cs-linq-execution',
@@ -133,7 +143,7 @@ export const csharpTrack: TrackSource = {
           name: 'Deferred execution and LINQ performance',
           description:
             'When queries run, multiple enumeration, materialization, captured variables and common performance mistakes.',
-          questions: linqExecutionFamilies,
+          questions: [...linqExecutionFamilies, ...linqExecutionGenerated],
         },
       ],
     },
@@ -148,7 +158,7 @@ export const csharpTrack: TrackSource = {
           name: 'Exceptions and resource cleanup',
           description:
             '`try`/`catch`/`finally`, exception filters, rethrowing, custom exceptions, `using` and `IDisposable`.',
-          questions: exceptionsFamilies,
+          questions: [...exceptionsFamilies, ...exceptionsGenerated],
         },
         {
           id: 'cs-async',
@@ -156,7 +166,7 @@ export const csharpTrack: TrackSource = {
           name: 'async and await',
           description:
             '`Task`, `async`/`await`, `Task.WhenAll`/`WhenAny`, cancellation, exception propagation and blocking pitfalls.',
-          questions: asyncFamilies,
+          questions: [...asyncFamilies, ...asyncGenerated],
         },
       ],
     },
@@ -171,7 +181,7 @@ export const csharpTrack: TrackSource = {
           name: 'Unit testing and TDD',
           description:
             'Arrange-Act-Assert, test isolation, stubs, fakes and spies, choosing test cases, red-green-refactor and what coverage does not prove.',
-          questions: unitTestingFamilies,
+          questions: [...unitTestingFamilies, ...unitTestingGenerated],
         },
         {
           id: 'cs-solid-di',
@@ -179,7 +189,7 @@ export const csharpTrack: TrackSource = {
           name: 'Dependency injection and SOLID',
           description:
             'Constructor injection, service lifetimes and captive dependencies, the SOLID principles, and when not to add an abstraction.',
-          questions: solidDiFamilies,
+          questions: [...solidDiFamilies, ...solidDiGenerated],
         },
         {
           id: 'cs-refactoring',
@@ -187,7 +197,7 @@ export const csharpTrack: TrackSource = {
           name: 'Refactoring and readable code',
           description:
             'Code smells, behavior-preserving refactorings, refactorings that quietly change behavior, naming, comments and a safe order of changes.',
-          questions: refactoringFamilies,
+          questions: [...refactoringFamilies, ...refactoringGenerated],
         },
       ],
     },

@@ -23,6 +23,7 @@ import { pythonLessons } from './python';
 import { springBootLessons } from './spring-boot';
 import { sqlServerLessons } from './sql-server';
 import { swiftLessons } from './swift';
+import { systemDesignLessons } from './system-design';
 import { typescriptLessons } from './typescript';
 
 /**
@@ -55,4 +56,5 @@ export const LESSONS: readonly LessonSource[] = [
   ...powerPlatformLessons,
   ...linuxLessons,
   ...engineeringLessons,
+  ...systemDesignLessons,
 ];

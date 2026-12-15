@@ -1,0 +1,58 @@
+"""Takes payments: validates, charges the card through the processor, stores the payment."""
+# BEGIN EDITABLE: imports
+from decimal import Decimal
+
+from django.db import transaction
+
+from . import processor
+from .fingerprint import request_fingerprint
+from .models import IdempotencyRecord, Payment
+from .serializers import PaymentRequestSerializer, payment_json
+# END EDITABLE: imports
+
+
+def error(status, message):
+    """A (status, {"error": message}) response."""
+    return status, {"error": message}
+
+
+@transaction.atomic
+def pay(idempotency_key, body):
+    """POST /api/payments with an Idempotency-Key (the view has checked it is present).
+
+    Returns (status, json_body). Runs in one database transaction: an exception
+    rolls back everything it stored.
+    """
+    serializer = PaymentRequestSerializer(data=body)
+    if not serializer.is_valid():
+        # Invalid requests are not stored: the client may fix the body and retry with the same key.
+        return 400, {"errors": serializer.errors}
+    data = serializer.validated_data
+    fingerprint = request_fingerprint(data)
+    amount = Decimal(data["amount"])
+
+    # BEGIN EDITABLE: replay
+    # TODO (tasks "Replay a retry" and "Reject a reused key"): if this key was used before,
+    # answer from the stored record instead of charging again.
+    # END EDITABLE: replay
+
+    # BEGIN EDITABLE: reserve
+    # TODO (task "Reserve the key before charging"): store the key in the database first.
+    # END EDITABLE: reserve
+
+    charge = processor.charge(idempotency_key, data["orderId"], amount, data["currency"], data["cardToken"])
+    payment = Payment.objects.create(
+        order_id=data["orderId"],
+        amount=amount,
+        currency=data["currency"],
+        status="approved" if charge.approved else "declined",
+        processor_reference=charge.reference,
+        decline_reason=charge.decline_reason,
+    )
+    status = 201 if charge.approved else 402
+
+    # BEGIN EDITABLE: store-outcome
+    # TODO (task "Store the outcome"): remember the status and the payment for retries.
+    # END EDITABLE: store-outcome
+
+    return status, payment_json(payment)
