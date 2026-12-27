@@ -16,7 +16,8 @@ no objective mapping and no exam-style mock tests. It had:
   questions each): scenario reasoning for working developers, grouped by job topic. They were
   never mapped to an exam and do not cover one.
 - A **Linux and RHEL** track (6 skills): scenario questions over terminal output. No shell.
-- Docker and Kubernetes only as passing mentions; the job taxonomy marks both `notCovered`.
+- Docker and Kubernetes only as passing mentions; the job taxonomy marked both `notCovered`
+  (Docker has since been written; see the sequence below).
 - Coding and web challenges graded in Docker and Lambda runners. That infrastructure runs
   PracStack's own graders; it is **not** a learner-facing container or shell environment and
   cannot be turned into one by configuration.
@@ -77,7 +78,8 @@ None. No new npm package, runtime, service or styling framework.
 | 3 | DVA-C03 content | DONE (human expert review of the bank outstanding) |
 | 3 | SAA-C03 content | DONE (human expert review of the bank outstanding) |
 | 4 | AZ-900 content | DONE (human expert review of the bank outstanding). AZ-204 dropped: retired |
-| 5 | Docker track, first Kubernetes exercises, job taxonomy updates, lab feasibility study | NOT STARTED |
+| 5 | Docker track and its job taxonomy term | DONE (scenario questions only; no container sandbox) |
+| 5 | Kubernetes track, lab feasibility study | NOT STARTED (track definition written) |
 | 6 | CKA, CKAD, RHCSA, Terraform, AZ-104/AZ-400 and real labs (each exam's status to be verified first) | NOT STARTED; blocked on the lab study and approval for infrastructure |
 | 7 | Wider curricula, analytics, freshness automation | NOT STARTED |
 

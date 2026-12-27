@@ -218,6 +218,38 @@ Known unverified statements in the AZ-900 content (candidates for the next revie
   reference. No path will be built for a retired exam. If Microsoft names a successor, treat it
   as a new certification and start from its own study guide.
 
+## Docker and containers (no certification)
+
+The Docker track is not tied to an exam. Its sources are the official Docker documentation
+(docs.docker.com: the Dockerfile, CLI and Compose file references, and the Engine, Build and
+Compose manuals) and the Open Container Initiative (opencontainers.org), read on 27 Dec 2026.
+
+Facts checked on those pages because they are recent or differ from older material:
+
+| Fact | Page |
+| --- | --- |
+| `compose.yaml` is the preferred file name, the top-level `version` is obsolete, and the command is `docker compose` | Compose file reference and Compose history |
+| Host networking works on Docker Desktop 4.34 and later, as an opt-in setting, for Linux containers | engine/network/drivers/host |
+| `host.docker.internal` is automatic on Docker Desktop; on Docker Engine it needs `--add-host host.docker.internal=host-gateway` | Docker Desktop networking how-tos |
+| The containerd image store is the default in Engine 29 and later; the default `docker images` view differs between image stores (so no question shows that table) | build/building/multi-platform |
+| Docker Content Trust is being retired (mentioned at recognition level only) | engine/security/trust |
+| `-v` creates a missing host path as a directory; `--mount` reports an error | engine/storage/bind-mounts |
+
+Known unverified statements (standard Docker and Linux behavior that no documentation page
+states outright; candidates for a check on a real machine):
+
+- Exit status is 128 plus the signal number (137 after SIGKILL is confirmed, 143 only by
+  example); the Engine does not restart an unhealthy container by itself; a read-only mount of
+  the Docker socket still allows API requests; `docker run alpine sh` without `-i` exits at
+  once with status 0.
+- An application bound to 127.0.0.1 inside a container cannot be reached through a published
+  port; a fixed host port stops a Compose service from scaling; plain `docker compose up -d`
+  does not rebuild an existing image; numeric ownership passes through a bind mount on Linux.
+- BuildKit cache mount contents are not stored in the image; a glibc binary fails on an Alpine
+  (musl) image; layers already in a registry are not uploaded again.
+- Error and output text shown in artifacts is described in words wherever the exact wording
+  could not be confirmed, so that no answer depends on it.
+
 ## Not yet checked (do this before any work starts)
 
 These are in the roadmap but their current codes, names, versions and outlines have **not** been
@@ -227,7 +259,7 @@ verified. Do not assume historical codes.
 | --- | --- |
 | AWS operations associate (historically "SysOps Administrator") | Current name and exam code |
 | Microsoft AZ-104, AZ-400 | Whether each is still active (AZ-204's retirement shows the associate lineup is changing) |
-| CKA, CKAD | Current Kubernetes version of the exam and the curriculum on the CNCF curriculum repository |
+| CKA, CKAD | Read on 27 Dec 2026 (Linux Foundation pages and the CNCF curriculum README): both run on Kubernetes v1.37, two hours, performance-based, 27 and 24 competencies. Still to read: the curriculum PDFs, the candidate handbook (passing score, documentation allowed in the exam) |
 | RHCSA (EX200) | The RHEL version the exam is delivered on, and the current objectives |
 | HashiCorp Terraform Associate | Current exam version number and the Terraform version it targets |
 | CompTIA Security+, Network+ | Current exam codes |
@@ -236,6 +268,7 @@ verified. Do not assume historical codes.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | Docker track written against the Docker documentation; CKA and CKAD pages read (Kubernetes v1.37). |
 | 2026-12-27 | AZ-900: study guide re-read; 13 skills written against its 11 skill groups. |
 | 2026-12-27 | SAA-C03: every guide page read (version 1.1); 20 skills written against it. |
 | 2026-12-27 | DVA-C03: every guide page read (67 skill statements); 25 skills written against it. |

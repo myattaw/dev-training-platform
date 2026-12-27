@@ -153,3 +153,26 @@ For design-level skills (SAA-C03 and similar), the question is a decision, not a
   from requirements to a design, step by step, including the option that was rejected and why.
 - An architect chooses and configures at design level. Deep implementation detail (SDK calls,
   pipeline syntax, the developer tools the guide lists as out of scope) belongs elsewhere.
+
+## Practical technology tracks (no certification)
+
+Tracks such as Docker and Kubernetes teach a tool, not an exam outline. The same rules apply,
+with these additions:
+
+- The skill's description and objectives in `track.ts` are the scope. Cover every item they
+  name, from first principles, for a developer who has not used the tool.
+- PracStack has no sandbox for these tools, so nothing is run. **Every question is built around
+  an artifact** in `code`, made with `plain(...)` or `yaml(...)`: a Dockerfile, a Compose file,
+  a manifest, a command line, command output, a log excerpt. It asks what the artifact does,
+  why it fails, what the command prints or changes, or how to change it to meet a requirement.
+  Commands and output must be exactly what the real tool accepts and prints; where you cannot
+  confirm exact output, describe it in words so that no answer depends on the wording.
+- Lessons show the same kinds of artifacts in worked examples (with different names and values
+  from the questions) and say plainly that the learner should run the commands on their own
+  machine: reading is not a substitute for doing.
+- Prefer current tooling and syntax (for Docker: `docker compose`, BuildKit, the Compose
+  Specification without a top-level `version`), and mention an older form only so the learner
+  recognizes it.
+- Link to the tool's official documentation only.
+- Targets per skill: 24 or more questions in 13 or more families, about a quarter multiple
+  response, every difficulty tier present, at least 7 at difficulties 4 and 5.
