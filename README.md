@@ -11,6 +11,10 @@ A developer learning platform:
   SQL today; Angular later) with a 0–100 mastery score computed by the server. SQL answers run on
   real engines: PostgreSQL (PGlite) in an isolated process, Oracle on Oracle Database Free in a
   local container.
+- **Certifications**: preparation paths built from each exam's official objectives, with a lesson and
+  practice questions per objective, timed mock exams weighted like the real blueprint and graded on
+  the server, and coverage that is computed from the content ([docs/certifications.md](docs/certifications.md)).
+  AWS Certified Cloud Practitioner is available; others are listed with their real status.
 
 ## Getting started
 
@@ -34,6 +38,8 @@ npm run build          # content build → web build → private-content leak ch
 npm run e2e            # Playwright: production build served by the local API (port 4317)
 npm run verify         # everything above, in CI order
 npm run content:check-programs -- python   # run one track's Java/Python/Swift snippets in the real runners
+npm run content:check-track -- aws-foundations   # one track: structure, lessons and question-bank audit
+npm run certifications:report     # rewrite the certification coverage reports and the content inventory
 npm run content:check-web -- employee-rest-api   # build every starter, reference and mutant of a web challenge
 ```
 

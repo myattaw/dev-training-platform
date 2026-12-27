@@ -96,6 +96,9 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'associations',
   // A JSON field name in a web challenge's tests that also appears in the bundled Angular runtime types.
   'shippingAddress',
+  // A package name in a web challenge's starter project (its files are served to learners), which is
+  // also a field name of public contracts: web challenge implementations and certifications.
+  'availability',
   // Frontend challenges: generic project file and package names, UI words and messages
   // that also appear in the app's own code or Angular's bundles.
   'angular.json',

@@ -39,6 +39,13 @@ import {
   scenarioSummary,
   splitScenario,
   validateScenarios,
+  CERTIFICATIONS_FILE,
+  certificationFile,
+  type CertificationSource,
+  type CertificationsFile,
+  type CertificationSummary,
+  publishCertification,
+  validateCertifications,
 } from '@pracstack/content-model';
 import { CHALLENGES, type ChallengeEntry } from './challenges';
 import { checkReferenceSolutions } from './checks/reference-solutions';
@@ -55,6 +62,7 @@ import { PLANNED_CHALLENGES } from './companies/planned';
 import { ROLES } from './roles/roles';
 import { TAXONOMY } from './roles/taxonomy';
 import { SCENARIOS } from './scenarios';
+import { CERTIFICATIONS } from './certifications';
 import { WEB_CHALLENGES, type WebChallengeEntry } from './web-challenges';
 import {
   splitWebChallenge,
@@ -90,6 +98,8 @@ export interface BuildOptions {
   readonly webChallenges?: readonly WebChallengeEntry[];
   /** Lessons (default: the real ones). */
   readonly lessons?: readonly LessonSource[];
+  /** Certification paths (default: the real ones, or none with custom tracks). */
+  readonly certifications?: readonly CertificationSource[];
 }
 
 /** Validates all content (including running code and SQL) and produces the output files. */
@@ -200,6 +210,19 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
     publicFiles.set(lessonFile(lesson.skillId, lesson.version), lesson);
   }
 
+  // Certification paths: public objectives, mapped skills and computed coverage.
+  const certifications = options.certifications ?? (options.tracks ? [] : CERTIFICATIONS);
+  issues.push(...validateCertifications(certifications, tracks, lessons));
+  const certificationSummaries: CertificationSummary[] = [];
+  for (const source of certifications) {
+    const { certification, summary } = publishCertification(source, tracks, lessons);
+    certificationSummaries.push(summary);
+    publicFiles.set(certificationFile(certification.id), certification);
+  }
+  publicFiles.set(CERTIFICATIONS_FILE, {
+    certifications: certificationSummaries,
+  } satisfies CertificationsFile);
+
   const technologies: (Technology & { skillCount: number })[] = [];
   for (const track of tracks) {
     const { catalog, questionsBySkill } = splitTrack(track, lessonSummaries);
@@ -235,6 +258,7 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
     preparation: { rolesFile: ROLES_FILE, taxonomyFile: TAXONOMY_FILE },
     scenariosFile: SCENARIOS_FILE,
     webChallenges: webSummaries,
+    certificationsFile: CERTIFICATIONS_FILE,
   } satisfies PublicManifest);
   privateFiles.set(MANIFEST_FILE, {
     schemaVersion: SCHEMA_VERSION,

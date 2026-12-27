@@ -394,3 +394,4 @@ export * from './prep';
 export * from './preparation';
 export * from './scenarios';
 export * from './web-challenges';
+export * from './certifications';

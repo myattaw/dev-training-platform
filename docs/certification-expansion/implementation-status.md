@@ -1,0 +1,163 @@
+# Certification expansion: implementation status
+
+Checkpoint of 27 December 2026, branch `certification-expansion` (not committed, not deployed).
+Plan and constraints: [audit.md](audit.md). Sources: [objective-sources.md](objective-sources.md).
+How it works: [../certifications.md](../certifications.md).
+
+Counts below are printed by `npm run certifications:report` and `npm run content:check-track --
+aws-foundations`; none is typed in.
+
+## Summary
+
+| Area | State |
+| --- | --- |
+| Certification model, validation, coverage reports | DONE |
+| Official exam maps for CLF-C02, DVA-C03, SAA-C03, AZ-900 (and retired AZ-204) | DONE, verified 27 Dec 2026 |
+| AWS Certified Cloud Practitioner (CLF-C02) path | DONE: 19 of 19 objectives covered. Expert human review of the bank is outstanding |
+| Practice exam engine (mock, diagnostic, domain quiz, weak-areas quiz) | DONE |
+| Certification catalog, syllabus, exam and results pages | DONE |
+| DVA-C03, SAA-C03, AZ-900 content | NOT STARTED (0 objectives covered each; listed as planned) |
+| Docker and Kubernetes tracks | NOT STARTED |
+| Hands-on labs | NOT STARTED; needs a feasibility, cost and security study and approval first |
+| Flashcards, spaced review queue, study-plan scheduling by exam date, dashboard card, search | NOT STARTED |
+| Job taxonomy: AWS Cloud Foundations skills, Docker, Kubernetes | NOT STARTED (Docker and Kubernetes stay marked not covered, which is still true) |
+| Scheduled freshness check of official guides | NOT STARTED |
+
+## What works now
+
+### AWS Certified Cloud Practitioner (CLF-C02)
+
+- New Skill Mastery track **AWS Cloud Foundations** (`aws-foundations`): 5 topics, **19 skills,
+  one per official task statement**, each with a lesson (7 to 9 minutes; 155 minutes in all).
+- **574 original questions in 268 families**, 124 of them multiple response in the exam's style
+  ("Select TWO."). Every skill has questions at all five difficulty tiers. Correct-answer
+  positions across single-answer questions: a 110, b 117, c 113, d 110.
+- Coverage (computed): content 19 of 19, practice 19 of 19, hands-on not required by this exam,
+  100% of the exam by official weight.
+- Mock exam: 65 questions in 90 minutes, 16 / 19 / 22 / 8 per domain from the official
+  24 / 30 / 34 / 12 weights. The bank supplies **two full mock exams with no concept reused**;
+  later ones reuse the least-seen concepts. Domain 1 is the limit (47 families).
+- Because the skills are ordinary Skill Mastery skills, each also has Learn & Practice with
+  feedback after every question, a Knowledge Check and a mastery score.
+
+### Other certifications in the catalog
+
+| Certification | Listed as | Objectives mapped | Covered |
+| --- | --- | --- | --- |
+| AWS Certified Developer - Associate (DVA-C03) | Planned | 12 | 0. Existing "AWS for developers" skills are shown as related material, one depth below what the exam asks |
+| AWS Certified Solutions Architect - Associate (SAA-C03) | Planned | 14 | 0. Foundations skills are shown as introductions |
+| Microsoft Azure Fundamentals (AZ-900) | Planned | 11 | 0 |
+| Microsoft Azure Developer Associate (AZ-204) | Retired, not offered | 11 (last outline, for reference) | Not applicable |
+
+Planned certifications show their real syllabus and gaps and offer no practice exams. Nothing
+is a "coming soon" card that links nowhere.
+
+## Code map
+
+| Piece | Path |
+| --- | --- |
+| Model, coverage, validation | `packages/content-model/src/certification.ts` (+ `.spec.ts`) |
+| Definitions | `content/src/certifications/` |
+| Track, questions, builders | `content/src/skill-mastery/aws-foundations/` |
+| Lessons | `content/src/lessons/aws-foundations/` |
+| Build integration, manifest | `content/src/build.ts`, `packages/content-model/src/manifest.ts` |
+| Question-bank audit | `content/src/checks/question-bank-audit.ts`, `content/scripts/check-track.ts` |
+| Coverage reports and inventory | `content/scripts/certification-report.ts` -> `coverage/`, `inventory.md` |
+| API contracts | `packages/api-contracts/src/certifications.ts` |
+| Exam selection, service, validation | `services/api/src/certifications/` (+ `certifications.spec.ts`) |
+| Routes | `services/api/src/app.ts` (`routeCertifications`) |
+| Storage | `services/api/src/store/account-store.ts`, `memory-account.ts`, `dynamo-account.ts` |
+| Content loading in the API | `services/api/src/content/content-source.ts` |
+| Web feature | `apps/web/src/app/features/certifications/` (+ `certifications.spec.ts`) |
+| Navigation, routes, content repository | `core/layout/side-nav`, `app.routes.ts`, `core/content/content-repository.ts` |
+| End-to-end tests | `e2e/certifications.e2e.ts`, `e2e/certifications.mobile.e2e.ts` |
+
+## Verification (27 December 2026, Windows, Docker not running)
+
+| Command | Result |
+| --- | --- |
+| `npm run content:check-track -- aws-foundations` | 19 skills, 19 lessons, 0 errors |
+| `npx tsx content/scripts/check-doc-links.ts <skills>` (run per domain by each author) | 148 links, 0 problems |
+| `npm run certifications:report` | CLF-C02 available 19/19; no validation errors |
+| `npm run content:build` | Passes |
+| `npm run typecheck` | Passes |
+| `npm run lint`, `npm run format:check` | Pass |
+| `packages/content-model`: `npx vitest run` | 147 passed (16 new) |
+| `services/api`: `npx vitest run` with `PRACSTACK_SKIP_DOCKER_TESTS=1` | 523 passed, 142 skipped (25 new) |
+| `ng test --watch=false` | 310 passed (16 new) |
+| `content`: `npx vitest run` with `PRACSTACK_SKIP_DOCKER_TESTS=1` | 227 passed, 47 skipped, **1 failed** (see below) |
+| `npm run build` (content build, Angular build, `content:check-leaks`) | Passes (run by the end-to-end server command) |
+| `npx playwright test certifications` | See "End-to-end" below |
+
+**Not run:** every suite that needs Docker (DynamoDB Local, Oracle, SQL Server, the code and web
+runners, the Lambda bundle tests) and the rest of the Playwright suite. In particular the
+DynamoDB implementation of the attempt store is written to the same pattern as interview
+sessions but has **not been executed**; it is not covered by the shared store contract test
+either (`account-store.spec.ts` has no certification cases yet).
+
+**Failing, and not caused by this work:** `content/src/leak-check.spec.ts` > "finds nothing in
+the public content itself" fails on `main` too, with 24 Angular and Django API names that
+lessons mention and questions use as answers. This work added one reviewed entry to the leak
+check's vocabulary (`availability`, a field name of public contracts that is also a package
+name in a web challenge) and no new findings. The build's own leak gate passes.
+
+### End-to-end
+
+`e2e/certifications.e2e.ts` on the production build served by the local API: the catalog
+(active, retired, available, planned), the syllabus with official weights and links to lessons,
+planned and retired exams offering nothing, and one full flow: a domain quiz (answer, mark for
+review, keyboard navigation with focus, reload and resume, a second exam refused while one is
+open, submit, result, review, filter) and a 65-question mock exam whose API response is checked
+for 16/19/22/8 per domain, 65 distinct families, a 90-minute deadline and the absence of answer
+keys and explanations. First run: all four desktop tests passed. The phone test found a 23 px
+overflow on the certification page, caused by a screen-reader-only table label; fixed, and the
+catalog, certification and results pages then measured 0 px overflow on a Pixel 7 viewport.
+A full rerun of the suite after the fix had not finished when this was committed.
+
+## Quality of the question bank: what was and was not done
+
+Done:
+
+- Written from the official CLF-C02 task statements; original scenarios and wording.
+- Structural validation (ids, keys that match options, no duplicate exercises), plus the bank
+  audit: four options for single answer, five or more for multiple response, no catch-all
+  options, no correct option that stands out by length, explanations of 25+ words, no repeated
+  stem, every difficulty tier present.
+- Lessons checked against question text (no copied hints or explanations) and their links
+  resolved against the live documentation site.
+- Volatile facts verified on official pages on the day (list in objective-sources.md); several
+  corrected from what older material says.
+- All eight Mermaid diagrams in the lessons parse with the repository's Mermaid version.
+- A random sample of 20 questions across difficulties read by the lead for a single defensible
+  answer, real distractors and explanations that address them: no defects found in the sample.
+
+Not done:
+
+- **No line-by-line review by a human AWS-certified practitioner.** The content was drafted by
+  parallel authoring agents. A wrong or arguable key is possible in the 554 questions outside
+  the sample.
+- No psychometric data: difficulty labels are the authors' judgment, not measured.
+- Known unverified statements are listed in objective-sources.md.
+
+## Risks and limitations
+
+- **Exam parity.** Results are percentages on PracStack's questions against a labeled practice
+  benchmark (75%). There is no scaled score and no pass prediction, by design.
+- **Two mock forms.** After two mock exams a learner starts seeing concepts again (as different
+  variants where they exist). More families in domains 1 and 2 would raise this.
+- **Exam guide wording.** The guide still uses older service names; content gives both.
+- **Free access.** Certification content and practice exams follow the existing policy for
+  scored practice (an account, no plan check). No billing or gating was added.
+- **Rate limits.** Autosave uses the general request limiter; there is no exam-specific limit.
+
+## Next task
+
+1. Have a certified practitioner review the CLF-C02 bank and lessons (the highest-value step),
+   and add certification cases to `account-store.spec.ts` so the DynamoDB attempt store is
+   exercised with Docker running.
+2. Then Milestone 3, **DVA-C03**: read the in-scope services and technologies pages not yet
+   read, split each of the 12 task statements into skills in a new or extended AWS developer
+   track (the AI tasks 1.1, 2.3, 3.2 have nothing today), write lessons and questions with
+   [authoring.md](authoring.md), and run the report until all 12 are covered.
+3. In parallel, write the lab feasibility, cost and security study (Milestone 5 prerequisite),
+   and verify the status of every Wave B exam before any is added to the catalog.

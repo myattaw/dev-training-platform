@@ -3,6 +3,10 @@ import type {
   InterviewDuration,
   InterviewResult,
   InterviewSessionStatus,
+  CertificationAttemptMode,
+  CertificationAttemptStatus,
+  ExamQuestionResult,
+  SavedExamAnswer,
   PlanSettings,
   ProgressImportResponse,
   SavedRequirement,
@@ -12,7 +16,8 @@ import type { LanguageId } from '@pracstack/content-model';
 
 /*
  * Account-level records: profile, plan, linked identities, company
- * preparation, job role preparation, timed interview sessions, drafts and
+ * preparation, job role preparation, timed interview sessions, certification
+ * practice exams, drafts and
  * progress imports.
  * Every record is keyed by user, like the rest of the progress store.
  */
@@ -133,6 +138,50 @@ export interface PreparationRecord {
   readonly updatedAt: string;
 }
 
+/** One question of an attempt, fixed when the attempt starts. */
+export interface AttemptQuestionRecord {
+  readonly questionId: string;
+  /** The question's version when it was drawn. */
+  readonly version: number;
+  readonly familyId: string;
+  readonly skillId: string;
+  readonly domainId: string;
+  readonly objectiveId: string;
+}
+
+/** A certification practice exam: the drawn questions, saved answers and, once submitted, the grades. */
+export interface CertificationAttemptRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly clientRequestId: string;
+  readonly certificationId: string;
+  readonly certificationVersion: number;
+  /** Content the questions were drawn from. */
+  readonly contentVersion: string;
+  readonly mode: CertificationAttemptMode;
+  readonly domainId?: string;
+  readonly startedAt: string;
+  /** Absent for untimed modes. Set once, by the server. */
+  readonly deadline?: string;
+  readonly questions: readonly AttemptQuestionRecord[];
+  /** By question id. */
+  readonly answers: Readonly<Record<string, SavedExamAnswer>>;
+  readonly status: CertificationAttemptStatus;
+  readonly submittedAt?: string;
+  readonly timedOut?: boolean;
+  /** By question id; written once, when the attempt is graded. */
+  readonly grades?: Readonly<Record<string, ExamQuestionResult>>;
+  /** The practice benchmark in force when it was graded (full mock exams). */
+  readonly benchmarkPercent?: number;
+  /** Incremented on every write; used for optimistic concurrency. */
+  readonly revision: number;
+}
+
+export type CreateAttemptOutcome =
+  | { readonly kind: 'created' }
+  /** An attempt was already created for this client request id. */
+  | { readonly kind: 'existing'; readonly attempt: CertificationAttemptRecord };
+
 export type CreateSessionOutcome =
   | { readonly kind: 'created' }
   /** A session was already created for this client request id. */
@@ -207,6 +256,20 @@ export interface AccountStore {
   updateInterviewSession(session: InterviewSessionRecord): Promise<boolean>;
   /** Most recent first. */
   listInterviewSessions(userId: string, limit: number): Promise<readonly InterviewSessionRecord[]>;
+
+  /** Creates an attempt, once per (user, clientRequestId). */
+  createCertificationAttempt(attempt: CertificationAttemptRecord): Promise<CreateAttemptOutcome>;
+  getCertificationAttempt(
+    userId: string,
+    attemptId: string,
+  ): Promise<CertificationAttemptRecord | undefined>;
+  /** Writes if the stored revision is `attempt.revision - 1`; false on a concurrent change. */
+  updateCertificationAttempt(attempt: CertificationAttemptRecord): Promise<boolean>;
+  /** Most recent first. */
+  listCertificationAttempts(
+    userId: string,
+    limit: number,
+  ): Promise<readonly CertificationAttemptRecord[]>;
 
   getDraft(
     userId: string,

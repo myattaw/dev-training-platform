@@ -1,0 +1,110 @@
+# Authoring certification content
+
+How to write the lessons and questions behind a certification path. Read this with
+[../lesson-authoring.md](../lesson-authoring.md) and [../content.md](../content.md), which still
+apply in full.
+
+## How a certification is built
+
+A certification (`content/src/certifications/<id>.ts`) is a list of official objectives. Each
+objective points at **Skill Mastery skills**; the lessons and questions belong to the skills, not
+to the certification. That keeps one copy of each concept, lets a skill serve several
+certifications at different depths, and means everything a certification needs (lessons, Learn &
+Practice, Knowledge Checks, mastery) already works for it.
+
+So authoring for a certification means authoring skills:
+
+| Piece     | File                                                        | Rule of thumb                          |
+| --------- | ----------------------------------------------------------- | -------------------------------------- |
+| Skill     | `content/src/skill-mastery/<track>/track.ts`                | One skill per official task statement  |
+| Questions | `content/src/skill-mastery/<track>/<file>.ts`               | 20 or more, in 10 or more families     |
+| Lesson    | `content/src/lessons/<track>/<file>.ts`                     | One per skill, 6 to 12 minutes         |
+
+## Sources and originality
+
+- Work from the **official exam guide's public objectives** (recorded in
+  [objective-sources.md](objective-sources.md)) and from official product documentation.
+- Everything is original: your own explanations, scenarios, names and numbers. Never reproduce
+  exam items, exam-dump material, vendor course text or documentation prose.
+- A fact that changes (a price, a limit, a plan name, a service name) is either left out, stated
+  as a relationship ("cheaper than", "the lowest-cost class"), or checked against the current
+  official page before it is written. When a service was renamed, use the current name and
+  mention the old one once if learners will still meet it.
+- If you cannot verify something, leave it out. Do not guess.
+
+## Lessons
+
+The model is `LessonSource`. For a certification skill a lesson must let a newcomer answer every
+question of the skill without another website:
+
+- `introduction`: the explanation itself, from first principles. Define each term the first time
+  it appears. Use lists for comparisons, and a `diagram` block (Mermaid) where a picture helps.
+- `concepts`: every service or idea the objective names, one entry each: what it is, what it is
+  for, and what distinguishes it from its neighbors.
+- `examples`: two to four worked scenarios: a goal, an artifact (a comparison, a configuration,
+  a cost calculation, a decision written out, as a `text` or `json`/`yaml` fragment), and the
+  reasoning in steps.
+- `mistakes`: three to five real misconceptions with the correction.
+- `patterns`: how it is used in practice (optional).
+- `docs`: official documentation only (allow-listed hosts), as optional further reading.
+- `versions`: what the lesson is current for, e.g. `AWS services and exam guide CLF-C02 as of December 2026`.
+
+A lesson must **not** reuse a question's scenario, numbers, hint or explanation text (the build
+rejects copied text of 40+ characters). Teach the idea with different examples.
+
+## Questions
+
+Use the builders in `content/src/skill-mastery/aws-foundations/builders.ts`:
+
+- `scenarioFamily(id, difficulty, hint, variants)`: single answer, exactly **4** options
+  (`correct` plus 3 `wrong`).
+- `selectFamily(id, difficulty, hint, variants)`: multiple response, **5 or 6** options with 2 or
+  3 `right`. The builder appends "(Select TWO.)"; do not write it yourself.
+
+Ids: the family id starts with the skill id (`awsf-compute-instance-families`); variant keys are
+short kebab-case. Ids are permanent.
+
+### What a family is
+
+A family is **one concept**; its variants are different situations that test it. Two variants of
+a family never appear in the same mock exam, and practice prefers unseen families. So:
+
+- different concepts go in different families;
+- a variant must change the situation and usually the answer, not swap a noun. Rewording a stem
+  is not a new question.
+
+### Quality rules (checked by `check-track.ts` where possible)
+
+1. **One defensible answer.** State every condition the answer depends on. If two options could
+   be argued, fix the stem. For "best" questions say best by what (lowest cost, least operational
+   effort, most secure).
+2. **Distractors are real misconceptions**: the neighboring service, the right idea at the wrong
+   layer, the common confusion. No joke options, no invented service names.
+3. **No giveaways.** Options are similar in length and grammar; the correct one is not the only
+   detailed one. No "all of the above" or "none of the above". Do not repeat a stem keyword only
+   in the correct option.
+4. **Explanations teach.** `why` says why the answer is right and why each tempting option is
+   wrong, in at least 25 words.
+5. **Hints point at the reasoning**, never at the answer.
+6. **Difficulty** 1 to 5, relative to the objective: 1 recognize a definition, 2 pick the
+   service for a plain need, 3 choose between close options in a scenario, 4 combine two ideas or
+   weigh a stated constraint, 5 a scenario with several constraints where two options are nearly
+   right and a precise distinction decides. Adaptive practice needs every tier, so each skill
+   has **at least 2 questions at every difficulty, at least 7 at difficulties 4 and 5 together,
+   and at least 15 in all**. A harder question is a harder situation, never an obscure fact from
+   outside the objective and never an existing question relabeled.
+7. **Mix of formats**: about a quarter of a skill's questions multiple response.
+8. **Stay in scope.** Test what the objective's level asks: a foundational exam recognizes and
+   chooses; it does not configure or troubleshoot.
+9. Plain text with `backticks` for literal names only. No Markdown. American English.
+
+## Checking your work
+
+```
+npx tsx content/scripts/check-track.ts <track> [<skill-id> ...]   # structure, lessons, bank audit
+npx tsx content/scripts/check-doc-links.ts <skill-id> [...]       # lesson links resolve (network)
+npx prettier --write <your files>
+```
+
+Both checks must report 0 errors. `npm run content:build` runs the same validation for
+everything, and `npm run certifications:report` rewrites the coverage reports.

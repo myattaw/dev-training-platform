@@ -16,6 +16,8 @@ import {
 import type { LanguageId } from '@pracstack/content-model';
 import type {
   AccountStore,
+  CertificationAttemptRecord,
+  CreateAttemptOutcome,
   CreateSessionOutcome,
   DraftRecord,
   EntitlementRecord,
@@ -44,6 +46,8 @@ import { documentClient, type DynamoStoreOptions } from './dynamo-store';
  *   USER#<user>                MARK#<company>#<question>     { data: QuestionMarkRecord }
  *   USER#<user>                ISESSION#<id>                 { revision, data }
  *   USER#<user>                ISREQ#<clientRequestId>       { sessionId }             (idempotency)
+ *   USER#<user>                CATTEMPT#<id>                 { revision, data }        (certification practice exam)
+ *   USER#<user>                CAREQ#<clientRequestId>       { attemptId }             (idempotency)
  *   USER#<user>                DRAFT#<challenge>#<language>  { data: DraftRecord }
  *   USER#<user>                IMPORT#<importId>             { data: ImportRecord }    (TTL 30 days)
  *   USER#<user>                PREP                          { targetRoleId?, plans, updatedAt }
@@ -507,6 +511,90 @@ export class DynamoAccountStore implements AccountStore {
     const items = await this.query(user(userId), 'ISESSION#');
     return items
       .map((i) => i['data'] as InterviewSessionRecord)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id))
+      .slice(0, limit);
+  }
+
+  async createCertificationAttempt(
+    attempt: CertificationAttemptRecord,
+  ): Promise<CreateAttemptOutcome> {
+    const pk = user(attempt.userId);
+    try {
+      await this.db.send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Put: {
+                TableName: this.table,
+                Item: { pk, sk: `CAREQ#${attempt.clientRequestId}`, attemptId: attempt.id },
+                ConditionExpression: 'attribute_not_exists(pk)',
+              },
+            },
+            {
+              Put: {
+                TableName: this.table,
+                Item: {
+                  pk,
+                  sk: `CATTEMPT#${attempt.id}`,
+                  revision: attempt.revision,
+                  data: attempt,
+                },
+                ConditionExpression: 'attribute_not_exists(pk)',
+              },
+            },
+          ],
+        }),
+      );
+      return { kind: 'created' };
+    } catch (err) {
+      if (!(err instanceof TransactionCanceledException)) throw err;
+      const request = await this.get(pk, `CAREQ#${attempt.clientRequestId}`);
+      const existing =
+        typeof request?.['attemptId'] === 'string'
+          ? await this.getCertificationAttempt(attempt.userId, request['attemptId'])
+          : undefined;
+      if (!existing) throw err;
+      return { kind: 'existing', attempt: existing };
+    }
+  }
+
+  async getCertificationAttempt(
+    userId: string,
+    attemptId: string,
+  ): Promise<CertificationAttemptRecord | undefined> {
+    return this.data<CertificationAttemptRecord>(user(userId), `CATTEMPT#${attemptId}`);
+  }
+
+  async updateCertificationAttempt(attempt: CertificationAttemptRecord): Promise<boolean> {
+    try {
+      await this.db.send(
+        new PutCommand({
+          TableName: this.table,
+          Item: {
+            pk: user(attempt.userId),
+            sk: `CATTEMPT#${attempt.id}`,
+            revision: attempt.revision,
+            data: attempt,
+          },
+          ConditionExpression: 'revision = :expected',
+          ExpressionAttributeValues: { ':expected': attempt.revision - 1 },
+        }),
+      );
+      return true;
+    } catch (err) {
+      if (err instanceof ConditionalCheckFailedException) return false;
+      throw err;
+    }
+  }
+
+  async listCertificationAttempts(
+    userId: string,
+    limit: number,
+  ): Promise<readonly CertificationAttemptRecord[]> {
+    // Attempt ids are random, so sort by start time after reading the set.
+    const items = await this.query(user(userId), 'CATTEMPT#');
+    return items
+      .map((i) => i['data'] as CertificationAttemptRecord)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id))
       .slice(0, limit);
   }

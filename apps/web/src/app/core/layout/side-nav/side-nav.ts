@@ -27,7 +27,7 @@ interface NavGroup {
  * Primary navigation. Only areas that actually work are listed; planned
  * features appear inside the pages they belong to, marked Coming soon.
  * Each area appears once: practice in Practice, goal-oriented preparation
- * (a company, a job role) in Career Preparation.
+ * (a certification, a company, a job role) in Career Preparation.
  *
  * Items stay active on every page below their link (`exact: false`): a skill,
  * a challenge, a company, a job preparation plan.
@@ -46,6 +46,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     heading: 'Career Preparation',
     items: [
+      { label: 'Certifications', link: '/certifications', icon: 'award', exact: false },
       { label: 'Company Prep', link: '/companies', icon: 'building', exact: false },
       { label: 'Job Role Prep', link: '/roles', icon: 'briefcase', exact: false },
     ],
@@ -117,7 +118,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       overflow-x: hidden;
       overflow-y: auto;
     }
-    /* The rail's tooltips reach past its edge. (Nine rows fit any supported height.) */
+    /* The rail's tooltips reach past its edge. (Ten rows fit any supported height.) */
     :host(.collapsed) {
       width: var(--nav-rail-width);
       overflow: visible;

@@ -53,12 +53,20 @@ server never trusts them: every body is validated at runtime (`src/validation.ts
 | GET    | `/api/interview-sessions/:id`                |                            | session + server time  |
 | POST   | `/api/interview-sessions/:id/submit`         | `{ language, code }`       | graded submission (before the deadline only) |
 | POST   | `/api/interview-sessions/:id/finish`         | `{ outcome }`              | finished session (idempotent) |
+| GET    | `/api/certifications/progress`               |                            | practice exams taken per certification |
+| GET    | `/api/certifications/:id/attempts`           |                            | the learner's practice exams, the open one, results per objective |
+| POST   | `/api/certifications/:id/attempts`           | `{ mode, domainId?, clientRequestId }` | a new practice exam: its questions (no answers) and server deadline |
+| GET    | `/api/certification-attempts/:id`            |                            | an open exam (questions and saved answers) or a graded one (result and review) |
+| PUT    | `/api/certification-attempts/:id/answers`    | `{ questionId, selected, flagged }` | saves one answer (before the deadline only) |
+| POST   | `/api/certification-attempts/:id/submit`     |                            | grades the exam (idempotent) |
 
 Company Interview Prep, timed sessions, accounts and plans are described in
 [company-interview-prep.md](company-interview-prep.md), [job-roles.md](job-roles.md) (Job Role
 Preparation; job postings are analyzed in the browser and never sent), [accounts-and-auth.md](accounts-and-auth.md)
 and [monetization.md](monetization.md). Account data is stored by `AccountStore`
 (`src/store/account-store.ts`; DynamoDB layout at the top of `src/store/dynamo-account.ts`).
+
+Certification practice exams are described in [certifications.md](certifications.md).
 
 Errors use `{ "error": { "code", "message" } }`. Codes: `bad-request` 400, `unauthorized`
 401, `forbidden` 403 (plan does not include the feature), `session-expired` 409 (timed session deadline passed), `not-found` 404, `conflict` 409, `token-expired` 410, `rate-limited` 429 (with
