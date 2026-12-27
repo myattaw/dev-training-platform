@@ -4,7 +4,7 @@
 
 - Provider: Amazon Web Services
 - Exam status: **active**
-- PracStack status: **planned**
+- PracStack status: **available**
 - Official guide: https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03.html
 - Official pages last checked: 2026-12-27
 
@@ -12,13 +12,22 @@
 
 | Measure | Result |
 | --- | --- |
-| Objectives fully covered | 0 of 12 |
-| Content coverage (a lesson for every mapped skill, at the required depth) | 0 of 12 |
-| Practice coverage (at least 5 distinct question families) | 0 of 12 |
+| Objectives fully covered | 12 of 12 |
+| Content coverage (a lesson for every mapped skill, at the required depth) | 12 of 12 |
+| Practice coverage (at least 5 distinct question families) | 12 of 12 |
 | Hands-on coverage (objectives that need a live environment) | not required by this exam |
-| Covered share of the exam by official weight | 0% |
-| Question bank | 0 questions in 0 families |
-| Exam simulation | no mock exam yet |
+| Covered share of the exam by official weight | 100% |
+| Question bank | 730 questions in 394 families |
+| Exam simulation | 65 questions in 130 minutes; the bank supports 4 full mock exam(s) with no family reused |
+
+## Mock exam blueprint
+
+| Domain | Official weight | Questions per mock exam |
+| --- | --- | --- |
+| Development with AWS Services | 30% | 20 |
+| Security | 26% | 17 |
+| Testing and Deployment | 22% | 14 |
+| Troubleshooting and Optimization | 22% | 14 |
 
 ## Objectives
 
@@ -26,30 +35,30 @@
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Task Statement 1.1: Develop code for applications that are hosted on AWS | apply | partial | no | n/a | 2/2 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
-| Task Statement 1.2: Develop code for AWS Lambda | apply | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
-| Task Statement 1.3: Use data stores during application development | apply | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
+| Task Statement 1.1: Develop code for applications that are hosted on AWS | apply | yes | yes | n/a | 8/8 | 87 | 168 | — |
+| Task Statement 1.2: Develop code for AWS Lambda | apply | yes | yes | n/a | 3/3 | 28 | 61 | — |
+| Task Statement 1.3: Use data stores during application development | apply | yes | yes | n/a | 3/3 | 28 | 66 | — |
 
 ### Security (26%)
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Task Statement 2.1: Implement authentication and authorization mechanisms for applications and AWS services | apply | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
-| Task Statement 2.2: Implement encryption and manage sensitive data by using AWS services | apply | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
-| Task Statement 2.3: Identify and mitigate security risks associated with using and integrating AI services into application development | apply | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
+| Task Statement 2.1: Implement authentication and authorization mechanisms for applications and AWS services | apply | yes | yes | n/a | 3/3 | 31 | 56 | — |
+| Task Statement 2.2: Implement encryption and manage sensitive data by using AWS services | apply | yes | yes | n/a | 3/3 | 35 | 55 | — |
+| Task Statement 2.3: Identify and mitigate security risks associated with using and integrating AI services into application development | apply | yes | yes | n/a | 2/2 | 40 | 69 | — |
 
 ### Testing and Deployment (22%)
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Task Statement 3.1: Prepare application artifacts to be deployed to AWS | apply | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
-| Task Statement 3.2: Implement and automate application testing in AWS environments | apply | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Task Statement 3.3: Deploy code by using AWS continuous integration and continuous delivery (CI/CD) services | apply | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (apply); 0 distinct question families at the required depth (needs 5) |
+| Task Statement 3.1: Prepare application artifacts to be deployed to AWS | apply | yes | yes | n/a | 3/3 | 33 | 56 | — |
+| Task Statement 3.2: Implement and automate application testing in AWS environments | apply | yes | yes | n/a | 1/1 | 14 | 28 | — |
+| Task Statement 3.3: Deploy code by using AWS continuous integration and continuous delivery (CI/CD) services | apply | yes | yes | n/a | 3/3 | 34 | 60 | — |
 
 ### Troubleshooting and Optimization (22%)
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Task Statement 4.1: Assist in a root cause analysis | troubleshoot | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (troubleshoot); 0 distinct question families at the required depth (needs 5) |
-| Task Statement 4.2: Apply logging, monitoring, and observability best practices | apply | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Task Statement 4.3: Optimize applications by using AWS services and features | apply | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
+| Task Statement 4.1: Assist in a root cause analysis | troubleshoot | yes | yes | n/a | 2/2 | 16 | 27 | — |
+| Task Statement 4.2: Apply logging, monitoring, and observability best practices | apply | yes | yes | n/a | 1/1 | 15 | 29 | — |
+| Task Statement 4.3: Optimize applications by using AWS services and features | apply | yes | yes | n/a | 2/2 | 33 | 55 | — |

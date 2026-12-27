@@ -1,4 +1,4 @@
-import type { CertificationSource } from '@pracstack/content-model';
+import type { CertificationSource, ObjectiveDepth } from '@pracstack/content-model';
 import { CHECKED_AT, objective, skill } from './helpers';
 
 const task = (n: string): string => `Task Statement ${n}`;
@@ -9,6 +9,9 @@ const task = (n: string): string => `Task Statement ${n}`;
  * them as related material and the objective as not yet covered.
  */
 const related = (...skillIds: string[]) => skillIds.map((id) => skill(id, 'explain'));
+/** Skills written for this exam version, from the guide's skill statements (aws/dva/topics.ts). */
+const teaches = (depth: ObjectiveDepth, ...skillIds: string[]) =>
+  skillIds.map((id) => skill(id, depth));
 
 /**
  * AWS Certified Developer - Associate (DVA-C03), in use since 1 December 2026
@@ -23,7 +26,7 @@ export const awsDvaC03: CertificationSource = {
   examCode: 'DVA-C03',
   level: 'associate',
   examStatus: 'active',
-  availability: 'planned',
+  availability: 'available',
   summary:
     'Developing, testing, deploying and debugging applications on AWS, including the use of AI-assisted development tools and the secure use of AI services.',
   audience:
@@ -31,6 +34,7 @@ export const awsDvaC03: CertificationSource = {
   prerequisites: [
     'Programming experience in at least one high-level language.',
     'The AWS Cloud Foundations track, or equivalent knowledge of core AWS services.',
+    'The first five AWS for developers skills (IAM, Lambda, API Gateway and data, messaging, infrastructure as code) are a good warm-up.',
   ],
   source: {
     guideUrl:
@@ -55,6 +59,7 @@ export const awsDvaC03: CertificationSource = {
       'Taken at a Pearson VUE test center or online with a proctor. The certification is valid for three years.',
     ],
   },
+  mockExam: { questionCount: 65, durationMinutes: 130, benchmarkPercent: 75 },
   domains: [
     {
       id: 'dva-development',
@@ -67,7 +72,18 @@ export const awsDvaC03: CertificationSource = {
           'Develop code for applications that are hosted on AWS',
           'Decoupled, event-driven and fault-tolerant application code: synchronous and asynchronous patterns, APIs and SDK calls, streaming data, AI-assisted coding tools and managed AI services.',
           'apply',
-          related('aws-messaging-events', 'aws-api-data'),
+          [
+            ...teaches(
+              'apply',
+              'awsd-decoupling-patterns',
+              'awsd-resilient-code',
+              'awsd-api-development',
+              'awsd-sdk-apis',
+              'awsd-streaming-data',
+              'awsd-ai-assisted-development',
+            ),
+            ...related('aws-messaging-events', 'aws-api-data'),
+          ],
         ),
         objective(
           'dva-1-2',
@@ -75,7 +91,10 @@ export const awsDvaC03: CertificationSource = {
           'Develop code for AWS Lambda',
           'Lambda configuration (environment variables, memory, timeout, layers), VPC access, error handling with destinations and dead-letter queues, and event source integrations.',
           'apply',
-          related('aws-lambda-serverless'),
+          [
+            ...teaches('apply', 'awsd-lambda-configuration', 'awsd-lambda-integration'),
+            ...related('aws-lambda-serverless'),
+          ],
         ),
         objective(
           'dva-1-3',
@@ -83,7 +102,7 @@ export const awsDvaC03: CertificationSource = {
           'Use data stores during application development',
           'Choosing data stores by access pattern, DynamoDB keys, indexes, consistency and queries, caching, and data lifecycle (S3 lifecycle rules, TTL, retention).',
           'apply',
-          related('aws-api-data'),
+          [...teaches('apply', 'awsd-data-stores', 'awsd-dynamodb'), ...related('aws-api-data')],
         ),
       ],
     },
@@ -98,7 +117,10 @@ export const awsDvaC03: CertificationSource = {
           'Implement authentication and authorization mechanisms for applications and AWS services',
           'Identity federation, IAM permissions for principals and resources, assuming roles, programmatic access, presigned URLs and authenticated calls.',
           'apply',
-          related('aws-iam-security'),
+          [
+            ...teaches('apply', 'awsd-authentication', 'awsd-iam-access'),
+            ...related('aws-iam-security'),
+          ],
         ),
         objective(
           'dva-2-2',
@@ -106,7 +128,10 @@ export const awsDvaC03: CertificationSource = {
           'Implement encryption and manage sensitive data by using AWS services',
           'Encryption at rest and in transit, client-side and server-side encryption, key use, certificates, masking of personal and health data, and secrets management.',
           'apply',
-          related('aws-iam-security'),
+          [
+            ...teaches('apply', 'awsd-encryption', 'awsd-secrets-sensitive-data'),
+            ...related('aws-iam-security'),
+          ],
         ),
         objective(
           'dva-2-3',
@@ -114,6 +139,7 @@ export const awsDvaC03: CertificationSource = {
           'Identify and mitigate security risks associated with using and integrating AI services into application development',
           'Access to AI services, data privacy, filtering and redaction of inputs and outputs, securing AI agent interactions, and keeping sensitive data out of logs.',
           'apply',
+          teaches('apply', 'awsd-ai-data-protection', 'awsd-ai-guardrails-agents'),
         ),
       ],
     },
@@ -128,7 +154,10 @@ export const awsDvaC03: CertificationSource = {
           'Prepare application artifacts to be deployed to AWS',
           'Dependencies and configuration, container images (Dockerfiles, Amazon ECR, tagging), configuration services, and API Gateway stages and endpoints.',
           'apply',
-          related('aws-iac-delivery'),
+          [
+            ...teaches('apply', 'awsd-artifacts-containers', 'awsd-configuration-stages'),
+            ...related('aws-iac-delivery'),
+          ],
         ),
         objective(
           'dva-3-2',
@@ -136,6 +165,7 @@ export const awsDvaC03: CertificationSource = {
           'Implement and automate application testing in AWS environments',
           'Tests for infrastructure-as-code applications, mock APIs and test events, environments such as Lambda aliases and image tags, and AI tools for generating and automating tests.',
           'apply',
+          teaches('apply', 'awsd-testing'),
         ),
         objective(
           'dva-3-3',
@@ -143,7 +173,7 @@ export const awsDvaC03: CertificationSource = {
           'Deploy code by using AWS continuous integration and continuous delivery (CI/CD) services',
           'Lambda packaging and container deployments, CloudFormation and SAM, CodeDeploy and CodePipeline, blue/green, canary and rolling strategies, and rollback.',
           'apply',
-          related('aws-iac-delivery'),
+          [...teaches('apply', 'awsd-packaging-iac', 'awsd-cicd'), ...related('aws-iac-delivery')],
         ),
       ],
     },
@@ -158,7 +188,10 @@ export const awsDvaC03: CertificationSource = {
           'Assist in a root cause analysis',
           'Debugging code and integrations from metrics, logs and traces, querying logs, reading deployment failures, and using AI tools for error analysis.',
           'troubleshoot',
-          related('aws-lambda-serverless'),
+          [
+            ...teaches('troubleshoot', 'awsd-root-cause-analysis'),
+            ...related('aws-lambda-serverless'),
+          ],
         ),
         objective(
           'dva-4-2',
@@ -166,6 +199,7 @@ export const awsDvaC03: CertificationSource = {
           'Apply logging, monitoring, and observability best practices',
           'Structured logging, custom metrics, alerts, tracing, health checks and liveness and readiness probes.',
           'apply',
+          teaches('apply', 'awsd-observability'),
         ),
         objective(
           'dva-4-3',
@@ -173,6 +207,7 @@ export const awsDvaC03: CertificationSource = {
           'Optimize applications by using AWS services and features',
           'Concurrency and scaling, memory and compute tuning, messaging optimization, caching, and finding bottlenecks.',
           'apply',
+          teaches('apply', 'awsd-concurrency-compute', 'awsd-caching-messaging-performance'),
         ),
       ],
     },

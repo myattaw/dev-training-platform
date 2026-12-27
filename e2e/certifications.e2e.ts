@@ -47,10 +47,14 @@ test.describe('Certifications', () => {
     await expect(clf).toContainText('Available');
     await expect(clf).toContainText('19 of 19');
 
-    // A planned certification claims nothing it does not have.
     const dva = certificationRows(page).filter({ hasText: 'DVA-C03' });
-    await expect(dva).toContainText('Planned');
-    await expect(dva).toContainText('0 of 12');
+    await expect(dva).toContainText('Available');
+    await expect(dva).toContainText('12 of 12');
+
+    // A planned certification claims nothing it does not have.
+    const az900 = certificationRows(page).filter({ hasText: 'AZ-900' });
+    await expect(az900).toContainText('Planned');
+    await expect(az900).toContainText('0 of 11');
 
     // A retired exam is listed as retired and not offered.
     const az204 = certificationRows(page).filter({ hasText: 'AZ-204' });
@@ -93,16 +97,39 @@ test.describe('Certifications', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Key concepts' })).toBeVisible();
   });
 
-  test('a planned certification and a retired exam offer no practice exams', async ({ page }) => {
+  test('an associate certification shows every objective covered and its own blueprint', async ({
+    page,
+  }) => {
     await page.goto('/certifications/aws-dva-c03');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'AWS Certified Developer - Associate' }),
+    ).toBeVisible();
+    await expect(page.locator('.coverage-summary')).toContainText(
+      '12 of 12 official objectives are fully covered',
+    );
+    const domains = page.locator('.domain-heading');
+    await expect(domains).toHaveCount(4);
+    await expect(domains.nth(0)).toContainText('30% of the exam');
+    await expect(domains.nth(0)).toContainText('20 questions per mock exam');
+    // The newest task statement, on AI security, has its own skills and lessons.
+    const ai = page.locator('.domain tbody tr').filter({ hasText: 'Task Statement 2.3' });
+    await expect(ai).toContainText('Covered');
+    await expect(
+      ai.getByRole('link', { name: 'Controlling AI inputs, outputs and agents' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start mock exam' })).toBeVisible();
+  });
+
+  test('a planned certification and a retired exam offer no practice exams', async ({ page }) => {
+    await page.goto('/certifications/azure-az-900');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'AWS Certified Developer - Associate',
+      'Microsoft Certified: Azure Fundamentals',
     );
     await expect(page.locator('app-alert').first()).toContainText('Not written yet');
     await expect(page.getByRole('button', { name: /Start/ })).toHaveCount(0);
     // An objective with nothing written says so.
     await expect(
-      page.locator('.domain tbody tr').filter({ hasText: 'Task Statement 2.3' }),
+      page.locator('.domain tbody tr').filter({ hasText: 'Describe cloud computing' }),
     ).toContainText('Not covered');
 
     await page.goto('/certifications/azure-az-204');

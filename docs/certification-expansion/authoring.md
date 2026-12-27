@@ -108,3 +108,29 @@ npx prettier --write <your files>
 
 Both checks must report 0 errors. `npm run content:build` runs the same validation for
 everything, and `npm run certifications:report` rewrites the coverage reports.
+
+## Associate-level exams (apply and troubleshoot)
+
+A foundational exam recognizes and chooses; an associate exam applies. For skills mapped at
+`apply` or `troubleshoot`:
+
+- **Most questions carry an artifact** in `code`: an SDK call, an IAM or key policy, a
+  CloudFormation or SAM template, a task definition, a Dockerfile, a log excerpt, a metric
+  description, an error message, an HTTP exchange. The question asks what it does, why it fails,
+  or how to change it. Use `plain(...)`, `json(...)` or `yaml(...)` from
+  `content/src/skill-mastery/helpers.ts` so the artifact is shown and not compiled (application
+  code in any language goes in `plain`). Keep artifacts short and realistic, with invented names
+  and the documentation account id `123456789012`.
+- `configBlankFamily` (fill in a configuration keyword) is available for the few places where
+  one exact keyword is the point; accepted answers must list every correct spelling.
+- Troubleshooting questions give the evidence and ask for the cause or the next step; the stem
+  must contain everything needed to rule out the other options.
+- Lessons use the same kinds of artifacts in their worked examples (`text`, `json`, `yaml`
+  helpers in `content/src/lessons/helpers.ts`), with different names and values from the
+  questions.
+- Stay inside the candidate's role as the exam guide defines it. For DVA-C03 the guide puts
+  designing architectures, designing CI/CD pipelines, administering IAM users, selecting
+  foundation models, prompt engineering, designing RAG architectures and designing AI safety
+  frameworks out of scope: a developer uses and configures these, and questions should too.
+- Targets per skill: 22 or more questions in 12 or more families, about a quarter multiple
+  response, and a spread near 2 / 4 / 7 / 6 / 3 across difficulties 1 to 5.

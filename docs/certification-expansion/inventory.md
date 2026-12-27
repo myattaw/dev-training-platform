@@ -20,10 +20,10 @@
 | Django (`django`) | frameworks | 6 | 15 | 15 | 105 | 933 | 155 | 2 |
 | SQL Server (T-SQL) (`sql-server`) | databases | 5 | 10 | 10 | 80 | 259 | 98 | 9 |
 | AWS Cloud Foundations (`aws-foundations`) | cloud | 5 | 19 | 19 | 155 | 574 | 268 | 124 |
-| AWS for developers (`aws`) | cloud | 3 | 5 | 5 | 46 | 102 | 34 | 4 |
+| AWS for developers (`aws`) | cloud | 8 | 30 | 30 | 291 | 832 | 428 | 165 |
 | Azure for developers (`azure`) | cloud | 3 | 5 | 5 | 41 | 104 | 38 | 0 |
 | Power Platform (`power-platform`) | enterprise | 4 | 7 | 7 | 53 | 153 | 61 | 7 |
 | Linux and RHEL (`linux`) | enterprise | 3 | 6 | 6 | 40 | 163 | 60 | 8 |
 | Engineering practices (`engineering-practices`) | enterprise | 5 | 10 | 10 | 84 | 283 | 88 | 22 |
 | System design (`system-design`) | enterprise | 4 | 7 | 7 | 49 | 153 | 48 | 12 |
-| **Total** | | | **267** | **267** | | **11445** | **2662** | |
+| **Total** | | | **292** | **292** | | **12175** | **3056** | |

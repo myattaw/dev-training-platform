@@ -62,7 +62,7 @@ are kept apart, so existing mastery semantics are unchanged.
 | Psychometrics | Real exams use scaled scores and unscored items; PracStack has neither | Results are a percentage of PracStack's own questions against a labeled practice benchmark. No scaled score, pass prediction or readiness percentage is shown |
 | Bank size | The brief's long-term target is 300 to 600 distinct items and 2 to 4 full mocks per popular certification | CLF-C02 has 574 questions in 268 families: two full mock exams with no family reused, then least-seen reuse. Domain 1 is the limit (47 families for 16 questions per exam) |
 | Intellectual property | No exam items, dumps, vendor course text or documentation prose may be used | Everything is written from public objectives. Objective titles are the providers' short wording; summaries are our own |
-| Pre-existing test state | `content/src/leak-check.spec.ts` ("finds nothing in the public content itself") already fails on `main` with 24 Angular and Django API names in lessons | Not caused by this work and not fixed here; the build's own leak check (`content:check-leaks`) is the gate that runs |
+| Test environment | `content/src/leak-check.spec.ts` needs generated editor type files; on a fresh checkout it reports Angular API names until `npm run build` has run once | Run the build before judging that test. It passes |
 
 ## Dependencies added
 
@@ -74,7 +74,8 @@ None. No new npm package, runtime, service or styling framework.
 | --- | --- | --- |
 | 1 | Audit, verified exam maps, certification model, validation, coverage reports, catalog | DONE |
 | 2 | Cloud Practitioner (CLF-C02): every objective taught and assessed, mock exam engine, results, history | DONE (human expert review of the bank outstanding) |
-| 3 | DVA-C03 and SAA-C03 content | NOT STARTED (objectives mapped, gaps reported) |
+| 3 | DVA-C03 content | DONE (human expert review of the bank outstanding) |
+| 3 | SAA-C03 content | IN PROGRESS |
 | 4 | AZ-900 content | NOT STARTED (objectives mapped). AZ-204 dropped: retired |
 | 5 | Docker track, first Kubernetes exercises, job taxonomy updates, lab feasibility study | NOT STARTED |
 | 6 | CKA, CKAD, RHCSA, Terraform, AZ-104/AZ-400 and real labs (each exam's status to be verified first) | NOT STARTED; blocked on the lab study and approval for infrastructure |

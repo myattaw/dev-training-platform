@@ -10,7 +10,7 @@ if a certification is listed as available with any objective short of that.
 | Certification | Exam | PracStack | Objectives covered | By weight | Questions | Mock exams |
 | --- | --- | --- | --- | --- | --- | --- |
 | [AWS Certified Cloud Practitioner (CLF-C02)](aws-clf-c02.md) | active | available | 19 of 19 | 100% | 574 | 2 |
-| [AWS Certified Developer - Associate (DVA-C03)](aws-dva-c03.md) | active | planned | 0 of 12 | 0% | 0 | 0 |
+| [AWS Certified Developer - Associate (DVA-C03)](aws-dva-c03.md) | active | available | 12 of 12 | 100% | 730 | 4 |
 | [AWS Certified Solutions Architect - Associate (SAA-C03)](aws-saa-c03.md) | active | planned | 0 of 14 | 0% | 0 | 0 |
 | [Microsoft Certified: Azure Fundamentals (AZ-900)](azure-az-900.md) | active | planned | 0 of 11 | 0% | 0 | 0 |
 | [Microsoft Certified: Azure Developer Associate (AZ-204)](azure-az-204.md) | retired | not-offered | 0 of 11 | 0% | 0 | 0 |

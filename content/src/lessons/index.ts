@@ -7,6 +7,7 @@ import { servicesLessons } from './angular/services';
 import { templatesLessons } from './angular/templates';
 import { aspnetCoreLessons } from './aspnet-core';
 import { awsLessons } from './aws';
+import { awsDeveloperLessons } from './aws/dva';
 import { awsFoundationsLessons } from './aws-foundations';
 import { azureLessons } from './azure';
 import { csharpLessons } from './csharp';
@@ -54,6 +55,7 @@ export const LESSONS: readonly LessonSource[] = [
   ...sqlServerLessons,
   ...awsFoundationsLessons,
   ...awsLessons,
+  ...awsDeveloperLessons,
   ...azureLessons,
   ...powerPlatformLessons,
   ...linuxLessons,

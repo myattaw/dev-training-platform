@@ -52,6 +52,11 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   '403 Forbidden',
   '404 Not Found',
   '500 Internal Server Error',
+  // AWS names a lesson must be able to say: a Lambda VPC configuration property, the IAM
+  // condition key that enforces TLS, and the usual field name of a correlation id in a log.
+  'SecurityGroupIds',
+  'aws:SecureTransport',
+  'correlationId',
   'WWW-Authenticate',
   '412 Precondition Failed',
   '428 Precondition Required',

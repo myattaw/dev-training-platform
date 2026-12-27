@@ -17,7 +17,7 @@ Last full check of every exam below: **27 December 2026**.
 | Exam | Status on the check date | Guide version / date | Next thing to watch |
 | --- | --- | --- | --- |
 | AWS Certified Cloud Practitioner, **CLF-C02** | Active; no replacement announced | Guide revision 1.3, 29 Oct 2026 | Italian and German versions retire after 31 Dec 2026. AWS says guide updates are published about a month before they reach the exam |
-| AWS Certified Developer - Associate, **DVA-C03** | Active since 1 Dec 2026 | Guide shows no version or date | New exam: expect early revisions |
+| AWS Certified Developer - Associate, **DVA-C03** | Active since 1 Dec 2026 | Guide shows no version or date | New exam: expect early revisions. The guide still lists AWS Copilot, which reached end of support in June 2026 |
 | AWS Certified Developer - Associate, DVA-C02 | **Ended 30 Nov 2026** | n/a | Not built; superseded by DVA-C03 |
 | AWS Certified Solutions Architect - Associate, **SAA-C03** | Active; no replacement announced | Guide version 1.1, 29 Oct 2026 | Italian version retires after 31 Dec 2026 |
 | Microsoft Azure Fundamentals, **AZ-900** | Active; no retirement announced | Skills measured as of 20 Jul 2026 | Microsoft revises outlines several times a year |
@@ -75,8 +75,50 @@ only from a search summary), and that MySQL to Aurora MySQL needs no schema conv
 - Domains: Development with AWS Services 30%, Security 26%, Testing and Deployment 22%,
   Troubleshooting and Optimization 22% (DVA-C02 was 32/26/24/18). 12 task statements, including
   the new Task 2.3 on the security risks of integrating AI services.
-- Not read: `dva-03-technologies-concepts`, `dva-03-service-mentions`, the in-scope and
-  out-of-scope service lists. Read them before writing content.
+- All guide pages were read on 27 Dec 2026 before the content was written: the four domain
+  pages (the guide lists only "Skills", 67 in all, no "Knowledge of" bullets), technologies and
+  concepts, service mentions, in-scope and out-of-scope services, and the comparison with
+  DVA-C02.
+- In-scope AI services: Amazon Bedrock, Amazon Bedrock AgentCore, Amazon Quick, Kiro. Amazon Q
+  Developer is not named anywhere in the guide. Out of scope: Amazon Polly, Amazon Rekognition,
+  Amazon SageMaker AI, Strands Agents.
+- Out of scope for the candidate: designing architectures, designing and creating CI/CD
+  pipelines, administering IAM users and groups, administering servers, selecting foundation
+  models, prompt engineering, designing RAG architectures, designing AI safety frameworks,
+  designing ETL pipelines and designing AWS networking. Questions keep to using, configuring
+  and reading these.
+
+Facts checked against official product pages while writing the DVA-C03 content (27 Dec 2026),
+because they are recent or differ from older material:
+
+| Fact | Official page |
+| --- | --- |
+| Lambda: timeout up to 1,800 s; reserved concurrency 0 sends new asynchronous events straight to the dead-letter queue or on-failure destination without retries, while other throttled asynchronous events are retried for up to 6 hours | lambda/latest/dg: gettingstarted-limits, invocation-async-retain-records, invocation-async-error-handling |
+| Amazon Bedrock: model access is automatic on first invocation in commercial Regions (the Model access page applies to AWS GovCloud); invocation logging is off by default and records full request and response bodies; guardrails do not evaluate tool results, tool definitions or tool-call arguments, and masking never changes invocation logs | bedrock/latest/userguide: model-access, model-invocation-logging, guardrails pages |
+| AWS and model providers do not use Bedrock inputs or outputs to train models | AWS Prescriptive Guidance (security reference architecture for generative AI); the Bedrock User Guide pages read do not state it in one sentence |
+| The AWS Organizations AI services opt-out policy covers a list of AI services that does not include Amazon Bedrock | organizations/latest/userguide/orgs_manage_policies_ai-opt-out.html |
+| Kiro: specs are requirements (or bugfix), design and tasks files with approval between phases; Tab Autocomplete is retired in the Kiro IDE. Amazon Q Developer IDE plugins end support on 30 Apr 2027 | kiro.dev/docs and AWS documentation |
+| AWS X-Ray SDKs and daemon are in maintenance mode since 25 Feb 2026; OpenTelemetry (ADOT) is the recommended instrumentation | xray/latest/devguide/xray-sdk-migration.html |
+| AWS Copilot reached end of support on 12 Jun 2026 (the exam guide still lists Copilot environments) | AmazonECS/latest/developerguide/AWS_Copilot.html |
+| Amazon S3 blocks SSE-C by default on new general purpose buckets since April 2026; SSE-S3 is the default encryption | AmazonS3/latest/userguide: ServerSideEncryptionCustomerKeys, default-encryption-faq |
+| Amazon DevOps Guru is closed to new customers since 29 Oct 2026 (not mentioned in the content) | AWS documentation |
+
+Known unverified statements in the DVA-C03 content (candidates for the next review):
+
+- AI skills: "indirect prompt injection" is the common term, not one the AWS pages read use;
+  "review generated code" is engineering judgment, with AWS wording found only for automated
+  fixes; no named AWS AI feature was found for "automated deployment approvals" or
+  "post-deployment validation" (skill 3.3.9), which is covered through change risk analysis and
+  keeping tests, alarms and rollback; two questions use the current documentation names "AWS Ops
+  Agent" and "AWS Security Agent", which the exam guide does not name.
+- Development patterns: S3 `ListObjectsV2` page size, the shape of `SendMessageBatch` results,
+  that a DynamoDB set may not be empty, 502 for an unhandled exception behind a REST proxy
+  integration, and how two KCL applications with one name share shards.
+- Testing and deployment: CodeDeploy automatic rollback event names, `sam local generate-event`
+  for SQS, the Node.js layer path, that a failing AppConfig validator stops a deployment, the
+  403 for an unmatched route behind a base path mapping, and mock integration response selection.
+- Error and log strings shown as artifacts are illustrative; where an exact string could not be
+  confirmed the artifact describes the error in words and no answer depends on the wording.
 
 ### AWS Certified Solutions Architect - Associate (SAA-C03)
 
@@ -128,6 +170,7 @@ verified. Do not assume historical codes.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | DVA-C03: every guide page read (67 skill statements); 25 skills written against it. |
 | 2026-12-27 | First check. CLF-C02, DVA-C03, SAA-C03 and AZ-900 confirmed active; AZ-204 found retired (31 Jul 2026) and listed as not offered. CLF-C02 content written against guide revision 1.3. |
 
 ## Keeping this current

@@ -4,6 +4,7 @@ import { iacDeliveryFamilies } from './iac-delivery';
 import { iamSecurityFamilies } from './iam-security';
 import { lambdaFamilies } from './lambda-serverless';
 import { messagingFamilies } from './messaging-events';
+import { awsDeveloperTopics } from './dva/topics';
 
 /**
  * AWS for developers. Questions are scenario reasoning over realistic artifacts
@@ -80,5 +81,7 @@ export const awsTrack: TrackSource = {
         },
       ],
     },
+    // One skill per group of DVA-C03 skill statements (content/src/certifications/aws-dva-c03.ts).
+    ...awsDeveloperTopics,
   ],
 };
