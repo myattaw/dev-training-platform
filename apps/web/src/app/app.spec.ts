@@ -33,6 +33,7 @@ describe('App shell', () => {
       'Coding Challenges',
       'Web Challenges',
       'Enterprise Scenarios',
+      'Certifications',
       'Company Prep',
       'Job Role Prep',
       'My Progress',
@@ -53,7 +54,7 @@ describe('App shell', () => {
       },
       {
         heading: 'Career Preparation',
-        links: ['Company Prep', 'Job Role Prep'],
+        links: ['Certifications', 'Company Prep', 'Job Role Prep'],
       },
       { heading: 'My Account', links: ['My Progress', 'Account Settings'] },
     ]);

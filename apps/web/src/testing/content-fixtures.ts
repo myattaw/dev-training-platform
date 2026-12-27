@@ -1,5 +1,7 @@
 import type { Provider } from '@angular/core';
 import {
+  type Certification,
+  type CertificationsFile,
   type Challenge,
   callTests,
   type JobRole,
@@ -292,6 +294,133 @@ export const FIXTURE_LESSON: Lesson = {
   ],
 };
 
+const fixtureCoverage = {
+  objectiveId: 'demo-1-1',
+  content: 'covered',
+  practice: 'covered',
+  handsOn: 'not-required',
+  lessons: 1,
+  skills: 1,
+  families: 6,
+  questions: 12,
+  gaps: [],
+} as const;
+
+/** A small available certification: two domains, one objective each. */
+export const FIXTURE_CERTIFICATION: Certification = {
+  id: 'demo-cert',
+  version: 1,
+  provider: 'aws',
+  title: 'Demo Cloud Certification',
+  examCode: 'DEMO-01',
+  level: 'foundational',
+  examStatus: 'active',
+  availability: 'available',
+  summary: 'A demo certification.',
+  audience: 'People new to the cloud.',
+  prerequisites: ['Nothing.'],
+  source: {
+    guideUrl: 'https://docs.aws.amazon.com/guide',
+    certificationUrl: 'https://aws.amazon.com/certification/',
+    guideVersion: '1.0',
+    checkedAt: '2026-12-27',
+  },
+  examFormat: {
+    scoredQuestions: 50,
+    unscoredQuestions: 15,
+    durationMinutes: 90,
+    questionTypes: ['Multiple choice'],
+    passingScore: { score: 700, scaleMin: 100, scaleMax: 1000 },
+    notes: ['Unanswered questions count as incorrect.'],
+  },
+  mockExam: { questionCount: 4, durationMinutes: 10, benchmarkPercent: 75 },
+  domains: [
+    {
+      id: 'demo-concepts',
+      title: 'Cloud Concepts',
+      officialWeightPercent: 60,
+      objectives: [
+        {
+          id: 'demo-1-1',
+          officialReference: 'Task Statement 1.1',
+          title: 'Define the benefits of the cloud',
+          summary: 'Why organizations use the cloud.',
+          requiredDepth: 'explain',
+          skills: [{ skillId: 'primitives', depth: 'explain' }],
+          coverage: fixtureCoverage,
+          resolvedSkills: [
+            {
+              skillId: 'primitives',
+              technologyId: 'typescript',
+              name: 'Benefits of the cloud',
+              depth: 'explain',
+              hasLesson: true,
+              questionCount: 12,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'demo-security',
+      title: 'Security',
+      officialWeightPercent: 40,
+      objectives: [
+        {
+          id: 'demo-2-1',
+          officialReference: 'Task Statement 2.1',
+          title: 'Understand shared responsibility',
+          summary: 'Who secures what.',
+          requiredDepth: 'explain',
+          skills: [],
+          coverage: {
+            ...fixtureCoverage,
+            objectiveId: 'demo-2-1',
+            content: 'none',
+            practice: 'none',
+            lessons: 0,
+            skills: 0,
+            families: 0,
+            questions: 0,
+            gaps: ['no skill is mapped to this objective'],
+          },
+          resolvedSkills: [],
+        },
+      ],
+    },
+  ],
+  coverage: {
+    objectives: [],
+    objectiveCount: 2,
+    coveredCount: 1,
+    contentCoveredCount: 1,
+    practiceCoveredCount: 1,
+    handsOnRequiredCount: 0,
+    handsOnCoveredCount: 0,
+    weightedPercent: 60,
+    families: 6,
+    questions: 12,
+    mockForms: 2,
+  },
+};
+
+/** The same certification as a retired exam that is not offered. */
+export const FIXTURE_RETIRED_CERTIFICATION: Certification = {
+  ...FIXTURE_CERTIFICATION,
+  id: 'old-cert',
+  title: 'Old Certification',
+  examCode: 'OLD-01',
+  examStatus: 'retired',
+  availability: 'not-offered',
+  source: {
+    ...FIXTURE_CERTIFICATION.source,
+    retiresAt: '2026-07-31',
+    statusNote: 'Retired on July 31, 2026.',
+  },
+};
+
+const FIXTURE_CERTIFICATIONS = [FIXTURE_CERTIFICATION, FIXTURE_RETIRED_CERTIFICATION];
+
 export class InMemoryContentRepository extends ContentRepository {
   constructor(
     private readonly challenges: readonly Challenge[] = FIXTURE_CHALLENGES,
@@ -327,6 +456,38 @@ export class InMemoryContentRepository extends ContentRepository {
   override taxonomy(): Promise<TaxonomyFile> {
     if (this.failure) return Promise.reject(this.failure);
     return Promise.resolve({ terms: FIXTURE_TAXONOMY });
+  }
+
+  override certifications(): Promise<CertificationsFile> {
+    if (this.failure) return Promise.reject(this.failure);
+    return Promise.resolve({
+      certifications: FIXTURE_CERTIFICATIONS.map((c) => ({
+        id: c.id,
+        version: c.version,
+        provider: c.provider,
+        title: c.title,
+        examCode: c.examCode,
+        level: c.level,
+        examStatus: c.examStatus,
+        availability: c.availability,
+        summary: c.summary,
+        checkedAt: c.source.checkedAt,
+        ...(c.source.retiresAt ? { retiresAt: c.source.retiresAt } : {}),
+        domainCount: c.domains.length,
+        objectiveCount: c.coverage.objectiveCount,
+        coveredCount: c.coverage.coveredCount,
+        questions: c.coverage.questions,
+        hasMockExam: c.availability === 'available',
+      })),
+    });
+  }
+
+  override certification(id: string): Promise<Certification> {
+    if (this.failure) return Promise.reject(this.failure);
+    const found = FIXTURE_CERTIFICATIONS.find((c) => c.id === id);
+    return found
+      ? Promise.resolve(found)
+      : Promise.reject(new Error(`No fixture certification ${id}`));
   }
 
   override scenarios(): Promise<ScenariosFile> {

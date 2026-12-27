@@ -115,7 +115,11 @@ test.describe('navigation and catalog', () => {
     await expect(nav.getByRole('list', { name: 'Practice' })).toContainText('Coding Challenges');
     await expect(nav.getByRole('heading', { name: 'Career Preparation' })).toBeVisible();
     const career = nav.getByRole('list', { name: 'Career Preparation' });
-    await expect(career.getByRole('link')).toHaveText(['Company Prep', 'Job Role Prep']);
+    await expect(career.getByRole('link')).toHaveText([
+      'Certifications',
+      'Company Prep',
+      'Job Role Prep',
+    ]);
     // Each area is listed once.
     await expect(nav.getByRole('link', { name: 'Company Prep' })).toHaveCount(1);
     await expect(nav.getByRole('link', { name: 'Job Role Prep' })).toHaveCount(1);

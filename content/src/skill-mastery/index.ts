@@ -2,13 +2,17 @@ import type { TrackSource } from '@pracstack/content-model';
 import { angularTrack } from './angular/track';
 import { aspnetCoreTrack } from './aspnetcore/track';
 import { awsTrack } from './aws/track';
+import { awsArchitectureTrack } from './aws-architecture/track';
+import { awsFoundationsTrack } from './aws-foundations/track';
 import { azureTrack } from './azure/track';
+import { azureFundamentalsTrack } from './azure-fundamentals/track';
 import { cssTrack } from './css/track';
 import { csharpTrack } from './csharp/track';
 import { djangoTrack } from './django/track';
 import { engineeringTrack } from './engineering/track';
 import { htmlTrack } from './html/track';
 import { javaTrack } from './java/track';
+import { dockerTrack } from './docker/track';
 import { linuxTrack } from './linux/track';
 import { oracleTrack } from './oracle/track';
 import { plsqlTrack } from './plsql/track';
@@ -38,10 +42,14 @@ export const TRACKS: readonly TrackSource[] = [
   springBootTrack,
   djangoTrack,
   sqlServerTrack,
+  awsFoundationsTrack,
   awsTrack,
+  awsArchitectureTrack,
+  azureFundamentalsTrack,
   azureTrack,
   powerPlatformTrack,
   linuxTrack,
+  dockerTrack,
   engineeringTrack,
   systemDesignTrack,
 ];

@@ -52,6 +52,14 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   '403 Forbidden',
   '404 Not Found',
   '500 Internal Server Error',
+  // AWS names a lesson must be able to say: a Lambda VPC configuration property, the IAM
+  // condition key that enforces TLS, and the usual field name of a correlation id in a log.
+  'SecurityGroupIds',
+  'aws:SecureTransport',
+  'correlationId',
+  // A DynamoDB API parameter name (the answer to one fill-in question about key schemas),
+  // which is also a plain identifier in the bundled editor's language services.
+  'AttributeName',
   'WWW-Authenticate',
   '412 Precondition Failed',
   '428 Precondition Required',
@@ -96,6 +104,9 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'associations',
   // A JSON field name in a web challenge's tests that also appears in the bundled Angular runtime types.
   'shippingAddress',
+  // A package name in a web challenge's starter project (its files are served to learners), which is
+  // also a field name of public contracts: web challenge implementations and certifications.
+  'availability',
   // Frontend challenges: generic project file and package names, UI words and messages
   // that also appear in the app's own code or Angular's bundles.
   'angular.json',

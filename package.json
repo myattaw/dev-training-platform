@@ -41,6 +41,8 @@
     "sqlserver:remove": "tsx scripts/sqlserver.mts remove",
     "web-runners:build": "npm run build-images -w @pracstack/web-runner",
     "content:check-programs": "tsx content/scripts/check-programs.ts",
+    "certifications:report": "tsx content/scripts/certification-report.ts",
+    "content:check-track": "tsx content/scripts/check-track.ts",
     "content:check-web": "tsx content/scripts/check-web-challenges.ts",
     "preview-frame:build": "node scripts/build-preview-frame.mjs && node scripts/build-angular-types.mjs && npm run build -w @pracstack/frontend-runtime",
     "editor-types:build": "node scripts/build-angular-types.mjs",

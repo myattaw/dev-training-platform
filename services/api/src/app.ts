@@ -3,6 +3,8 @@ import type { Plan } from '@pracstack/api-contracts';
 import { AccountService } from './account/account-service';
 import { EntitlementService } from './account/entitlements';
 import { IdentityService } from './account/identity';
+import { CertificationService } from './certifications/certification-service';
+import { parseCreateCertificationAttempt, parseSaveExamAnswer } from './certifications/validation';
 import { CompanyService } from './companies/company-service';
 import { InterviewService } from './interview/interview-service';
 import { PreparationService } from './roles/preparation-service';
@@ -167,6 +169,12 @@ export function createApi(deps: ApiDeps): ApiHandler {
     content: deps.content,
     accounts: deps.accounts,
     challenges,
+    now: deps.now,
+    newId: deps.newId,
+  });
+  const certifications = new CertificationService({
+    content: deps.content,
+    store: deps.accounts,
     now: deps.now,
     newId: deps.newId,
   });
@@ -375,6 +383,43 @@ export function createApi(deps: ApiDeps): ApiHandler {
     return undefined;
   }
 
+  /**
+   * /api/certifications and /api/certification-attempts: practice exams whose
+   * questions, clock and grading are the server's.
+   */
+  async function routeCertifications(
+    request: ApiRequest,
+    user: Caller,
+  ): Promise<ApiResponse | undefined> {
+    const { method, path } = request;
+    if (method === 'GET' && path === '/api/certifications/progress') {
+      return ok(await certifications.progress(user));
+    }
+    const attempts = /^\/api\/certifications\/([^/]+)\/attempts$/.exec(path);
+    if (attempts) {
+      const id = segment(attempts[1], 'certificationId');
+      if (method === 'GET') return ok(await certifications.history(user, id));
+      if (method === 'POST') {
+        return ok(
+          await certifications.create(user, id, parseCreateCertificationAttempt(request.body)),
+        );
+      }
+    }
+    const attempt = /^\/api\/certification-attempts\/([^/]+)(\/answers|\/submit)?$/.exec(path);
+    if (!attempt) return undefined;
+    const attemptId = parseUuid(decodeURIComponent(attempt[1] ?? ''), 'attemptId');
+    if (method === 'GET' && !attempt[2]) return ok(await certifications.get(user, attemptId));
+    if (method === 'PUT' && attempt[2] === '/answers') {
+      return ok(
+        await certifications.saveAnswer(user, attemptId, parseSaveExamAnswer(request.body)),
+      );
+    }
+    if (method === 'POST' && attempt[2] === '/submit') {
+      return ok(await certifications.submit(user, attemptId));
+    }
+    return undefined;
+  }
+
   /** /api/web-challenges, /api/web-runs, /api/web-timed-sessions, /api/me/web-* */
   async function routeWeb(request: ApiRequest, user: Caller): Promise<ApiResponse | undefined> {
     const { method, path } = request;
@@ -444,6 +489,10 @@ export function createApi(deps: ApiDeps): ApiHandler {
       }
       if (path.startsWith('/api/companies')) {
         const response = await routeCompanies(request, user);
+        if (response) return response;
+      }
+      if (path.startsWith('/api/certification')) {
+        const response = await routeCertifications(request, user);
         if (response) return response;
       }
       if (path.startsWith('/api/interview-sessions')) {

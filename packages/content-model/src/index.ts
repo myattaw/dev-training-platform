@@ -20,3 +20,4 @@ export * from './web-regions';
 export * from './roadmap';
 export * from './lesson';
 export * from './lesson-validate';
+export * from './certification';

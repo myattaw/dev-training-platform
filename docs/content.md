@@ -110,6 +110,13 @@ difficulty level in each skill; practice offers the band's target difficulty (se
 - `SCHEMA_VERSION` (in `content-model/src/manifest.ts`) changes only when the generated file
   shapes change incompatibly; the web app refuses content with a different schema.
 
+## Certifications
+
+Certification paths (`content/src/certifications/`) list an exam's official objectives and the
+skills that teach them. They are public, and their coverage is computed by the build from the
+lessons and question families that exist; a certification listed as available with an uncovered
+objective fails the build. See [certifications.md](certifications.md).
+
 ## Lessons
 
 Lessons (`content/src/lessons/`) are public learning material, one per skill, validated and

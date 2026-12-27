@@ -2,6 +2,8 @@ import type { ScenarioProgressRecord } from '../scenarios/scenario-service';
 import type { LanguageId } from '@pracstack/content-model';
 import type {
   AccountStore,
+  CertificationAttemptRecord,
+  CreateAttemptOutcome,
   CreateSessionOutcome,
   DraftRecord,
   EntitlementRecord,
@@ -31,6 +33,8 @@ export interface AccountData {
   preparation: Record<string, PreparationRecord>;
   /** Enterprise Scenarios answers, by user and scenario. Added later; filled with {} when missing. */
   scenarioProgress: Record<string, ScenarioProgressRecord>;
+  /** Certification practice exams, by attempt id. Added later; filled with {} when missing. */
+  certificationAttempts: Record<string, CertificationAttemptRecord>;
 }
 
 export const emptyAccountData = (): AccountData => ({
@@ -45,6 +49,7 @@ export const emptyAccountData = (): AccountData => ({
   imports: {},
   preparation: {},
   scenarioProgress: {},
+  certificationAttempts: {},
 });
 
 const key = (...parts: string[]): string => parts.join('#');
@@ -146,6 +151,7 @@ export class InMemoryAccountStore implements AccountStore {
         mine(this.data.questionMarks) ||
         mine(this.data.preparation) ||
         mine(this.data.scenarioProgress) ||
+        mine(this.data.certificationAttempts) ||
         this.data.profiles[userId] !== undefined,
     );
   }
@@ -300,6 +306,52 @@ export class InMemoryAccountStore implements AccountStore {
     return Promise.resolve(
       Object.values(this.data.interviewSessions)
         .filter((s) => s.userId === userId)
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id))
+        .slice(0, limit),
+    );
+  }
+
+  async createCertificationAttempt(
+    attempt: CertificationAttemptRecord,
+  ): Promise<CreateAttemptOutcome> {
+    const existing = Object.values(this.data.certificationAttempts).find(
+      (a) => a.userId === attempt.userId && a.clientRequestId === attempt.clientRequestId,
+    );
+    if (existing) return { kind: 'existing', attempt: existing };
+    this.data.certificationAttempts[attempt.id] = attempt;
+    await this.persist();
+    return { kind: 'created' };
+  }
+
+  getCertificationAttempt(
+    userId: string,
+    attemptId: string,
+  ): Promise<CertificationAttemptRecord | undefined> {
+    const attempt = this.data.certificationAttempts[attemptId];
+    return Promise.resolve(attempt?.userId === userId ? attempt : undefined);
+  }
+
+  async updateCertificationAttempt(attempt: CertificationAttemptRecord): Promise<boolean> {
+    const current = this.data.certificationAttempts[attempt.id];
+    if (
+      !current ||
+      current.userId !== attempt.userId ||
+      current.revision !== attempt.revision - 1
+    ) {
+      return false;
+    }
+    this.data.certificationAttempts[attempt.id] = attempt;
+    await this.persist();
+    return true;
+  }
+
+  listCertificationAttempts(
+    userId: string,
+    limit: number,
+  ): Promise<readonly CertificationAttemptRecord[]> {
+    return Promise.resolve(
+      Object.values(this.data.certificationAttempts)
+        .filter((a) => a.userId === userId)
         .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id))
         .slice(0, limit),
     );

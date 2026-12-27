@@ -171,15 +171,15 @@ REPORT RequestId: 9e41...  Duration: 4210.11 ms  Billed Duration: 4211 ms  Memor
         key: 'async-throttled',
         difficulty: 5,
         question:
-          'A function processes S3 upload events (asynchronous invocation with default settings). During maintenance someone set its reserved concurrency to 0 for 20 minutes, then restored it. Uploads continued during that window. What happened to those events?',
+          'A function processes S3 upload events (asynchronous invocation with default settings) and has a reserved concurrency of 2. For 20 minutes a burst of uploads kept both environments busy, so further invocations were throttled; then the burst ended. What happened to the events that were throttled?',
         correct:
-          'Lambda kept them in its asynchronous event queue and retried the throttled invocations, so they were processed after concurrency was restored',
+          'Lambda kept them in its asynchronous event queue and retried the throttled invocations, so they were processed once capacity was free',
         wrong: [
           'They were lost: a throttled asynchronous invocation is dropped immediately',
           'S3 kept the events and re-sent them after 20 minutes',
           'They went straight to the function’s dead-letter queue without any retry',
         ],
-        why: 'For asynchronous invocations, Lambda queues events itself and retries throttling errors with backoff for up to the maximum event age (6 hours by default) before sending them to a failure destination or discarding them. S3 hands the event to Lambda once and is not involved again. Reserved concurrency 0 is a common way to pause a function; for synchronous callers it would mean immediate throttling errors instead.',
+        why: 'For asynchronous invocations, Lambda queues events itself and retries throttling errors with backoff for up to the maximum event age (6 hours by default) before sending them to a failure destination or discarding them. S3 hands the event to Lambda once and is not involved again. Synchronous callers would have received throttling errors immediately instead. A reserved concurrency of exactly 0 is a special case: Lambda then sends new asynchronous events straight to the dead-letter queue or on-failure destination, without retries.',
       },
     ],
   ),

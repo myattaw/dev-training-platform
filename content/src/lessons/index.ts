@@ -7,13 +7,18 @@ import { servicesLessons } from './angular/services';
 import { templatesLessons } from './angular/templates';
 import { aspnetCoreLessons } from './aspnet-core';
 import { awsLessons } from './aws';
+import { awsDeveloperLessons } from './aws/dva';
+import { awsArchitectureLessons } from './aws-architecture';
+import { awsFoundationsLessons } from './aws-foundations';
 import { azureLessons } from './azure';
+import { azureFundamentalsLessons } from './azure-fundamentals';
 import { csharpLessons } from './csharp';
 import { cssLessons } from './css';
 import { djangoLessons } from './django';
 import { engineeringLessons } from './engineering-practices';
 import { htmlLessons } from './html';
 import { javaLessons } from './java';
+import { dockerLessons } from './docker';
 import { linuxLessons } from './linux';
 import { oracleSqlLessons } from './oracle-sql';
 import { plsqlLessons } from './oracle-plsql';
@@ -51,10 +56,15 @@ export const LESSONS: readonly LessonSource[] = [
   ...springBootLessons,
   ...djangoLessons,
   ...sqlServerLessons,
+  ...awsFoundationsLessons,
   ...awsLessons,
+  ...awsDeveloperLessons,
+  ...awsArchitectureLessons,
+  ...azureFundamentalsLessons,
   ...azureLessons,
   ...powerPlatformLessons,
   ...linuxLessons,
+  ...dockerLessons,
   ...engineeringLessons,
   ...systemDesignLessons,
 ];

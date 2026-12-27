@@ -16,6 +16,7 @@ const LABELS = [
   'Coding Challenges',
   'Web Challenges',
   'Enterprise Scenarios',
+  'Certifications',
   'Company Prep',
   'Job Role Prep',
   'My Progress',
@@ -83,6 +84,7 @@ test('the item of the section stays active on nested pages, and only that one', 
     ['/web-challenges', 'Web Challenges'],
     ['/web-challenges/shopping-cart', 'Web Challenges'],
     ['/scenarios', 'Enterprise Scenarios'],
+    ['/certifications', 'Certifications'],
     ['/companies', 'Company Prep'],
     ['/roles', 'Job Role Prep'],
     ['/progress', 'My Progress'],
@@ -197,8 +199,10 @@ test('mobile: a drawer that opens, closes in three ways and never overflows', as
   await page.keyboard.press('Escape');
   await expect(nav(page)).toBeHidden();
   await expect(toggle(page)).toBeFocused();
-  // The backdrop.
+  // The backdrop (rendered with the drawer: wait for it before clicking beside the drawer).
   await toggle(page).click();
+  await expect(nav(page)).toBeVisible();
+  await expect(page.locator('.backdrop')).toBeVisible();
   await page.mouse.click(380, 600);
   await expect(nav(page)).toBeHidden();
   // Choosing a page.

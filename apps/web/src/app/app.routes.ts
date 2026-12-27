@@ -32,6 +32,11 @@ export const routes: Routes = [
       import('./features/scenarios/scenarios.routes').then((m) => m.SCENARIO_ROUTES),
   },
   {
+    path: 'certifications',
+    loadChildren: () =>
+      import('./features/certifications/certifications.routes').then((m) => m.CERTIFICATION_ROUTES),
+  },
+  {
     path: 'companies',
     loadChildren: () =>
       import('./features/companies/companies.routes').then((m) => m.COMPANY_ROUTES),

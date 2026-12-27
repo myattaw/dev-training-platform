@@ -1,0 +1,386 @@
+@let state = certification.state();
+@if (state.status === 'loading') {
+  <app-loading-state label="Loading certification…" />
+} @else if (state.status === 'error') {
+  <app-page-header heading="Certification" [breadcrumbs]="breadcrumbs()" />
+  <app-alert type="error" heading="This certification could not be loaded">
+    {{ state.error }}
+    <button alertAction type="button" class="btn btn--sm" (click)="certification.reload()">
+      Try again
+    </button>
+  </app-alert>
+} @else {
+  @let c = state.value;
+  @let a = availability[c.availability];
+  @let h = loadedHistory();
+  <app-page-header [heading]="c.title" [description]="c.summary" [breadcrumbs]="breadcrumbs()">
+    <span headerBadge class="badges">
+      <app-badge>{{ c.examCode }}</app-badge>
+      <app-badge [color]="c.examStatus === 'retired' ? 'red' : 'green'">{{
+        c.examStatus === 'retired' ? 'Exam retired' : 'Exam active'
+      }}</app-badge>
+      <app-badge [color]="a.color">{{ a.label }}</app-badge>
+    </span>
+  </app-page-header>
+
+  @if (c.examStatus === 'retired') {
+    <app-alert type="warning" heading="This exam has been retired">
+      {{ c.source.statusNote }}
+    </app-alert>
+  } @else if (c.availability !== 'available') {
+    <app-alert type="info" [heading]="a.label">{{ availabilityNotes[c.availability] }}</app-alert>
+  }
+
+  @if (c.availability === 'available' && c.mockExam; as mock) {
+    <app-panel heading="Practice exams" headingId="exams-heading">
+      @if (auth.status() === 'signed-out') {
+        <div class="signed-out">
+          <p>
+            Practice exams are free with an account. Sign in to take them and keep your results.
+          </p>
+          <button type="button" class="btn btn--primary" (click)="signIn()">Sign in</button>
+        </div>
+      } @else {
+        @if (startError(); as message) {
+          <app-alert type="error" heading="The practice exam could not be started">{{
+            message
+          }}</app-alert>
+        }
+        @if (h.activeAttemptId; as open) {
+          <app-alert type="info" heading="You have a practice exam in progress">
+            Resume it, or submit it, before starting another. If it is timed, its clock is still
+            running.
+            <a alertAction class="btn btn--sm btn--primary" [routerLink]="['exams', open]"
+              >Resume</a
+            >
+          </app-alert>
+        } @else {
+          <ul class="modes">
+            <li>
+              <div>
+                <h3>Mock exam</h3>
+                <p class="text-secondary">
+                  {{ mock.questionCount }} questions in {{ mock.durationMinutes }} minutes, drawn
+                  from each domain in proportion to its official weight. No hints, no references and
+                  no answers until you submit.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn btn--primary"
+                [disabled]="starting()"
+                (click)="start(c, 'mock')"
+              >
+                Start mock exam
+              </button>
+            </li>
+            <li>
+              <div>
+                <h3>Diagnostic</h3>
+                <p class="text-secondary">
+                  A shorter, weighted sample at the pace of the real exam. A good first step: it
+                  shows which objectives to study.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="starting()"
+                (click)="start(c, 'diagnostic')"
+              >
+                Start diagnostic
+              </button>
+            </li>
+            <li>
+              <div>
+                <h3>Domain quiz</h3>
+                <p class="text-secondary">Ten untimed questions from one domain.</p>
+                <label class="domain-select">
+                  <span class="sr-only">Domain for the quiz</span>
+                  <select class="input" (change)="selectDomain($event)">
+                    @for (d of c.domains; track d.id) {
+                      <option [value]="d.id">{{ d.title }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="starting()"
+                (click)="start(c, 'domain')"
+              >
+                Start domain quiz
+              </button>
+            </li>
+            <li>
+              <div>
+                <h3>Weak-areas quiz</h3>
+                <p class="text-secondary">
+                  Untimed questions from the objectives you have answered worst so far.
+                  @if (!h.canPracticeWeakAreas) {
+                    Available after your first diagnostic, quiz or mock exam.
+                  }
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="starting() || !h.canPracticeWeakAreas"
+                (click)="start(c, 'weak-areas')"
+              >
+                Start weak-areas quiz
+              </button>
+            </li>
+          </ul>
+        }
+
+        @if (h.attempts.length > 0) {
+          <h3 id="history-heading" class="history-heading">Your results</h3>
+          <div class="table-scroll">
+            <table class="table" aria-labelledby="history-heading">
+              <thead>
+                <tr>
+                  <th scope="col">Started</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num">Score</th>
+                  <th scope="col">Result</th>
+                  <th scope="col"><span class="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of h.attempts; track t.id) {
+                  <tr>
+                    <td>{{ formatDate(t.startedAt) }}</td>
+                    <td>
+                      {{ modes[t.mode] }}
+                      @if (t.domainId) {
+                        <span class="sub text-secondary">{{ domainTitle(c, t.domainId) }}</span>
+                      }
+                    </td>
+                    <td class="num">
+                      @if (t.percent !== undefined) {
+                        {{ t.correct }} of {{ t.questionCount }} ({{ t.percent }}%)
+                      } @else {
+                        <span class="text-secondary">—</span>
+                      }
+                    </td>
+                    <td>
+                      @if (t.status === 'active') {
+                        <app-status-indicator type="in-progress">In progress</app-status-indicator>
+                      } @else if (t.metBenchmark === true) {
+                        <app-status-indicator type="success">Benchmark met</app-status-indicator>
+                      } @else if (t.metBenchmark === false) {
+                        <app-status-indicator type="warning">Below benchmark</app-status-indicator>
+                      } @else {
+                        <span class="text-secondary">Completed</span>
+                      }
+                    </td>
+                    <td class="num">
+                      <a [routerLink]="['exams', t.id]">{{
+                        t.status === 'active' ? 'Resume' : 'Review'
+                      }}</a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <p class="text-secondary fine">
+          The practice benchmark is {{ mock.benchmarkPercent }}% of questions correct in a full mock
+          exam. It is PracStack's own yardstick, not the official passing score: the real exam is
+          scored on a scaled score, so the two cannot be converted into each other.
+        </p>
+      }
+    </app-panel>
+  }
+
+  <div class="columns">
+    <app-panel heading="About the exam" headingId="facts-heading">
+      <dl class="facts">
+        <dt>Provider</dt>
+        <dd>{{ providerNames[c.provider] }}</dd>
+        <dt>Level</dt>
+        <dd>{{ levels[c.level] }}</dd>
+        @if (c.examFormat.scoredQuestions; as scored) {
+          <dt>Questions</dt>
+          <dd>
+            {{ scored + (c.examFormat.unscoredQuestions ?? 0) }}
+            @if (c.examFormat.unscoredQuestions; as unscored) {
+              ({{ scored }} scored, {{ unscored }} unscored)
+            }
+          </dd>
+        }
+        @if (c.examFormat.durationMinutes; as minutes) {
+          <dt>Time</dt>
+          <dd>{{ minutes }} minutes</dd>
+        }
+        @if (c.examFormat.passingScore; as pass) {
+          <dt>Passing score</dt>
+          <dd>{{ pass.score }} on a scale of {{ pass.scaleMin }} to {{ pass.scaleMax }}</dd>
+        }
+        @if (c.examFormat.questionTypes.length > 0) {
+          <dt>Question types</dt>
+          <dd>
+            <ul class="plain">
+              @for (t of c.examFormat.questionTypes; track t) {
+                <li>{{ t }}</li>
+              }
+            </ul>
+          </dd>
+        }
+      </dl>
+      @if (c.examFormat.notes.length > 0) {
+        <ul class="notes">
+          @for (n of c.examFormat.notes; track n) {
+            <li>{{ n }}</li>
+          }
+        </ul>
+      }
+    </app-panel>
+
+    <app-panel heading="Who it is for" headingId="audience-heading">
+      <p>{{ c.audience }}</p>
+      @if (c.prerequisites.length > 0) {
+        <h3 class="sub-heading">Before you start</h3>
+        <ul class="notes">
+          @for (p of c.prerequisites; track p) {
+            <li>{{ p }}</li>
+          }
+        </ul>
+      }
+      <h3 class="sub-heading">Official sources</h3>
+      <ul class="notes">
+        <li>
+          <a [href]="c.source.guideUrl" target="_blank" rel="noopener noreferrer"
+            >Official exam guide</a
+          >
+          @if (c.source.guideVersion) {
+            (version {{ c.source.guideVersion }})
+          }
+          @if (c.source.guidePublishedAt; as published) {
+            , revised {{ formatDate(published) }}
+          }
+        </li>
+        <li>
+          <a [href]="c.source.certificationUrl" target="_blank" rel="noopener noreferrer"
+            >Official certification page</a
+          >
+        </li>
+      </ul>
+      <p class="text-secondary fine">
+        Checked against the official pages on {{ formatDate(c.source.checkedAt) }}.
+        @if (c.examStatus !== 'retired' && c.source.statusNote) {
+          {{ c.source.statusNote }}
+        }
+        Exams change: confirm the details on the official page before you book.
+      </p>
+    </app-panel>
+  </div>
+
+  <app-panel heading="Syllabus and coverage" headingId="syllabus-heading" [flush]="true">
+    <div class="coverage-summary">
+      @if (c.availability === 'not-offered') {
+        <p>The last published outline of the exam, for reference.</p>
+      } @else {
+        <p>
+          <strong>{{ c.coverage.coveredCount }} of {{ c.coverage.objectiveCount }}</strong>
+          official objectives are fully covered
+          @if (c.coverage.weightedPercent !== undefined) {
+            ({{ c.coverage.weightedPercent }}% of the exam by official weight)
+          }
+          , with {{ c.coverage.questions }} practice questions in {{ c.coverage.families }} distinct
+          concepts.
+        </p>
+        <p class="text-secondary fine">
+          An objective counts as covered when each skill behind it has a lesson, reaches the depth
+          the exam asks for, and has at least five distinct practice concepts. This is computed from
+          the content, so it cannot overstate what exists.
+          @if (c.coverage.handsOnRequiredCount > 0) {
+            {{ c.coverage.handsOnRequiredCount }} objectives are tested hands-on in the real exam;
+            {{ c.coverage.handsOnCoveredCount }} of them have a lab here.
+          }
+        </p>
+      }
+    </div>
+    @let allocation = mockAllocation(c);
+    @for (d of c.domains; track d.id) {
+      <section class="domain" [attr.aria-labelledby]="'domain-' + d.id">
+        <h3 class="domain-heading" [id]="'domain-' + d.id">
+          {{ d.title }}
+          @if (weightLabel(d); as w) {
+            <span class="weight">{{ w }} of the exam</span>
+          }
+          @if (allocation.get(d.id); as n) {
+            <span class="weight">{{ n }} questions per mock exam</span>
+          }
+        </h3>
+        <div class="table-scroll">
+          <table class="table" [attr.aria-labelledby]="'domain-' + d.id">
+            <thead>
+              <tr>
+                <th scope="col">Objective</th>
+                <th scope="col">Depth</th>
+                <th scope="col">Coverage</th>
+                <th scope="col">Study</th>
+                @if (h.objectives.length > 0) {
+                  <th scope="col" class="num">Your answers</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of d.objectives; track o.id) {
+                @let status = objectiveStatus(o.coverage);
+                <tr>
+                  <td class="objective">
+                    <span class="reference text-secondary">{{ o.officialReference }}</span>
+                    <span class="title">{{ o.title }}</span>
+                    <p class="text-secondary summary">{{ o.summary }}</p>
+                  </td>
+                  <td>{{ depths[o.requiredDepth] }}</td>
+                  <td>
+                    @if (c.availability === 'not-offered') {
+                      <span class="text-secondary">—</span>
+                    } @else {
+                      <app-status-indicator [type]="status.type">{{
+                        status.label
+                      }}</app-status-indicator>
+                      @for (gap of o.coverage.gaps; track gap) {
+                        <span class="sub text-secondary gap">{{ gap }}</span>
+                      }
+                    }
+                  </td>
+                  <td>
+                    @for (s of o.resolvedSkills; track s.skillId) {
+                      <span class="skill">
+                        <a [routerLink]="['/skills', s.technologyId, s.skillId]">{{ s.name }}</a>
+                        <span class="sub text-secondary">
+                          {{ s.hasLesson ? 'Lesson' : 'No lesson' }} ·
+                          {{ s.questionCount }} questions
+                        </span>
+                      </span>
+                    } @empty {
+                      <span class="text-secondary">Nothing yet</span>
+                    }
+                  </td>
+                  @if (h.objectives.length > 0) {
+                    <td class="num">
+                      @if (resultOf(o.id); as r) {
+                        {{ r }}
+                      } @else {
+                        <span class="text-secondary">—</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </app-panel>
+
+  <app-certification-notice />
+}

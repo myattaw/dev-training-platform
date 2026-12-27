@@ -100,6 +100,11 @@ test.describe('learning roadmap', () => {
       'swift',
       'spring-boot',
       'engineering-practices',
+      'aws-foundations',
+      'aws',
+      'aws-architecture',
+      'azure-fundamentals',
+      'docker',
     ]) {
       await page.goto(`/skills/${id}`);
       await expect(page.locator('app-learning-roadmap .graph .node').first()).toBeVisible();

@@ -1,0 +1,368 @@
+@let state = loaded.state();
+@if (state.status === 'loading') {
+  <app-loading-state label="Loading practice exam…" />
+} @else if (state.status === 'error') {
+  <app-page-header heading="Practice exam" [breadcrumbs]="breadcrumbs()" />
+  <app-alert type="error" heading="This practice exam could not be loaded">
+    {{ state.error }}
+    <button alertAction type="button" class="btn btn--sm" (click)="loaded.reload()">
+      Try again
+    </button>
+  </app-alert>
+} @else if (attempt(); as a) {
+  @if (a.status === 'active') {
+    <header class="exam-bar">
+      <div class="exam-title">
+        <h1>{{ a.title }}: {{ modes[a.mode] }}</h1>
+        <p class="text-secondary" aria-live="polite">
+          {{ answeredCount() }} of {{ a.questionCount }} answered
+          @if (flaggedCount() > 0) {
+            · {{ flaggedCount() }} marked for review
+          }
+          ·
+          @if (saveFailed()) {
+            <span class="save-failed">Not saved</span>
+          } @else if (unsaved().size > 0) {
+            Saving…
+          } @else {
+            All answers saved
+          }
+        </p>
+      </div>
+      <div class="exam-actions">
+        @if (a.deadline; as deadline) {
+          <app-countdown
+            [deadline]="deadline"
+            [clockOffsetMs]="clockOffset()"
+            (expired)="timeUp()"
+          />
+        } @else {
+          <app-badge>Untimed</app-badge>
+        }
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="submitting()"
+          (click)="submitDialog.open()"
+        >
+          Submit
+        </button>
+      </div>
+    </header>
+
+    @if (saveFailed()) {
+      <app-alert type="error" heading="Your last change could not be saved">
+        Check your connection. Your answers stay on this page; they are sent again when you retry.
+        <button alertAction type="button" class="btn btn--sm" (click)="retrySave()">Retry</button>
+      </app-alert>
+    }
+    @if (error(); as message) {
+      <app-alert type="error" heading="Something went wrong">{{ message }}</app-alert>
+    }
+
+    <div class="exam-layout">
+      @if (question(); as q) {
+        @let saved = answerOf(q.question.id);
+        <app-panel class="question-panel">
+          <h2 #questionHeading class="question-heading" tabindex="-1">
+            Question {{ q.number }} of {{ a.questionCount }}
+          </h2>
+          <app-instruction-blocks [blocks]="q.question.prompt" />
+          @if (q.question.code; as code) {
+            <pre
+              class="code"
+            ><code><app-code-tokens [source]="code.source" [language]="code.language" /></code></pre>
+          }
+          <app-multiple-choice
+            [question]="q.question"
+            [answer]="draft(q.question.id)"
+            (answerChange)="onAnswer(q.question.id, $event)"
+          />
+          <div class="question-tools">
+            <label class="flag">
+              <input
+                type="checkbox"
+                [checked]="saved.flagged"
+                (change)="toggleFlag(q.question.id)"
+              />
+              Mark for review
+            </label>
+            <button
+              type="button"
+              class="btn btn--link"
+              [disabled]="saved.selected.length === 0"
+              (click)="clear(q.question.id)"
+            >
+              Clear answer
+            </button>
+          </div>
+          <div class="step">
+            <button
+              type="button"
+              class="btn"
+              [disabled]="current() === 0"
+              (click)="go(current() - 1)"
+            >
+              Previous
+            </button>
+            @if (current() < questions().length - 1) {
+              <button type="button" class="btn btn--primary" (click)="go(current() + 1)">
+                Next
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn--primary"
+                [disabled]="submitting()"
+                (click)="submitDialog.open()"
+              >
+                Submit
+              </button>
+            }
+          </div>
+        </app-panel>
+      } @else {
+        <app-alert type="warning" heading="This question is no longer available">
+          Use the list of questions to continue with another one.
+        </app-alert>
+      }
+
+      <nav class="navigator" aria-label="Questions">
+        <h2 class="navigator-heading">Questions</h2>
+        <ol>
+          @for (q of questions(); track q.question.id; let i = $index) {
+            @let state = answerOf(q.question.id);
+            <li>
+              <button
+                type="button"
+                class="nav-item"
+                [class.answered]="state.selected.length > 0"
+                [class.flagged]="state.flagged"
+                [class.current]="i === current()"
+                [attr.aria-current]="i === current() ? 'step' : null"
+                [attr.aria-label]="navLabel(q)"
+                (click)="go(i)"
+              >
+                {{ q.number }}
+              </button>
+            </li>
+          }
+        </ol>
+        <ul class="legend text-secondary">
+          <li><span class="swatch answered"></span>Answered</li>
+          <li><span class="swatch flagged"></span>Marked for review</li>
+          <li><span class="swatch"></span>Not answered</li>
+        </ul>
+      </nav>
+    </div>
+
+    <app-confirm-dialog
+      #submitDialog
+      heading="Submit this practice exam?"
+      confirmLabel="Submit and see results"
+      (confirmed)="submit()"
+    >
+      @if (unansweredCount() > 0) {
+        {{ unansweredCount() }}
+        {{ unansweredCount() === 1 ? 'question is' : 'questions are' }} not answered and will count
+        as incorrect.
+      } @else {
+        Every question is answered.
+      }
+      @if (flaggedCount() > 0) {
+        {{ flaggedCount() }} {{ flaggedCount() === 1 ? 'is' : 'are' }} still marked for review.
+      }
+      You cannot change your answers after submitting.
+    </app-confirm-dialog>
+  } @else if (a.result; as r) {
+    <app-page-header
+      [heading]="a.title + ': ' + modes[a.mode] + ' results'"
+      [breadcrumbs]="breadcrumbs()"
+    >
+      <a headerActions class="btn" [routerLink]="['/certifications', certificationId()]"
+        >Back to the certification</a
+      >
+    </app-page-header>
+
+    @if (a.timedOut) {
+      <app-alert type="warning" heading="Time ran out">
+        The exam ended at its deadline and was graded with the answers saved by then.
+      </app-alert>
+    }
+
+    <app-panel heading="Result" headingId="result-heading">
+      <div class="score">
+        <p class="score-main">
+          <strong>{{ r.percent }}%</strong>
+          <span>{{ r.correct }} of {{ r.total }} correct</span>
+        </p>
+        <dl class="score-facts">
+          <dt>Unanswered</dt>
+          <dd>{{ r.unanswered }}</dd>
+          <dt>Time used</dt>
+          <dd>{{ formatMinutes(r.timeUsedSeconds) }}</dd>
+          @if (r.benchmarkPercent !== undefined) {
+            <dt>Practice benchmark</dt>
+            <dd>
+              {{ r.benchmarkPercent }}%
+              @if (r.metBenchmark) {
+                <app-status-indicator type="success">Met</app-status-indicator>
+              } @else {
+                <app-status-indicator type="warning">Not met</app-status-indicator>
+              }
+            </dd>
+          }
+        </dl>
+      </div>
+      <p class="text-secondary fine">
+        This is the share of questions you answered correctly on PracStack's own questions.
+        @if (r.benchmarkPercent !== undefined) {
+          The benchmark is PracStack's yardstick for a full mock exam, not the official passing
+          score: the real exam uses a scaled score that cannot be derived from a percentage.
+        }
+        One result is a small sample; look at the trend over several, and at the objectives below.
+      </p>
+    </app-panel>
+
+    <app-panel heading="By domain" headingId="domains-heading" [flush]="true">
+      <div class="table-scroll">
+        <table class="table" aria-labelledby="domains-heading">
+          <thead>
+            <tr>
+              <th scope="col">Domain</th>
+              <th scope="col" class="num">Correct</th>
+              <th scope="col" class="num">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of r.domains; track d.domainId) {
+              <tr>
+                <td>{{ d.title }}</td>
+                <td class="num">{{ d.correct }} of {{ d.total }}</td>
+                <td class="num">{{ d.percent }}%</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-panel>
+
+    <app-panel
+      heading="What to study next"
+      headingId="objectives-heading"
+      description="Objectives in this exam, weakest first. Each links to the lesson and practice for it."
+      [flush]="true"
+    >
+      <div class="table-scroll">
+        <table class="table" aria-labelledby="objectives-heading">
+          <thead>
+            <tr>
+              <th scope="col">Objective</th>
+              <th scope="col" class="num">Correct</th>
+              <th scope="col">Study</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of r.objectives; track o.objectiveId) {
+              <tr>
+                <td>
+                  <span class="reference text-secondary">{{ o.officialReference }}</span>
+                  {{ o.title }}
+                </td>
+                <td class="num">{{ o.correct }} of {{ o.total }}</td>
+                <td>
+                  @for (s of o.skills; track s.skillId) {
+                    <span class="skill">
+                      @if (s.hasLesson) {
+                        <a [routerLink]="['/skills', s.technologyId, s.skillId, 'lesson']"
+                          >Read the lesson</a
+                        >
+                        ·
+                      }
+                      <a [routerLink]="['/skills', s.technologyId, s.skillId]"
+                        >Practice {{ s.name }}</a
+                      >
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-panel>
+
+    <app-panel heading="Review your answers" headingId="review-heading">
+      <div class="filters" role="group" aria-label="Show questions">
+        @for (
+          f of [
+            { id: 'all', label: 'All' },
+            { id: 'incorrect', label: 'Incorrect' },
+            { id: 'unanswered', label: 'Unanswered' },
+            { id: 'flagged', label: 'Marked for review' },
+          ];
+          track f.id
+        ) {
+          <button
+            type="button"
+            class="filter"
+            [class.selected]="reviewFilter() === f.id"
+            [attr.aria-pressed]="reviewFilter() === f.id"
+            (click)="reviewFilter.set($any(f.id))"
+          >
+            {{ f.label }}
+          </button>
+        }
+      </div>
+      <ol class="review">
+        @for (item of review(); track item.number) {
+          <li class="review-item">
+            <h3 class="review-heading">
+              Question {{ item.number }}
+              @switch (item.result) {
+                @case ('correct') {
+                  <app-status-indicator type="success">Correct</app-status-indicator>
+                }
+                @case ('incorrect') {
+                  <app-status-indicator type="error">Incorrect</app-status-indicator>
+                }
+                @default {
+                  <app-status-indicator type="neutral">Not answered</app-status-indicator>
+                }
+              }
+              @if (item.flagged) {
+                <app-badge color="amber">Marked for review</app-badge>
+              }
+            </h3>
+            @if (item.detail; as detail) {
+              <app-instruction-blocks [blocks]="detail.question.prompt" />
+              @if (detail.question.code; as code) {
+                <pre
+                  class="code"
+                ><code><app-code-tokens [source]="code.source" [language]="code.language" /></code></pre>
+              }
+              <app-multiple-choice
+                [question]="detail.question"
+                [answer]="reviewAnswer(item)"
+                [revealed]="revealed(item)"
+              />
+              <div class="explanation">
+                <h4><app-icon name="info" [size]="14" /> Explanation</h4>
+                <app-instruction-blocks [blocks]="detail.explanation" />
+              </div>
+            } @else {
+              <p class="text-secondary">
+                This question has been revised since you took the exam, so it is not shown. Your
+                result for it still counts.
+              </p>
+            }
+          </li>
+        } @empty {
+          <li class="text-secondary">No questions match this filter.</li>
+        }
+      </ol>
+    </app-panel>
+
+    <app-certification-notice />
+  }
+}
