@@ -1,6 +1,8 @@
 # Certification expansion: implementation status
 
-Checkpoint of 27 December 2026, branch `certification-expansion` (committed locally, not pushed, not deployed).
+Checkpoint of 27 December 2026. Everything up to the Docker track is merged into `main` and
+deployed to production (27 December 2026, smoke test and runner isolation checks passed). The
+Kubernetes track, CKA and CKAD were written after that; see "Kubernetes" below.
 Plan and constraints: [audit.md](audit.md). Sources: [objective-sources.md](objective-sources.md).
 How it works: [../certifications.md](../certifications.md).
 
@@ -20,10 +22,11 @@ aws-foundations`; none is typed in.
 | AWS Certified Solutions Architect - Associate (SAA-C03) path | DONE: 14 of 14 objectives covered. Expert human review of the bank is outstanding |
 | Microsoft Azure Fundamentals (AZ-900) path | DONE: 11 of 11 skill groups covered. Expert human review of the bank is outstanding |
 | Docker and containers track | DONE: 10 skills, scenario questions only (no container sandbox). Review by a practitioner is outstanding |
-| Kubernetes track, CKA and CKAD | NOT STARTED (16-skill track definition written, not registered) |
+| Kubernetes track | DONE: 16 skills, 544 scenario questions (no cluster). Review by a practitioner is outstanding |
+| CKA and CKAD | LISTED AS IN PROGRESS: every competency has lessons and practice, none has a hands-on lab, so 0 objectives count as covered and no practice exam is offered |
 | Hands-on labs | NOT STARTED; needs a feasibility, cost and security study and approval first |
 | Flashcards, spaced review queue, study-plan scheduling by exam date, dashboard card, search | NOT STARTED |
-| Job taxonomy | Docker now points at the 10 Docker skills and says there is no sandbox. Kubernetes stays marked not covered, which is still true. The AWS and Azure terms do not yet list the new foundations and architecture skills |
+| Job taxonomy | Docker now points at the 10 Docker skills and says there is no sandbox. Kubernetes points at 15 of the 16 Kubernetes skills (not cluster installation) with the same note. The AWS and Azure terms do not yet list the new foundations and architecture skills |
 | Scheduled freshness check of official guides | NOT STARTED |
 
 ## What works now
@@ -102,6 +105,36 @@ aws-foundations`; none is typed in.
 - The job taxonomy's Docker term now lists these skills, so the job analyzer and study planner
   recommend them, with the gap note that there is no sandbox.
 
+### Kubernetes (track), CKA and CKAD
+
+- New Skill Mastery track **Kubernetes** (`kubernetes`): 5 topics, **16 skills** (architecture
+  and kubectl, Pods, workloads, rollouts, ConfigMaps and Secrets, resources and scheduling,
+  probes and debugging, Services and DNS, Ingress and the Gateway API, network policies,
+  storage, RBAC, security contexts, kubeadm lifecycle, Helm, Kustomize and extensions,
+  troubleshooting); 16 lessons of 10 to 12 minutes, each with a diagram.
+- **544 original questions in 374 families**, 126 of them multiple response, each built around
+  an artifact: a manifest, a kubectl command and its output, events, a describe excerpt, logs.
+  Correct-answer positions across single-answer questions: a 109, b 98, c 102, d 108.
+- There is no cluster: nothing is run, and the track and every lesson say so and tell the
+  learner to practice on a cluster of their own.
+- **CKA** (27 competencies) and **CKAD** (24) are in the catalog with their official domains
+  and weights. Every competency maps to these skills (CKAD's image competency maps to three
+  Docker skills) and is marked hands-on. Computed coverage: content and practice 27 of 27 and
+  24 of 24, hands-on 0, so **0 objectives are fully covered**, both are "In progress", and no
+  practice exam of any kind is offered for them. The certification page says why and tells the
+  learner to practice on a cluster. A multiple-choice mock would misrepresent a
+  performance-based exam, so none is planned until labs exist.
+- Model changes: certification level `performance-based`, an optional `availabilityNote`, and
+  the "in progress but nothing covered" build warning now fires only when there is neither
+  content nor practice.
+
+- Verified for this change (27 December 2026): typecheck, lint and format pass; content-model
+  149, API 607 (142 skipped, Docker), content 244 (47 skipped) and the web unit suite pass; the
+  production build passes with its leak gate (which caught one lesson example path that equaled
+  a hidden value of a web challenge; the lesson was changed); the certification, roadmap, roles,
+  navigation and side-nav end-to-end suites pass, 39 of 39. Not run: Docker-dependent suites
+  and the rest of the end-to-end suite.
+
 ### Other certifications in the catalog
 
 | Certification | Listed as | Objectives mapped | Covered |
@@ -143,6 +176,7 @@ build accepts it as covered.
 | `npm run content:check-track -- aws-architecture` | 20 skills, 20 lessons, 0 errors |
 | `npm run content:check-track -- azure-fundamentals` | 13 skills, 13 lessons, 0 errors |
 | `npm run content:check-track -- docker` | 10 skills, 10 lessons, 0 errors |
+| `npm run content:check-track -- kubernetes` | 16 skills, 16 lessons, 0 errors; 113 lesson links checked by the authors, 0 problems |
 | `npm run certifications:report` | CLF-C02 19/19, DVA-C03 12/12, SAA-C03 14/14 and AZ-900 11/11, all available; no validation errors |
 | `npm run content:build` | Passes |
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | Pass |
@@ -195,7 +229,7 @@ Done:
   corrected from what older material says.
 - All eight Mermaid diagrams in the lessons parse with the repository's Mermaid version.
 - Random samples read by the lead for a single defensible answer, real distractors and
-  explanations that address them: 20 CLF-C02, 17 DVA-C03, 13 SAA-C03, 10 AZ-900 and 11 Docker questions (weighted to
+  explanations that address them: 20 CLF-C02, 17 DVA-C03, 13 SAA-C03, 10 AZ-900, 11 Docker and 21 Kubernetes questions (weighted to
   the hard tiers and, for DVA-C03, the AI skills). No defects found in the samples.
 - Authors were sent back to verify keyed answers they had flagged as resting on memory where
   the list was long or the fact recent; those were confirmed on a documentation page, reworded
@@ -224,37 +258,10 @@ Not done:
   scored practice (an account, no plan check). No billing or gating was added.
 - **Rate limits.** Autosave uses the general request limiter; there is no exam-specific limit.
 
-## Paused here (27 December 2026)
-
-Work was paused at the owner's request after the Docker track. State of the last commit:
-
-- Verified for the Docker commit: `content:check-track -- docker` (0 errors), the content
-  build, the production build with its leak gate, and the certification, roadmap, Skill
-  Mastery, learning, roles, navigation and side-nav end-to-end suites (after three test fixes:
-  the new Certifications navigation item in two suites' expected labels, a role count that was
-  already stale on `main` (18, now 20), and a phone-drawer test that clicked before the backdrop
-  had rendered).
-- **Not rerun for the Docker commit:** typecheck across all workspaces, lint, and the
-  content-model, API, content and web unit suites (all passed on the AZ-900 commit before it),
-  and the rest of the end-to-end suite. Run `npm run verify` (needs Docker running) before
-  merging.
-- Uncommitted, on purpose: `content/src/skill-mastery/kubernetes/` and
-  `content/src/lessons/kubernetes/` (track definition and empty stubs, not registered).
-- Nothing is pushed or deployed.
-
 ## Next task
 
 1. Have a certified practitioner review the four certification banks and a container
    practitioner the Docker track (the highest-value step), and add certification cases to
    `account-store.spec.ts` so the DynamoDB attempt store is exercised with Docker running.
-2. **Kubernetes** (next): the track definition is written in
-   `content/src/skill-mastery/kubernetes/` (16 skills from the CKA and CKAD curricula, Kubernetes
-   v1.37) with stub question and lesson files, not yet registered in `skill-mastery/index.ts`
-   and `lessons/index.ts`. Register it and write the content. Then add CKA and CKAD definitions
-   with one objective per competency, each marked `requiresHandsOn`, listed as in progress: the
-   syllabus then shows lessons and practice as covered where they are and hands-on as missing.
-   Read the curriculum PDFs and the candidate handbook first (passing score and the
-   documentation allowed in the exam were not on the pages read). Update the `kubernetes` term
-   of `content/src/roles/taxonomy.ts` when the track exists.
-3. Write the lab feasibility, cost and security study before any lab infrastructure, and verify
+2. Write the lab feasibility, cost and security study before any lab infrastructure, and verify
    the status of every other Wave B exam before it is listed.

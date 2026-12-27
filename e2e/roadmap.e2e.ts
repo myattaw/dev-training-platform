@@ -105,6 +105,7 @@ test.describe('learning roadmap', () => {
       'aws-architecture',
       'azure-fundamentals',
       'docker',
+      'kubernetes',
     ]) {
       await page.goto(`/skills/${id}`);
       await expect(page.locator('app-learning-roadmap .graph .node').first()).toBeVisible();

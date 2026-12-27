@@ -4,6 +4,8 @@ import { awsDvaC03 } from './aws-dva-c03';
 import { awsSaaC03 } from './aws-saa-c03';
 import { azureAz204 } from './azure-az-204';
 import { azureAz900 } from './azure-az-900';
+import { k8sCka } from './k8s-cka';
+import { k8sCkad } from './k8s-ckad';
 
 /**
  * Certification paths, in catalog order. Each lists the exam's official
@@ -15,5 +17,7 @@ export const CERTIFICATIONS: readonly CertificationSource[] = [
   awsDvaC03,
   awsSaaC03,
   azureAz900,
+  k8sCka,
+  k8sCkad,
   azureAz204,
 ];

@@ -12,6 +12,7 @@ export const LEVEL_LABELS: Readonly<Record<CertificationLevel, string>> = {
   associate: 'Associate',
   professional: 'Professional',
   specialty: 'Specialty',
+  'performance-based': 'Performance-based',
 };
 
 /** What PracStack offers for an exam, in a word, and the badge color for it. */

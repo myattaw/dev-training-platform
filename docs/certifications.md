@@ -167,4 +167,8 @@ minutes; nothing needs dragging.
 
 Performance-based exams (CKA, CKAD, RHCSA) mark their objectives `requiresHandsOn`. Until real
 labs exist they can be `in-progress` at most, and the syllabus shows hands-on coverage as
-missing.
+missing. CKA and CKAD are listed this way: every competency has lessons and practice questions,
+none has a lab, so 0 objectives count as fully covered and no practice exam is offered. Their
+`level` is `performance-based` (the provider publishes no level), and `availabilityNote` replaces
+the general "being written" note with the real reason: the exam is solved on live clusters and
+PracStack has none.

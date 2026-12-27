@@ -28,7 +28,12 @@ export const CERTIFICATION_PROVIDERS: Readonly<Record<CertificationProvider, str
   other: 'Other',
 };
 
-export type CertificationLevel = 'foundational' | 'associate' | 'professional' | 'specialty';
+/**
+ * `performance-based` is for exams with no published level that are solved by
+ * doing tasks in a live environment (CKA, CKAD) instead of answering questions.
+ */
+export type CertificationLevel =
+  'foundational' | 'associate' | 'professional' | 'specialty' | 'performance-based';
 
 /** Whether the exam itself can still be taken, as checked on `source.checkedAt`. */
 export type ExamStatus = 'active' | 'retired';
@@ -156,6 +161,12 @@ export interface CertificationSource {
   readonly level: CertificationLevel;
   readonly examStatus: ExamStatus;
   readonly availability: CertificationAvailability;
+  /**
+   * Why the certification has this availability, when the general note for it
+   * would mislead: for example an exam that stays `in-progress` because it
+   * needs hands-on labs, not because lessons are still being written.
+   */
+  readonly availabilityNote?: string;
   readonly summary: string;
   readonly audience: string;
   /** Recommended before starting, in plain sentences. */
@@ -534,6 +545,7 @@ export function publishCertification(
     level: certification.level,
     examStatus: certification.examStatus,
     availability: certification.availability,
+    ...(certification.availabilityNote ? { availabilityNote: certification.availabilityNote } : {}),
     summary: certification.summary,
     audience: certification.audience,
     prerequisites: [...certification.prerequisites],
@@ -719,8 +731,13 @@ export function validateCertifications(
           error(path, 'mockExam needs a positive question count and duration');
         }
       }
-    } else if (c.availability === 'in-progress' && coverage.coveredCount === 0) {
-      warning(path, 'listed as in progress, but no objective is covered yet');
+    } else if (
+      c.availability === 'in-progress' &&
+      coverage.contentCoveredCount === 0 &&
+      coverage.practiceCoveredCount === 0
+    ) {
+      // An exam that waits only for hands-on labs has lessons and practice, and is not warned about.
+      warning(path, 'listed as in progress, but no objective has lessons or practice yet');
     }
   }
   return issues;

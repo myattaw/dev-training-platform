@@ -21,6 +21,8 @@ Last full check of every exam below: **27 December 2026**.
 | AWS Certified Developer - Associate, DVA-C02 | **Ended 30 Nov 2026** | n/a | Not built; superseded by DVA-C03 |
 | AWS Certified Solutions Architect - Associate, **SAA-C03** | Active; no replacement announced | Guide version 1.1, 29 Oct 2026 | Italian version retires after 31 Dec 2026 |
 | Microsoft Azure Fundamentals, **AZ-900** | Active; no retirement announced | Skills measured as of 20 Jul 2026 | Microsoft revises outlines several times a year |
+| Certified Kubernetes Administrator, **CKA** | Active; Kubernetes v1.37 | CNCF curriculum v1.37 (no date shown) | The exam moves to each new Kubernetes minor version 4 to 8 weeks after its release; kubernetes.io already serves v1.38 as current |
+| Certified Kubernetes Application Developer, **CKAD** | Active; Kubernetes v1.37 | CNCF curriculum v1.37 (no date shown) | Same as CKA |
 | Microsoft Azure Developer Associate, **AZ-204** | **Retired 31 Jul 2026** | Skills measured as of 14 Jan 2026 (last outline) | No replacement named on the official pages. Listed as retired; no path offered |
 
 ## Sources
@@ -218,6 +220,65 @@ Known unverified statements in the AZ-900 content (candidates for the next revie
   reference. No path will be built for a retired exam. If Microsoft names a successor, treat it
   as a new certification and start from its own study guide.
 
+### CKA and CKAD (The Linux Foundation / CNCF)
+
+Read on 27 Dec 2026:
+
+| Page | What it gave |
+| --- | --- |
+| training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/ | CKA domains, weights (10 / 30 / 15 / 25 / 20) and 27 competencies; two hours; Kubernetes v1.37; one retake. Its curriculum link still names v1.35 and is stale |
+| training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/ | CKAD domains, weights (20 / 20 / 15 / 25 / 20) and 24 competencies; two hours; Kubernetes v1.37 |
+| github.com/cncf/curriculum (README) | The current curricula are `CKA_Curriculum.pdf` and `CKAD_Curriculum.pdf`, both v1.37; the document version follows the Kubernetes version |
+| docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad | 66% or above passes both exams; scored automatically, result within 24 hours; the number of tasks is not published |
+| docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed | Documentation allowed in the exam: kubernetes.io/docs, kubernetes.io/blog, helm.sh/docs, and for CKA gateway-api.sigs.k8s.io |
+
+Not read: the curriculum PDFs themselves (binary); the competency lists are taken from the two
+certification pages, which agree with the README's version. Both exams are performance-based,
+so every objective is marked `requiresHandsOn` and neither exam is offered as covered.
+
+## Kubernetes track
+
+Sources: the Kubernetes documentation (kubernetes.io, and the `release-1.37` branch of its
+source where the live site, which now serves v1.38, differs), the Gateway API site
+(gateway-api.sigs.k8s.io), the Helm documentation (helm.sh, Helm 4) and the Kustomize
+reference, read on 27 Dec 2026. Only features that are stable and on by default are taught.
+
+Facts checked because they are recent or differ from older material:
+
+| Fact | Page |
+| --- | --- |
+| `kubectl autoscale` takes `--cpu=70%`; `--cpu-percent` is no longer documented | kubectl autoscale reference (v1.37) |
+| The Endpoints API is deprecated since v1.33; EndpointSlices are current | Service concept |
+| The Ingress API is frozen and the Gateway API is recommended; the community ingress-nginx controller was retired in March 2026 | Ingress concept; kubernetes.io blog, 11 Nov 2025 |
+| Gateway API kinds, including ReferenceGrant, are served as `gateway.networking.k8s.io/v1` | Gateway API reference and 1.7 spec |
+| Sidecar containers (init containers with `restartPolicy: Always`) are stable since v1.33 | Sidecar containers |
+| In-place Pod resize is stable since v1.35; Pod-level resources are beta and left out | Resize container resources; feature gates |
+| `etcdutl snapshot restore` is the restore tool; restoring with `etcdctl` is deprecated | Operating etcd clusters |
+| Kernel modules are no longer prescribed by the installation page; swap is handled through `failSwapOn` and `swapBehavior` | Installing kubeadm; container runtimes |
+| Helm 4 renamed `--atomic` to `--rollback-on-failure` and `--force` to `--force-replace` | Helm 4 overview |
+| Kustomize `commonLabels` is deprecated in favor of `labels` | Kustomize reference |
+| ComponentStatus is deprecated; `/readyz?verbose` is used instead | ComponentStatus API reference; API health endpoints |
+| PodSecurityPolicy was removed in v1.25; Pod Security Admission enforces on Pods only, and warns and audits on workload resources too | Pod Security Admission |
+
+Known unverified statements (standard behavior that no documentation page states outright;
+candidates for a check on a real cluster). No keyed answer depends on exact output wording:
+
+- kubectl behavior: `rollout restart` works by changing the Pod template; `get nodes -n <ns>`
+  ignores the namespace; the revision that a rollback restores leaves the history list; a
+  container that exits with code 0 under `restartPolicy: Always` shows `CrashLoopBackOff` with
+  last state `Completed`; layouts of `describe`, `top`, `api-resources` and `get hpa` output.
+- Status and event names: `CreateContainerConfigError` for a missing ConfigMap, Secret or key and
+  for a `runAsNonRoot` failure; ReplicaSet `FailedCreate` events for Pods refused by a quota or
+  by Pod Security Admission; the wording of `FailedScheduling` messages (shown abridged).
+- API behavior: a RoleBinding whose `roleRef` names a role that does not exist is accepted; a
+  strategic merge patch with an unknown container name adds a container; `--reuse-values` does
+  not pick up new chart defaults; `SYS_TIME` is not in the runtime's default capability set.
+- Cluster behavior derived from the architecture: symptoms of a stopped scheduler, controller
+  manager or kube-proxy; a static Pod manifest the kubelet cannot parse produces no container
+  and an error in the kubelet journal; etcd majority arithmetic; kubelet, containerd and API
+  server log lines (from memory of real output; each answer follows from the file or path named).
+- Exit status 137 and 143 as 128 plus the signal number (the docs show 137 with `OOMKilled`).
+
 ## Docker and containers (no certification)
 
 The Docker track is not tied to an exam. Its sources are the official Docker documentation
@@ -259,7 +320,6 @@ verified. Do not assume historical codes.
 | --- | --- |
 | AWS operations associate (historically "SysOps Administrator") | Current name and exam code |
 | Microsoft AZ-104, AZ-400 | Whether each is still active (AZ-204's retirement shows the associate lineup is changing) |
-| CKA, CKAD | Read on 27 Dec 2026 (Linux Foundation pages and the CNCF curriculum README): both run on Kubernetes v1.37, two hours, performance-based, 27 and 24 competencies. Still to read: the curriculum PDFs, the candidate handbook (passing score, documentation allowed in the exam) |
 | RHCSA (EX200) | The RHEL version the exam is delivered on, and the current objectives |
 | HashiCorp Terraform Associate | Current exam version number and the Terraform version it targets |
 | CompTIA Security+, Network+ | Current exam codes |
@@ -268,6 +328,7 @@ verified. Do not assume historical codes.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | Kubernetes track written against the v1.37 documentation; CKA and CKAD defined from the official pages (27 and 24 competencies, all hands-on) and listed as in progress. |
 | 2026-12-27 | Docker track written against the Docker documentation; CKA and CKAD pages read (Kubernetes v1.37). |
 | 2026-12-27 | AZ-900: study guide re-read; 13 skills written against its 11 skill groups. |
 | 2026-12-27 | SAA-C03: every guide page read (version 1.1); 20 skills written against it. |

@@ -19,6 +19,7 @@ import { engineeringLessons } from './engineering-practices';
 import { htmlLessons } from './html';
 import { javaLessons } from './java';
 import { dockerLessons } from './docker';
+import { kubernetesLessons } from './kubernetes';
 import { linuxLessons } from './linux';
 import { oracleSqlLessons } from './oracle-sql';
 import { plsqlLessons } from './oracle-plsql';
@@ -65,6 +66,7 @@ export const LESSONS: readonly LessonSource[] = [
   ...powerPlatformLessons,
   ...linuxLessons,
   ...dockerLessons,
+  ...kubernetesLessons,
   ...engineeringLessons,
   ...systemDesignLessons,
 ];

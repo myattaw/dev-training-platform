@@ -268,6 +268,31 @@ describe('validateCertifications', () => {
     expect(errors(cert({ availability: 'in-progress' }), FULL, [lesson('s1')])).toEqual([]);
   });
 
+  it('refuses "available" for a hands-on exam without labs, and warns about in progress only when nothing is written', () => {
+    const handsOn = (availability: CertificationSource['availability']) =>
+      cert({
+        availability,
+        domains: [
+          {
+            id: 'd1',
+            title: 'One',
+            officialWeightPercent: 100,
+            objectives: [
+              objective('o1', [{ skillId: 's1', depth: 'explain' }], { requiresHandsOn: true }),
+            ],
+          },
+        ],
+      });
+    expect(errors(handsOn('available')).join(' ')).toContain('needs a hands-on lab');
+    const warnings = (t: typeof FULL, l: typeof LESSONS) =>
+      validateCertifications([handsOn('in-progress')], [t], l).filter(
+        (i) => i.severity === 'warning',
+      );
+    // Lessons and practice exist; only the lab is missing: not a warning.
+    expect(warnings(FULL, LESSONS)).toEqual([]);
+    expect(warnings(track({}), [])).toHaveLength(1);
+  });
+
   it('requires a retired exam to be listed as not offered, with its retirement date', () => {
     expect(errors(cert({ examStatus: 'retired' }))).toEqual([
       'a retired exam must be listed as not-offered',
@@ -336,6 +361,18 @@ describe('publishCertification', () => {
     expect(text).not.toContain('Question 0 of s1');
     expect(text).not.toContain('Because.');
     expect(text).not.toContain('"answer"');
+  });
+
+  it('publishes the reason for an availability when one is given', () => {
+    const { certification } = publishCertification(
+      cert({ availability: 'in-progress', availabilityNote: 'Needs a cluster.' }),
+      [FULL],
+      LESSONS,
+    );
+    expect(certification.availabilityNote).toBe('Needs a cluster.');
+    expect(publishCertification(cert(), [FULL], LESSONS).certification).not.toHaveProperty(
+      'availabilityNote',
+    );
   });
 
   it('offers no mock exam unless the certification is available', () => {

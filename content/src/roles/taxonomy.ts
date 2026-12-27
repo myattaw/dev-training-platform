@@ -1551,9 +1551,27 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
     category: 'devops',
     aliases: [],
     variants: ['K8s'],
-    practice: [],
+    practice: skills(
+      'k8s-architecture',
+      'k8s-pods',
+      'k8s-workloads',
+      'k8s-rollouts',
+      'k8s-configuration',
+      'k8s-resources-scheduling',
+      'k8s-observability',
+      'k8s-services',
+      'k8s-ingress-gateway',
+      'k8s-network-policies',
+      'k8s-storage',
+      'k8s-rbac',
+      'k8s-security-context',
+      'k8s-packaging-extensions',
+      'k8s-troubleshooting',
+    ),
+    tracks: ['kubernetes'],
     gap: {
-      notCovered: 'Kubernetes is not practiced.',
+      notCovered:
+        'Scenario questions only: you read manifests, kubectl commands and their output, but there is no cluster to run them on. Practice on a cluster of your own (kind or minikube) as well.',
       resources: [
         {
           label: 'Kubernetes basics',

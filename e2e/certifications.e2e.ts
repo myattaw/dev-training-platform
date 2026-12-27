@@ -40,7 +40,7 @@ test.describe('Certifications', () => {
       .click();
     await expect(page).toHaveURL('/certifications');
     await expect(page).toHaveTitle('Certifications · PracStack');
-    await expect(certificationRows(page)).toHaveCount(5);
+    await expect(certificationRows(page)).toHaveCount(7);
 
     const clf = certificationRows(page).filter({ hasText: 'CLF-C02' });
     await expect(clf).toContainText('Active');
@@ -58,6 +58,12 @@ test.describe('Certifications', () => {
     const az900 = certificationRows(page).filter({ hasText: 'AZ-900' });
     await expect(az900).toContainText('Available');
     await expect(az900).toContainText('11 of 11');
+
+    // A hands-on exam is in progress: nothing counts as covered without a lab.
+    const cka = certificationRows(page).filter({ hasText: 'CKA' }).first();
+    await expect(cka).toContainText('Active');
+    await expect(cka).toContainText('In progress');
+    await expect(cka).toContainText('0 of 27');
 
     // A retired exam is listed as retired and not offered.
     const az204 = certificationRows(page).filter({ hasText: 'AZ-204' });
@@ -138,6 +144,25 @@ test.describe('Certifications', () => {
     await expect(
       page.getByText(/Microsoft does not publish the number of questions/),
     ).toBeVisible();
+  });
+
+  test('a hands-on exam shows its lessons and practice, says a cluster is needed, and offers no practice exam', async ({
+    page,
+  }) => {
+    await page.goto('/certifications/k8s-ckad');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Certified Kubernetes Application Developer',
+    );
+    await expect(page.locator('app-alert').first()).toContainText('performance-based');
+    await expect(page.locator('app-alert').first()).toContainText('a cluster of your own');
+    await expect(page.locator('.coverage-summary')).toContainText(
+      '0 of 24 official objectives are fully covered',
+    );
+    await expect(page.locator('.coverage-summary')).toContainText(
+      '24 objectives are tested hands-on in the real exam; 0 of them have a lab here',
+    );
+    await expect(page.getByRole('link', { name: 'Network policies' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Start/ })).toHaveCount(0);
   });
 
   test('a retired exam offers no practice exams', async ({ page }) => {

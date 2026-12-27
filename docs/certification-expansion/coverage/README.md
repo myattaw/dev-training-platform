@@ -13,4 +13,6 @@ if a certification is listed as available with any objective short of that.
 | [AWS Certified Developer - Associate (DVA-C03)](aws-dva-c03.md) | active | available | 12 of 12 | 100% | 730 | 4 |
 | [AWS Certified Solutions Architect - Associate (SAA-C03)](aws-saa-c03.md) | active | available | 14 of 14 | 100% | 654 | 7 |
 | [Microsoft Certified: Azure Fundamentals (AZ-900)](azure-az-900.md) | active | available | 11 of 11 | 100% | 381 | 4 |
+| [Certified Kubernetes Administrator (CKA)](k8s-cka.md) | active | in-progress | 0 of 27 | 0% | 510 | 0 |
+| [Certified Kubernetes Application Developer (CKAD)](k8s-ckad.md) | active | in-progress | 0 of 24 | 0% | 577 | 0 |
 | [Microsoft Certified: Azure Developer Associate (AZ-204)](azure-az-204.md) | retired | not-offered | 0 of 11 | 0% | 0 | 0 |

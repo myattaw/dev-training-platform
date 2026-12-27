@@ -13,6 +13,7 @@ import { engineeringTrack } from './engineering/track';
 import { htmlTrack } from './html/track';
 import { javaTrack } from './java/track';
 import { dockerTrack } from './docker/track';
+import { kubernetesTrack } from './kubernetes/track';
 import { linuxTrack } from './linux/track';
 import { oracleTrack } from './oracle/track';
 import { plsqlTrack } from './plsql/track';
@@ -50,6 +51,7 @@ export const TRACKS: readonly TrackSource[] = [
   powerPlatformTrack,
   linuxTrack,
   dockerTrack,
+  kubernetesTrack,
   engineeringTrack,
   systemDesignTrack,
 ];

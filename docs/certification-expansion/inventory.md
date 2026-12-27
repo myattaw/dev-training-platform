@@ -27,6 +27,7 @@
 | Power Platform (`power-platform`) | enterprise | 4 | 7 | 7 | 53 | 153 | 61 | 7 |
 | Linux and RHEL (`linux`) | enterprise | 3 | 6 | 6 | 40 | 163 | 60 | 8 |
 | Docker and containers (`docker`) | enterprise | 4 | 10 | 10 | 105 | 323 | 194 | 74 |
+| Kubernetes (`kubernetes`) | enterprise | 5 | 16 | 16 | 182 | 544 | 374 | 126 |
 | Engineering practices (`engineering-practices`) | enterprise | 5 | 10 | 10 | 84 | 283 | 88 | 22 |
 | System design (`system-design`) | enterprise | 4 | 7 | 7 | 49 | 153 | 48 | 12 |
-| **Total** | | | **335** | **335** | | **13533** | **3868** | |
+| **Total** | | | **351** | **351** | | **14077** | **4242** | |

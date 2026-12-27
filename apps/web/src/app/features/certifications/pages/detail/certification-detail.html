@@ -28,7 +28,9 @@
       {{ c.source.statusNote }}
     </app-alert>
   } @else if (c.availability !== 'available') {
-    <app-alert type="info" [heading]="a.label">{{ availabilityNotes[c.availability] }}</app-alert>
+    <app-alert type="info" [heading]="a.label">{{
+      c.availabilityNote ?? availabilityNotes[c.availability]
+    }}</app-alert>
   }
 
   @if (c.availability === 'available' && c.mockExam; as mock) {
