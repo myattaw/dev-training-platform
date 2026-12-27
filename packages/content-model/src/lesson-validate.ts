@@ -45,6 +45,10 @@ export const DOC_HOSTS: readonly string[] = [
   'man7.org',
   'kafka.apache.org',
   'sre.google',
+  'docs.docker.com',
+  'kubernetes.io',
+  'helm.sh',
+  'opencontainers.org',
 ];
 
 /** Lessons should be read in one sitting: warn outside this range (minutes). */

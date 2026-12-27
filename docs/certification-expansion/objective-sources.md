@@ -177,6 +177,35 @@ not re-read on a page on the day; candidates for the next review):
   questions or the question types.
 - Skill areas: Describe cloud concepts 25–30%, Describe Azure architecture and services 35–40%,
   Describe Azure management and governance 30–35%. 11 skill groups.
+- The study guide was read again by each author while writing (27 Dec 2026). The external
+  identities bullet reads only "Describe external identities in Azure"; it does not name B2B or
+  B2C.
+- Mock exam: Microsoft does not publish the number of questions, so PracStack's 40 questions in
+  the exam's 45 minutes is our own choice and the certification page says so.
+
+Facts checked against Microsoft Learn while writing the AZ-900 content (27 Dec 2026), because
+they are recent or differ from older material:
+
+| Fact | Page |
+| --- | --- |
+| Blob access tiers are hot, cool, cold and archive (plus smart tier); the account default can be hot, cool or cold | azure/storage/blobs/access-tiers-overview |
+| Azure AD B2C is a legacy product closed to new customers since 1 May 2025; customer identities use Microsoft Entra External ID with an external tenant | Entra External ID overview |
+| Microsoft Purview data governance (Data Map, Unified Catalog) is in maintenance mode through 12 Nov 2027; data security and compliance are unaffected | Purview overview and data governance pages |
+| The Zero Trust overview now says "assume compromise (previously referred to as assume breach)"; the AZ-900 unit still says "assume breach" | Zero Trust overview |
+| The Total Cost of Ownership calculator has been retired | AZ-900 cost management training unit |
+| Azure Data Box Heavy is retired | azure/databox/data-box-overview |
+| Azure Advisor has five categories: Reliability, Security, Performance, Operational Excellence, Cost | AZ-900 monitoring training unit |
+
+Known unverified statements in the AZ-900 content (candidates for the next review):
+
+- "Elasticity" is not defined in the current AZ-900 units; the content uses "capacity that
+  follows demand automatically" and no answer depends on a fine distinction from scalability.
+  The "compare cloud pricing models" and "describe serverless" bullets have no training unit;
+  they are covered from product pages.
+- Core architecture, compute and networking fundamentals that were not re-read on the day
+  (resource group rules, management group inheritance, what a virtual machine requires, peering
+  not being transitive, private endpoints) and that the Contributor role cannot manage locks.
+- What the retired TCO calculator was for.
 
 ### Microsoft Azure Developer Associate (AZ-204): retired
 
@@ -207,6 +236,7 @@ verified. Do not assume historical codes.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | AZ-900: study guide re-read; 13 skills written against its 11 skill groups. |
 | 2026-12-27 | SAA-C03: every guide page read (version 1.1); 20 skills written against it. |
 | 2026-12-27 | DVA-C03: every guide page read (67 skill statements); 25 skills written against it. |
 | 2026-12-27 | First check. CLF-C02, DVA-C03, SAA-C03 and AZ-900 confirmed active; AZ-204 found retired (31 Jul 2026) and listed as not offered. CLF-C02 content written against guide revision 1.3. |

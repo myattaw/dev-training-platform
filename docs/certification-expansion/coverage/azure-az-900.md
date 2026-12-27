@@ -4,7 +4,7 @@
 
 - Provider: Microsoft
 - Exam status: **active**
-- PracStack status: **planned**
+- PracStack status: **available**
 - Official guide: https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-900
 - Official pages last checked: 2026-12-27
 
@@ -12,13 +12,21 @@
 
 | Measure | Result |
 | --- | --- |
-| Objectives fully covered | 0 of 11 |
-| Content coverage (a lesson for every mapped skill, at the required depth) | 0 of 11 |
-| Practice coverage (at least 5 distinct question families) | 0 of 11 |
+| Objectives fully covered | 11 of 11 |
+| Content coverage (a lesson for every mapped skill, at the required depth) | 11 of 11 |
+| Practice coverage (at least 5 distinct question families) | 11 of 11 |
 | Hands-on coverage (objectives that need a live environment) | not required by this exam |
-| Covered share of the exam by official weight | 0% |
-| Question bank | 0 questions in 0 families |
-| Exam simulation | no mock exam yet |
+| Covered share of the exam by official weight | 100% |
+| Question bank | 381 questions in 221 families |
+| Exam simulation | 40 questions in 45 minutes; the bank supports 4 full mock exam(s) with no family reused |
+
+## Mock exam blueprint
+
+| Domain | Official weight | Questions per mock exam |
+| --- | --- | --- |
+| Describe cloud concepts | 25–30% | 11 |
+| Describe Azure architecture and services | 35–40% | 16 |
+| Describe Azure management and governance | 30–35% | 13 |
 
 ## Objectives
 
@@ -26,24 +34,24 @@
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Describe cloud computing: Describe cloud computing | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe the benefits of using cloud services: Describe the benefits of using cloud services | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe cloud service types: Describe cloud service types | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
+| Describe cloud computing: Describe cloud computing | explain | yes | yes | n/a | 1/1 | 16 | 30 | — |
+| Describe the benefits of using cloud services: Describe the benefits of using cloud services | explain | yes | yes | n/a | 1/1 | 17 | 29 | — |
+| Describe cloud service types: Describe cloud service types | explain | yes | yes | n/a | 1/1 | 15 | 31 | — |
 
 ### Describe Azure architecture and services (35–40%)
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Describe the core architectural components of Azure: Describe the core architectural components of Azure | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe Azure compute and networking services: Describe Azure compute and networking services | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe Azure storage services: Describe Azure storage services | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe Azure identity, access, and security: Describe Azure identity, access, and security | explain | partial | no | n/a | 1/1 | 0 | 0 | mapped skills stop short of the required depth (explain); 0 distinct question families at the required depth (needs 5) |
+| Describe the core architectural components of Azure: Describe the core architectural components of Azure | explain | yes | yes | n/a | 1/1 | 16 | 28 | — |
+| Describe Azure compute and networking services: Describe Azure compute and networking services | explain | yes | yes | n/a | 2/2 | 29 | 55 | — |
+| Describe Azure storage services: Describe Azure storage services | explain | yes | yes | n/a | 1/1 | 13 | 30 | — |
+| Describe Azure identity, access, and security: Describe Azure identity, access, and security | explain | yes | yes | n/a | 3/3 | 39 | 57 | — |
 
 ### Describe Azure management and governance (30–35%)
 
 | Objective | Required depth | Content | Practice | Hands-on | Lessons | Families | Questions | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Describe cost management in Azure: Describe cost management in Azure | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe features and tools in Azure for governance and compliance: Describe features and tools in Azure for governance and compliance | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe features and tools for managing and deploying Azure resources: Describe features and tools for managing and deploying Azure resources | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
-| Describe monitoring tools in Azure: Describe monitoring tools in Azure | explain | no | no | n/a | 0/0 | 0 | 0 | no skill is mapped to this objective; 0 distinct question families at the required depth (needs 5) |
+| Describe cost management in Azure: Describe cost management in Azure | explain | yes | yes | n/a | 1/1 | 19 | 30 | — |
+| Describe features and tools in Azure for governance and compliance: Describe features and tools in Azure for governance and compliance | explain | yes | yes | n/a | 1/1 | 21 | 30 | — |
+| Describe features and tools for managing and deploying Azure resources: Describe features and tools for managing and deploying Azure resources | explain | yes | yes | n/a | 1/1 | 18 | 32 | — |
+| Describe monitoring tools in Azure: Describe monitoring tools in Azure | explain | yes | yes | n/a | 1/1 | 18 | 29 | — |

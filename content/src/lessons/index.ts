@@ -11,6 +11,7 @@ import { awsDeveloperLessons } from './aws/dva';
 import { awsArchitectureLessons } from './aws-architecture';
 import { awsFoundationsLessons } from './aws-foundations';
 import { azureLessons } from './azure';
+import { azureFundamentalsLessons } from './azure-fundamentals';
 import { csharpLessons } from './csharp';
 import { cssLessons } from './css';
 import { djangoLessons } from './django';
@@ -58,6 +59,7 @@ export const LESSONS: readonly LessonSource[] = [
   ...awsLessons,
   ...awsDeveloperLessons,
   ...awsArchitectureLessons,
+  ...azureFundamentalsLessons,
   ...azureLessons,
   ...powerPlatformLessons,
   ...linuxLessons,

@@ -18,7 +18,7 @@ aws-foundations`; none is typed in.
 | Certification catalog, syllabus, exam and results pages | DONE |
 | AWS Certified Developer - Associate (DVA-C03) path | DONE: 12 of 12 objectives covered. Expert human review of the bank is outstanding |
 | AWS Certified Solutions Architect - Associate (SAA-C03) path | DONE: 14 of 14 objectives covered. Expert human review of the bank is outstanding |
-| AZ-900 content | NOT STARTED (0 objectives covered; listed as planned; a 13-skill track definition is written but not registered) |
+| Microsoft Azure Fundamentals (AZ-900) path | DONE: 11 of 11 skill groups covered. Expert human review of the bank is outstanding |
 | Docker and Kubernetes tracks | NOT STARTED |
 | Hands-on labs | NOT STARTED; needs a feasibility, cost and security study and approval first |
 | Flashcards, spaced review queue, study-plan scheduling by exam date, dashboard card, search | NOT STARTED |
@@ -75,15 +75,29 @@ aws-foundations`; none is typed in.
 - The AWS Cloud Foundations skills and the IAM skill of the developer track are shown on the
   syllabus as introductions below the exam's depth; they are not part of the exam bank.
 
+### Microsoft Azure Fundamentals (AZ-900)
+
+- New Skill Mastery track **Azure Fundamentals** (`azure-fundamentals`): 3 topics, one per
+  skill area, **13 skills** covering the 11 skill groups of the study guide (compute and
+  networking, and identity and the security model, are split in two); 13 lessons of 7 to 10
+  minutes.
+- **381 original questions in 221 families**, written for someone with no cloud background.
+- Coverage (computed): 11 of 11 skill groups; hands-on not required by this exam.
+- Mock exam: **40 questions in 45 minutes**, 11 / 16 / 13 per skill area from the middle of the
+  official weight ranges (25–30%, 35–40%, 30–35%). Microsoft does not publish the number of
+  questions, so 40 is our own choice and the certification page says so. The bank supplies
+  four mock exams with no concept reused.
+
 ### Other certifications in the catalog
 
 | Certification | Listed as | Objectives mapped | Covered |
 | --- | --- | --- | --- |
-| Microsoft Azure Fundamentals (AZ-900) | Planned | 11 | 0 |
 | Microsoft Azure Developer Associate (AZ-204) | Retired, not offered | 11 (last outline, for reference) | Not applicable |
 
-Planned certifications show their real syllabus and gaps and offer no practice exams. Nothing
-is a "coming soon" card that links nowhere.
+No certification is listed as planned at this checkpoint: every active exam in the catalog is
+covered, and the retired one is listed as retired. A certification added later appears as
+planned or in progress with its real syllabus and gaps, and offers no practice exams until the
+build accepts it as covered.
 
 ## Code map
 
@@ -111,9 +125,10 @@ is a "coming soon" card that links nowhere.
 | --- | --- |
 | `npm run content:check-track -- aws-foundations` | 19 skills, 19 lessons, 0 errors |
 | `npm run content:check-track -- aws` | 30 skills, 30 lessons; 0 findings in the 25 new skills, 63 style findings in the 5 original ones |
-| `npx tsx content/scripts/check-doc-links.ts <skills>` (run per group by each author) | CLF-C02 148 links, DVA-C03 181 links, SAA-C03 150 links, 0 problems |
+| `npx tsx content/scripts/check-doc-links.ts <skills>` (run per group by each author) | CLF-C02 148 links, DVA-C03 181 links, SAA-C03 150 links, AZ-900 76 links, 0 problems |
 | `npm run content:check-track -- aws-architecture` | 20 skills, 20 lessons, 0 errors |
-| `npm run certifications:report` | CLF-C02 available 19/19; DVA-C03 available 12/12; SAA-C03 available 14/14; no validation errors |
+| `npm run content:check-track -- azure-fundamentals` | 13 skills, 13 lessons, 0 errors |
+| `npm run certifications:report` | CLF-C02 19/19, DVA-C03 12/12, SAA-C03 14/14 and AZ-900 11/11, all available; no validation errors |
 | `npm run content:build` | Passes |
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | Pass |
 | `packages/content-model`: `npx vitest run` | 147 passed (16 new) |
@@ -165,7 +180,7 @@ Done:
   corrected from what older material says.
 - All eight Mermaid diagrams in the lessons parse with the repository's Mermaid version.
 - Random samples read by the lead for a single defensible answer, real distractors and
-  explanations that address them: 20 CLF-C02, 17 DVA-C03 and 13 SAA-C03 questions (weighted to
+  explanations that address them: 20 CLF-C02, 17 DVA-C03, 13 SAA-C03 and 10 AZ-900 questions (weighted to
   the hard tiers and, for DVA-C03, the AI skills). No defects found in the samples.
 - Authors were sent back to verify keyed answers they had flagged as resting on memory where
   the list was long or the fact recent; those were confirmed on a documentation page, reworded
@@ -175,7 +190,7 @@ Done:
 Not done:
 
 - **No line-by-line review by a human AWS-certified practitioner.** The content was drafted by
-  parallel authoring agents. A wrong or arguable key is possible in the roughly 1,900 questions
+  parallel authoring agents. A wrong or arguable key is possible in the roughly 2,280 questions
   outside the samples.
 - No psychometric data: difficulty labels are the authors' judgment, not measured.
 - Known unverified statements are listed in objective-sources.md.
@@ -196,17 +211,19 @@ Not done:
 
 ## Next task
 
-1. Have a certified practitioner review the CLF-C02, DVA-C03 and SAA-C03 banks and lessons (the
-   highest-value step), and add certification cases to `account-store.spec.ts` so the DynamoDB
-   attempt store is exercised with Docker running.
-2. **AZ-900** (next): the track definition is written in
-   `content/src/skill-mastery/azure-fundamentals/` (13 skills from the 11 skill groups of the
-   study guide, read on 27 Dec 2026) with stub question and lesson files, not yet registered in
-   `skill-mastery/index.ts` and `lessons/index.ts`. Register it, map the skills in
-   `certifications/azure-az-900.ts`, write the content with [authoring.md](authoring.md), and
-   decide the mock exam size (Microsoft does not publish the number of questions; the exam is
-   45 minutes).
-3. Then a Docker and containers track, then Kubernetes. CKA and CKAD are performance-based:
-   verify their current curriculum first, mark objectives `requiresHandsOn`, and list them as
-   in progress until real labs exist. Write the lab feasibility, cost and security study before
-   any lab infrastructure, and verify the status of every Wave B exam before it is listed.
+1. Have a certified practitioner review the four banks and their lessons (the highest-value
+   step), and add certification cases to `account-store.spec.ts` so the DynamoDB attempt store
+   is exercised with Docker running.
+2. **Docker and containers** (next): the track definition is written in
+   `content/src/skill-mastery/docker/` (10 skills, not tied to a certification) with stub
+   question and lesson files, not yet registered in `skill-mastery/index.ts` and
+   `lessons/index.ts`. Register it, write the content, then update the `docker` term of
+   `content/src/roles/taxonomy.ts`, which still says containers are not practiced.
+3. **Kubernetes** after that. CKA and CKAD were verified on 27 Dec 2026: both run on Kubernetes
+   v1.37, are two-hour performance-based exams, and list 27 and 24 competencies (the Linux
+   Foundation pages do not state passing scores or the documentation allowed in the exam; the
+   curriculum PDFs were not read). Plan: one track covering both curricula; list CKA and CKAD
+   as in progress with every competency marked `requiresHandsOn`, so the syllabus shows the
+   lessons and questions and that hands-on coverage is missing.
+4. Write the lab feasibility, cost and security study before any lab infrastructure, and verify
+   the status of every other Wave B exam before it is listed.

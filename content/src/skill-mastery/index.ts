@@ -5,6 +5,7 @@ import { awsTrack } from './aws/track';
 import { awsArchitectureTrack } from './aws-architecture/track';
 import { awsFoundationsTrack } from './aws-foundations/track';
 import { azureTrack } from './azure/track';
+import { azureFundamentalsTrack } from './azure-fundamentals/track';
 import { cssTrack } from './css/track';
 import { csharpTrack } from './csharp/track';
 import { djangoTrack } from './django/track';
@@ -43,6 +44,7 @@ export const TRACKS: readonly TrackSource[] = [
   awsFoundationsTrack,
   awsTrack,
   awsArchitectureTrack,
+  azureFundamentalsTrack,
   azureTrack,
   powerPlatformTrack,
   linuxTrack,

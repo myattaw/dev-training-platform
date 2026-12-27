@@ -55,10 +55,9 @@ test.describe('Certifications', () => {
     await expect(saa).toContainText('Available');
     await expect(saa).toContainText('14 of 14');
 
-    // A planned certification claims nothing it does not have.
     const az900 = certificationRows(page).filter({ hasText: 'AZ-900' });
-    await expect(az900).toContainText('Planned');
-    await expect(az900).toContainText('0 of 11');
+    await expect(az900).toContainText('Available');
+    await expect(az900).toContainText('11 of 11');
 
     // A retired exam is listed as retired and not offered.
     const az204 = certificationRows(page).filter({ hasText: 'AZ-204' });
@@ -124,18 +123,24 @@ test.describe('Certifications', () => {
     await expect(page.getByRole('button', { name: 'Start mock exam' })).toBeVisible();
   });
 
-  test('a planned certification and a retired exam offer no practice exams', async ({ page }) => {
+  test('a foundational Azure certification states that its mock exam size is our own choice', async ({
+    page,
+  }) => {
     await page.goto('/certifications/azure-az-900');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Microsoft Certified: Azure Fundamentals',
     );
-    await expect(page.locator('app-alert').first()).toContainText('Not written yet');
-    await expect(page.getByRole('button', { name: /Start/ })).toHaveCount(0);
-    // An objective with nothing written says so.
+    await expect(page.locator('.coverage-summary')).toContainText(
+      '11 of 11 official objectives are fully covered',
+    );
+    // Microsoft publishes weight ranges, not exact weights.
+    await expect(page.locator('.domain-heading').first()).toContainText('25–30% of the exam');
     await expect(
-      page.locator('.domain tbody tr').filter({ hasText: 'Describe cloud computing' }),
-    ).toContainText('Not covered');
+      page.getByText(/Microsoft does not publish the number of questions/),
+    ).toBeVisible();
+  });
 
+  test('a retired exam offers no practice exams', async ({ page }) => {
     await page.goto('/certifications/azure-az-204');
     await expect(page.locator('app-alert').first()).toContainText('This exam has been retired');
     await expect(page.locator('app-alert').first()).toContainText('July 31, 2026');
