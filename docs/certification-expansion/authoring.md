@@ -134,3 +134,22 @@ A foundational exam recognizes and chooses; an associate exam applies. For skill
   frameworks out of scope: a developer uses and configures these, and questions should too.
 - Targets per skill: 22 or more questions in 12 or more families, about a quarter multiple
   response, and a spread near 2 / 4 / 7 / 6 / 3 across difficulties 1 to 5.
+
+## Architecture exams (design from requirements)
+
+For design-level skills (SAA-C03 and similar), the question is a decision, not a fact:
+
+- The stem states the **requirements and constraints** that decide the answer (availability
+  target, recovery objectives, traffic pattern, data size, compliance rule, team skills, budget
+  priority) and says what "best" is measured by: lowest cost, least operational overhead, highest
+  availability, lowest latency. Without that, several designs are defensible.
+- Distractors are designs that **work but miss one stated constraint** (too expensive, a single
+  point of failure, more to operate, slower), or that fit a neighboring requirement. The
+  explanation names the constraint each one misses.
+- Artifacts are requirement lists, short architecture descriptions, route tables and security
+  group rules, policy fragments, metric summaries and cost comparisons with invented, clearly
+  illustrative numbers (never real prices), built with `plain(...)`, `json(...)` or `yaml(...)`.
+- Lessons carry at least one Mermaid `diagram` of an architecture and worked examples that go
+  from requirements to a design, step by step, including the option that was rejected and why.
+- An architect chooses and configures at design level. Deep implementation detail (SDK calls,
+  pipeline syntax, the developer tools the guide lists as out of scope) belongs elsewhere.

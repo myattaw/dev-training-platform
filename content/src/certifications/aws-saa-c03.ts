@@ -4,6 +4,8 @@ import { CHECKED_AT, objective, skill } from './helpers';
 const task = (n: string): string => `Task Statement ${n}`;
 /** Foundations skills introduce these services but do not teach designing with them. */
 const intro = (...skillIds: string[]) => skillIds.map((id) => skill(id, 'awareness'));
+/** Skills written for this exam, at the depth it asks for (aws-architecture/track.ts). */
+const designs = (...skillIds: string[]) => skillIds.map((id) => skill(id, 'apply'));
 
 /**
  * AWS Certified Solutions Architect - Associate (SAA-C03). Domains, weights and
@@ -18,7 +20,7 @@ export const awsSaaC03: CertificationSource = {
   examCode: 'SAA-C03',
   level: 'associate',
   examStatus: 'active',
-  availability: 'planned',
+  availability: 'available',
   summary:
     'Designing secure, resilient, high-performing and cost-optimized architectures on AWS, following the AWS Well-Architected Framework.',
   audience:
@@ -53,6 +55,7 @@ export const awsSaaC03: CertificationSource = {
       'Taken at a Pearson VUE test center or online with a proctor. The certification is valid for three years.',
     ],
   },
+  mockExam: { questionCount: 65, durationMinutes: 130, benchmarkPercent: 75 },
   domains: [
     {
       id: 'saa-secure',
@@ -65,7 +68,11 @@ export const awsSaaC03: CertificationSource = {
           'Design secure access to AWS resources',
           'Access control across accounts, federation and IAM Identity Center, least privilege, cross-account roles, service control policies, resource policies and MFA.',
           'apply',
-          [...intro('awsf-access-management'), skill('aws-iam-security', 'explain')],
+          [
+            ...designs('awsa-access-design', 'awsa-multi-account-security'),
+            ...intro('awsf-access-management'),
+            skill('aws-iam-security', 'explain'),
+          ],
         ),
         objective(
           'saa-1-2',
@@ -73,7 +80,10 @@ export const awsSaaC03: CertificationSource = {
           'Design secure workloads and applications',
           'VPC design with security groups, network ACLs, route tables and NAT, public and private subnets, protection against external threats, application credentials, and VPN and Direct Connect.',
           'apply',
-          intro('awsf-networking', 'awsf-security-services'),
+          [
+            ...designs('awsa-vpc-security', 'awsa-application-protection'),
+            ...intro('awsf-networking', 'awsf-security-services'),
+          ],
         ),
         objective(
           'saa-1-3',
@@ -81,7 +91,10 @@ export const awsSaaC03: CertificationSource = {
           'Determine appropriate data security controls',
           'Data governance, classification and retention, encryption and key management, key policies and rotation, certificates, backups and replication.',
           'apply',
-          intro('awsf-security-governance'),
+          [
+            ...designs('awsa-data-encryption', 'awsa-data-protection'),
+            ...intro('awsf-security-governance'),
+          ],
         ),
       ],
     },
@@ -96,7 +109,10 @@ export const awsSaaC03: CertificationSource = {
           'Design scalable and loosely coupled architectures',
           'APIs, queues and publish/subscribe, event-driven and multi-tier designs, microservices, containers and serverless, caching, load balancing, read replicas and workflow orchestration.',
           'apply',
-          intro('awsf-compute', 'awsf-other-services'),
+          [
+            ...designs('awsa-loose-coupling', 'awsa-scaling-design', 'awsa-containers-serverless'),
+            ...intro('awsf-compute', 'awsf-other-services'),
+          ],
         ),
         objective(
           'saa-2-2',
@@ -104,7 +120,10 @@ export const awsSaaC03: CertificationSource = {
           'Design highly available and/or fault-tolerant architectures',
           'Regions and Availability Zones, DNS routing, disaster recovery strategies with recovery point and time objectives, failover, immutable infrastructure, quotas and throttling, and durable storage.',
           'apply',
-          intro('awsf-global-infrastructure'),
+          [
+            ...designs('awsa-high-availability', 'awsa-disaster-recovery'),
+            ...intro('awsf-global-infrastructure'),
+          ],
         ),
       ],
     },
@@ -119,7 +138,7 @@ export const awsSaaC03: CertificationSource = {
           'Determine high-performing and/or scalable storage solutions',
           'Object, file and block storage, hybrid storage, and choosing storage for performance and future scale.',
           'apply',
-          intro('awsf-storage'),
+          [...designs('awsa-storage-performance'), ...intro('awsf-storage')],
         ),
         objective(
           'saa-3-2',
@@ -127,7 +146,7 @@ export const awsSaaC03: CertificationSource = {
           'Design high-performing and elastic compute solutions',
           'Compute services, auto scaling and its metrics, serverless and containers, decoupling, and sizing instances and functions.',
           'apply',
-          intro('awsf-compute'),
+          [...designs('awsa-compute-performance'), ...intro('awsf-compute')],
         ),
         objective(
           'saa-3-3',
@@ -135,7 +154,7 @@ export const awsSaaC03: CertificationSource = {
           'Determine high-performing database solutions',
           'Database engines and types, access patterns, capacity planning, caching, read replicas, connection proxies and migration.',
           'apply',
-          intro('awsf-databases'),
+          [...designs('awsa-database-performance'), ...intro('awsf-databases')],
         ),
         objective(
           'saa-3-4',
@@ -143,7 +162,7 @@ export const awsSaaC03: CertificationSource = {
           'Determine high-performing and/or scalable network architectures',
           'Edge networking, subnets, routing and addressing, load balancing strategies and private connectivity.',
           'apply',
-          intro('awsf-networking'),
+          [...designs('awsa-network-performance'), ...intro('awsf-networking')],
         ),
         objective(
           'saa-3-5',
@@ -151,7 +170,7 @@ export const awsSaaC03: CertificationSource = {
           'Determine high-performing data ingestion and transformation solutions',
           'Data transfer, streaming ingestion, transformation, data lakes, analytics and visualization, and data formats.',
           'apply',
-          intro('awsf-ai-analytics'),
+          [...designs('awsa-data-analytics'), ...intro('awsf-ai-analytics')],
         ),
       ],
     },
@@ -166,7 +185,10 @@ export const awsSaaC03: CertificationSource = {
           'Design cost-optimized storage solutions',
           'Storage classes and tiers, lifecycle management, volume types, backup strategies, hybrid storage and data migration choices.',
           'apply',
-          intro('awsf-storage', 'awsf-billing-cost-management'),
+          [
+            ...designs('awsa-storage-cost'),
+            ...intro('awsf-storage', 'awsf-billing-cost-management'),
+          ],
         ),
         objective(
           'saa-4-2',
@@ -174,7 +196,7 @@ export const awsSaaC03: CertificationSource = {
           'Design cost-optimized compute solutions',
           'Purchasing options, instance families and sizes, scaling, load balancer choice, and the cost of serverless and container options.',
           'apply',
-          intro('awsf-pricing-models'),
+          [...designs('awsa-compute-cost'), ...intro('awsf-pricing-models')],
         ),
         objective(
           'saa-4-3',
@@ -182,7 +204,7 @@ export const awsSaaC03: CertificationSource = {
           'Design cost-optimized database solutions',
           'Engine choice, capacity planning, caching, replication, and backup and retention policies.',
           'apply',
-          intro('awsf-databases'),
+          [...designs('awsa-database-cost'), ...intro('awsf-databases')],
         ),
         objective(
           'saa-4-4',
@@ -190,7 +212,7 @@ export const awsSaaC03: CertificationSource = {
           'Design cost-optimized network architectures',
           'NAT gateway choices, connectivity costs, routing that minimizes data transfer charges, peering and transit, and content delivery.',
           'apply',
-          intro('awsf-networking'),
+          [...designs('awsa-network-cost'), ...intro('awsf-networking')],
         ),
       ],
     },

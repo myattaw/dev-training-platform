@@ -2,6 +2,7 @@ import type { TrackSource } from '@pracstack/content-model';
 import { angularTrack } from './angular/track';
 import { aspnetCoreTrack } from './aspnetcore/track';
 import { awsTrack } from './aws/track';
+import { awsArchitectureTrack } from './aws-architecture/track';
 import { awsFoundationsTrack } from './aws-foundations/track';
 import { azureTrack } from './azure/track';
 import { cssTrack } from './css/track';
@@ -41,6 +42,7 @@ export const TRACKS: readonly TrackSource[] = [
   sqlServerTrack,
   awsFoundationsTrack,
   awsTrack,
+  awsArchitectureTrack,
   azureTrack,
   powerPlatformTrack,
   linuxTrack,

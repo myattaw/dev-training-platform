@@ -89,6 +89,7 @@ describe('the real content', { timeout: 120_000 }, () => {
       expect.objectContaining({ id: 'sql-server', skillCount: 10 }),
       expect.objectContaining({ id: 'aws-foundations', skillCount: 19 }),
       expect.objectContaining({ id: 'aws', skillCount: 30 }),
+      expect.objectContaining({ id: 'aws-architecture', skillCount: 20 }),
       expect.objectContaining({ id: 'azure', skillCount: 5 }),
       expect.objectContaining({ id: 'power-platform', skillCount: 7 }),
       expect.objectContaining({ id: 'linux', skillCount: 6 }),

@@ -17,7 +17,8 @@ aws-foundations`; none is typed in.
 | Practice exam engine (mock, diagnostic, domain quiz, weak-areas quiz) | DONE |
 | Certification catalog, syllabus, exam and results pages | DONE |
 | AWS Certified Developer - Associate (DVA-C03) path | DONE: 12 of 12 objectives covered. Expert human review of the bank is outstanding |
-| SAA-C03, AZ-900 content | NOT STARTED (0 objectives covered each; listed as planned) |
+| AWS Certified Solutions Architect - Associate (SAA-C03) path | DONE: 14 of 14 objectives covered. Expert human review of the bank is outstanding |
+| AZ-900 content | NOT STARTED (0 objectives covered; listed as planned; a 13-skill track definition is written but not registered) |
 | Docker and Kubernetes tracks | NOT STARTED |
 | Hands-on labs | NOT STARTED; needs a feasibility, cost and security study and approval first |
 | Flashcards, spaced review queue, study-plan scheduling by exam date, dashboard card, search | NOT STARTED |
@@ -60,11 +61,24 @@ aws-foundations`; none is typed in.
   reports 63 style findings in those five skills (mostly a correct option longer than the
   others); they predate the audit and were not rewritten.
 
+### AWS Certified Solutions Architect - Associate (SAA-C03)
+
+- New Skill Mastery track **AWS Solutions Architecture** (`aws-architecture`): 4 topics, one per
+  exam domain, **20 skills** covering the 14 task statements; 20 lessons of 9 to 12 minutes,
+  each with an architecture diagram.
+- **654 original questions in 397 families**: design decisions from stated requirements and
+  constraints, many with a requirements list, route table, policy fragment or an illustrative
+  cost table with the arithmetic worked in the explanation.
+- Coverage (computed): 14 of 14 objectives; hands-on not required by this exam.
+- Mock exam: 65 questions in 130 minutes, 19 / 17 / 16 / 13 per domain from the official
+  30 / 26 / 24 / 20 weights. The bank supplies **seven full mock exams with no concept reused**.
+- The AWS Cloud Foundations skills and the IAM skill of the developer track are shown on the
+  syllabus as introductions below the exam's depth; they are not part of the exam bank.
+
 ### Other certifications in the catalog
 
 | Certification | Listed as | Objectives mapped | Covered |
 | --- | --- | --- | --- |
-| AWS Certified Solutions Architect - Associate (SAA-C03) | Planned | 14 | 0. Foundations skills are shown as introductions |
 | Microsoft Azure Fundamentals (AZ-900) | Planned | 11 | 0 |
 | Microsoft Azure Developer Associate (AZ-204) | Retired, not offered | 11 (last outline, for reference) | Not applicable |
 
@@ -97,8 +111,9 @@ is a "coming soon" card that links nowhere.
 | --- | --- |
 | `npm run content:check-track -- aws-foundations` | 19 skills, 19 lessons, 0 errors |
 | `npm run content:check-track -- aws` | 30 skills, 30 lessons; 0 findings in the 25 new skills, 63 style findings in the 5 original ones |
-| `npx tsx content/scripts/check-doc-links.ts <skills>` (run per group by each author) | CLF-C02 148 links, DVA-C03 181 links, 0 problems |
-| `npm run certifications:report` | CLF-C02 available 19/19; DVA-C03 available 12/12; no validation errors |
+| `npx tsx content/scripts/check-doc-links.ts <skills>` (run per group by each author) | CLF-C02 148 links, DVA-C03 181 links, SAA-C03 150 links, 0 problems |
+| `npm run content:check-track -- aws-architecture` | 20 skills, 20 lessons, 0 errors |
+| `npm run certifications:report` | CLF-C02 available 19/19; DVA-C03 available 12/12; SAA-C03 available 14/14; no validation errors |
 | `npm run content:build` | Passes |
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | Pass |
 | `packages/content-model`: `npx vitest run` | 147 passed (16 new) |
@@ -150,15 +165,17 @@ Done:
   corrected from what older material says.
 - All eight Mermaid diagrams in the lessons parse with the repository's Mermaid version.
 - Random samples read by the lead for a single defensible answer, real distractors and
-  explanations that address them: 20 CLF-C02 questions and 17 DVA-C03 questions (weighted to
-  the hard tiers and the AI skills). No defects found in the samples.
-- Authors were sent back to verify every keyed answer they had flagged as resting on memory;
-  those were confirmed on a documentation page, reworded or removed.
+  explanations that address them: 20 CLF-C02, 17 DVA-C03 and 13 SAA-C03 questions (weighted to
+  the hard tiers and, for DVA-C03, the AI skills). No defects found in the samples.
+- Authors were sent back to verify keyed answers they had flagged as resting on memory where
+  the list was long or the fact recent; those were confirmed on a documentation page, reworded
+  or removed. One SAA-C03 key was found wrong this way (DynamoDB on-demand under a sudden
+  spike) and fixed. The remaining flagged items are listed in objective-sources.md.
 
 Not done:
 
 - **No line-by-line review by a human AWS-certified practitioner.** The content was drafted by
-  parallel authoring agents. A wrong or arguable key is possible in the roughly 1,270 questions
+  parallel authoring agents. A wrong or arguable key is possible in the roughly 1,900 questions
   outside the samples.
 - No psychometric data: difficulty labels are the authors' judgment, not measured.
 - Known unverified statements are listed in objective-sources.md.
@@ -168,7 +185,8 @@ Not done:
 - **Exam parity.** Results are percentages on PracStack's questions against a labeled practice
   benchmark (75%). There is no scaled score and no pass prediction, by design.
 - **Mock forms.** CLF-C02 supports two mock exams before concepts repeat (as different variants
-  where they exist); more families in its domains 1 and 2 would raise this. DVA-C03 supports four.
+  where they exist); more families in its domains 1 and 2 would raise this. DVA-C03 supports four
+  and SAA-C03 seven.
 - **Multiple response share.** About a fifth of the DVA-C03 questions are multiple response,
   under the quarter the authoring guide aims for.
 - **Exam guide wording.** The guide still uses older service names; content gives both.
@@ -178,12 +196,17 @@ Not done:
 
 ## Next task
 
-1. Have a certified practitioner review the CLF-C02 and DVA-C03 banks and lessons (the
+1. Have a certified practitioner review the CLF-C02, DVA-C03 and SAA-C03 banks and lessons (the
    highest-value step), and add certification cases to `account-store.spec.ts` so the DynamoDB
    attempt store is exercised with Docker running.
-2. **SAA-C03** (in progress): the full guide was read on 27 Dec 2026 (14 task statements with
-   their knowledge and skill bullets, version 1.1). Plan: about 20 skills in a new "AWS
-   Solutions Architecture" track, one to three per task statement, at `apply` depth, written with
-   [authoring.md](authoring.md); run the report until all 14 objectives are covered.
-3. Then AZ-900. In parallel, write the lab feasibility, cost and security study (Milestone 5
-   prerequisite), and verify the status of every Wave B exam before any is added to the catalog.
+2. **AZ-900** (next): the track definition is written in
+   `content/src/skill-mastery/azure-fundamentals/` (13 skills from the 11 skill groups of the
+   study guide, read on 27 Dec 2026) with stub question and lesson files, not yet registered in
+   `skill-mastery/index.ts` and `lessons/index.ts`. Register it, map the skills in
+   `certifications/azure-az-900.ts`, write the content with [authoring.md](authoring.md), and
+   decide the mock exam size (Microsoft does not publish the number of questions; the exam is
+   45 minutes).
+3. Then a Docker and containers track, then Kubernetes. CKA and CKAD are performance-based:
+   verify their current curriculum first, mark objectives `requiresHandsOn`, and list them as
+   in progress until real labs exist. Write the lab feasibility, cost and security study before
+   any lab infrastructure, and verify the status of every Wave B exam before it is listed.

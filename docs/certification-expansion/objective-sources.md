@@ -129,7 +129,44 @@ Known unverified statements in the DVA-C03 content (candidates for the next revi
 - Format: 65 questions (50 scored, 15 unscored), 130 minutes, passing score 720 of 1,000. USD 150.
 - Domains: Design Secure Architectures 30%, Design Resilient Architectures 26%, Design
   High-Performing Architectures 24%, Design Cost-Optimized Architectures 20%. 14 task statements.
-- Not read: the technologies, service-mention and in-scope/out-of-scope pages.
+- All guide pages were read on 27 Dec 2026 before the content was written: the four domain
+  pages with every "Knowledge of" and "Skills in" bullet, technologies and concepts, service
+  mentions, in-scope and out-of-scope services, and revisions. The guide lists no out-of-scope
+  job tasks for the candidate.
+
+Facts checked against official product pages while writing the SAA-C03 content (27 Dec 2026),
+because they are recent or differ from older material:
+
+| Fact | Official page |
+| --- | --- |
+| AWS Snowball Edge is closed to new customers (7 Nov 2025); AWS points to AWS DataSync and AWS Data Transfer Terminal. The exam guide still lists the Snow Family | snowball/latest/developer-guide/snowball-edge-availability-change.html |
+| Amazon Timestream for LiveAnalytics is closed to new customers (20 Jun 2025); Timestream for InfluxDB is the current offering | AWS decision guide for databases |
+| Amazon FSx File Gateway, AWS App2Container and Simple AD are not available to new customers | each service's documentation |
+| EBS: all io2 volumes are Block Express; gp3 scales IOPS and throughput independently of size; EBS volumes are single-AZ by default (Multi-AZ volumes and Adaptive Volumes now exist) | ebs/latest/userguide |
+| S3 request rates scale per prefix (the page gives 3,500 writes and 11,000 GET/HEAD per second) | AmazonS3/latest/userguide/optimizing-performance.html |
+| DynamoDB on-demand absorbs up to double the previous peak instantly and can throttle beyond it; tables can be pre-warmed | amazondynamodb/latest/developerguide: on-demand-capacity-mode, warm-throughput |
+| Only node-based Memcached lacks replication and failover; RDS Proxy keeps accepting connections through a failover but only idle connections survive it | ElastiCache and RDS Proxy guides |
+| NAT gateways have a regional mode; CloudFront VPC origins reach internal load balancers; AWS WAF documentation now says "protection pack (web ACL)" | VPC, CloudFront and WAF guides |
+| AWS Control Tower landing zone 4.0 no longer fixes the log archive and audit account names or requires a Security OU; ACM public certificates are valid for 198 days and email validation is being deprecated | Control Tower and ACM guides |
+| Aurora Serverless v2 can pause at 0 ACUs; the Cost and Usage Report is delivered through Data Exports; Savings Plans include Database Savings Plans | Aurora, Billing and Savings Plans guides |
+| Elastic Beanstalk has a Standard mode on EC2 and a Cluster mode on EKS | elasticbeanstalk documentation |
+
+Known unverified statements in the SAA-C03 content (standard, long-standing behavior that was
+not re-read on a page on the day; candidates for the next review):
+
+- Security and data: Macie findings reach EventBridge; CloudFront origin access control with
+  Block Public Access on; S3 server access logging as a second access record; Data Lifecycle
+  Manager cross-Region copy; an ALB HTTPS listener terminating and re-encrypting.
+- Networking: a custom network ACL denies everything until rules are added; a virtual private
+  gateway does not do ECMP; Elastic IP addresses cannot be attached to an ALB; CloudFront serves
+  HTTP and HTTPS only; PrivateLink with overlapping CIDR blocks; same-zone traffic over private
+  addresses being free; traffic to a public address being billed within a zone.
+- Performance: per-family instance workload descriptions; DynamoDB item sizes rounding up to
+  the next capacity unit; the engines that support Multi-AZ DB clusters.
+- Cost: the Auto Scaling mixed-instances property names; what budget actions can do; replica
+  billing and cross-Region transfer; Redshift being columnar; the AWS SCT desktop tool.
+- Resilience: AWS Backup cross-Region copy of DynamoDB backups needs "advanced features"
+  enabled, which the content does not mention.
 
 ### Microsoft Azure Fundamentals (AZ-900)
 
@@ -170,6 +207,7 @@ verified. Do not assume historical codes.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | SAA-C03: every guide page read (version 1.1); 20 skills written against it. |
 | 2026-12-27 | DVA-C03: every guide page read (67 skill statements); 25 skills written against it. |
 | 2026-12-27 | First check. CLF-C02, DVA-C03, SAA-C03 and AZ-900 confirmed active; AZ-204 found retired (31 Jul 2026) and listed as not offered. CLF-C02 content written against guide revision 1.3. |
 

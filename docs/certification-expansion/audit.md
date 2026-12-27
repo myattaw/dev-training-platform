@@ -75,7 +75,7 @@ None. No new npm package, runtime, service or styling framework.
 | 1 | Audit, verified exam maps, certification model, validation, coverage reports, catalog | DONE |
 | 2 | Cloud Practitioner (CLF-C02): every objective taught and assessed, mock exam engine, results, history | DONE (human expert review of the bank outstanding) |
 | 3 | DVA-C03 content | DONE (human expert review of the bank outstanding) |
-| 3 | SAA-C03 content | IN PROGRESS |
+| 3 | SAA-C03 content | DONE (human expert review of the bank outstanding) |
 | 4 | AZ-900 content | NOT STARTED (objectives mapped). AZ-204 dropped: retired |
 | 5 | Docker track, first Kubernetes exercises, job taxonomy updates, lab feasibility study | NOT STARTED |
 | 6 | CKA, CKAD, RHCSA, Terraform, AZ-104/AZ-400 and real labs (each exam's status to be verified first) | NOT STARTED; blocked on the lab study and approval for infrastructure |

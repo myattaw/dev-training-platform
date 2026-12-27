@@ -51,6 +51,10 @@ test.describe('Certifications', () => {
     await expect(dva).toContainText('Available');
     await expect(dva).toContainText('12 of 12');
 
+    const saa = certificationRows(page).filter({ hasText: 'SAA-C03' });
+    await expect(saa).toContainText('Available');
+    await expect(saa).toContainText('14 of 14');
+
     // A planned certification claims nothing it does not have.
     const az900 = certificationRows(page).filter({ hasText: 'AZ-900' });
     await expect(az900).toContainText('Planned');
