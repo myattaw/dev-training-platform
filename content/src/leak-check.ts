@@ -57,6 +57,9 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   'SecurityGroupIds',
   'aws:SecureTransport',
   'correlationId',
+  // A DynamoDB API parameter name (the answer to one fill-in question about key schemas),
+  // which is also a plain identifier in the bundled editor's language services.
+  'AttributeName',
   'WWW-Authenticate',
   '412 Precondition Failed',
   '428 Precondition Required',
