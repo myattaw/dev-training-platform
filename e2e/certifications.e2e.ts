@@ -40,7 +40,7 @@ test.describe('Certifications', () => {
       .click();
     await expect(page).toHaveURL('/certifications');
     await expect(page).toHaveTitle('Certifications · PracStack');
-    await expect(certificationRows(page)).toHaveCount(7);
+    await expect(certificationRows(page)).toHaveCount(9);
 
     const clf = certificationRows(page).filter({ hasText: 'CLF-C02' });
     await expect(clf).toContainText('Active');
@@ -54,6 +54,14 @@ test.describe('Certifications', () => {
     const saa = certificationRows(page).filter({ hasText: 'SAA-C03' });
     await expect(saa).toContainText('Available');
     await expect(saa).toContainText('14 of 14');
+
+    const soa = certificationRows(page).filter({ hasText: 'SOA-C03' });
+    await expect(soa).toContainText('Available');
+    await expect(soa).toContainText('13 of 13');
+
+    const terraform = certificationRows(page).filter({ hasText: 'Terraform Associate' });
+    await expect(terraform).toContainText('Available');
+    await expect(terraform).toContainText('37 of 37');
 
     const az900 = certificationRows(page).filter({ hasText: 'AZ-900' });
     await expect(az900).toContainText('Available');
@@ -144,6 +152,38 @@ test.describe('Certifications', () => {
     await expect(
       page.getByText(/Microsoft does not publish the number of questions/),
     ).toBeVisible();
+  });
+
+  test('an exam without published weights or question count says so and still offers a mock exam', async ({
+    page,
+  }) => {
+    await page.goto('/certifications/hashicorp-terraform-associate');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'HashiCorp Certified: Terraform Associate',
+    );
+    await expect(page.locator('.coverage-summary')).toContainText(
+      '37 of 37 official objectives are fully covered',
+    );
+    await expect(
+      page.getByText(/HashiCorp does not publish the number of questions/),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Modules' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start mock exam' })).toBeVisible();
+  });
+
+  test('the operations exam is listed under its current name and maps every task', async ({
+    page,
+  }) => {
+    await page.goto('/certifications/aws-soa-c03');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'AWS Certified CloudOps Engineer - Associate',
+    );
+    await expect(page.locator('.coverage-summary')).toContainText(
+      '13 of 13 official objectives are fully covered',
+    );
+    await expect(page.locator('.domain-heading').first()).toContainText('22% of the exam');
+    await expect(page.getByText(/SysOps Administrator/).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start mock exam' })).toBeVisible();
   });
 
   test('a hands-on exam shows its lessons and practice, says a cluster is needed, and offers no practice exam', async ({

@@ -20,6 +20,9 @@ Last full check of every exam below: **27 December 2026**.
 | AWS Certified Developer - Associate, **DVA-C03** | Active since 1 Dec 2026 | Guide shows no version or date | New exam: expect early revisions. The guide still lists AWS Copilot, which reached end of support in June 2026 |
 | AWS Certified Developer - Associate, DVA-C02 | **Ended 30 Nov 2026** | n/a | Not built; superseded by DVA-C03 |
 | AWS Certified Solutions Architect - Associate, **SAA-C03** | Active; no replacement announced | Guide version 1.1, 29 Oct 2026 | Italian version retires after 31 Dec 2026 |
+| AWS Certified CloudOps Engineer - Associate, **SOA-C03** | Active since 30 Sep 2025; formerly "SysOps Administrator - Associate" | Guide version 1.2, 29 Oct 2026 | The guide names AWS DevOps Agent, which the documentation renamed AWS Ops Agent in December 2026. Simplified Chinese and Korean versions retired after 19 Nov 2026 |
+| AWS Certified SysOps Administrator - Associate, SOA-C02 | **Ended 29 Sep 2025** | n/a | Not built; superseded by SOA-C03 |
+| HashiCorp Certified: Terraform Associate, **004** | Active; no newer version announced | Exam content list for 004 (no date shown); tests Terraform 1.12 | Terraform itself is past 1.12 (the Professional exam tests 1.15): watch for a 005 |
 | Microsoft Azure Fundamentals, **AZ-900** | Active; no retirement announced | Skills measured as of 20 Jul 2026 | Microsoft revises outlines several times a year |
 | Certified Kubernetes Administrator, **CKA** | Active; Kubernetes v1.37 | CNCF curriculum v1.37 (no date shown) | The exam moves to each new Kubernetes minor version 4 to 8 weeks after its release; kubernetes.io already serves v1.38 as current |
 | Certified Kubernetes Application Developer, **CKAD** | Active; Kubernetes v1.37 | CNCF curriculum v1.37 (no date shown) | Same as CKA |
@@ -170,6 +173,91 @@ not re-read on a page on the day; candidates for the next review):
 - Resilience: AWS Backup cross-Region copy of DynamoDB backups needs "advanced features"
   enabled, which the content does not mention.
 
+### AWS Certified CloudOps Engineer - Associate (SOA-C03)
+
+Read on 27 Dec 2026:
+
+- Certification page: https://aws.amazon.com/certification/certified-cloudops-engineer-associate/
+- Exam guide (still under the old path name):
+  https://docs.aws.amazon.com/aws-certification/latest/sysops-administrator-associate-03/sysops-administrator-associate-03.html
+  with its five domain pages, the in-scope and out-of-scope service lists and the revisions page.
+- The old certification page, which says SOA-C02 could last be taken on 29 September 2025.
+
+What the pages say: 65 questions (50 scored, 15 unscored), multiple choice and multiple response,
+130 minutes, passing score 720 on 100 to 1,000, valid three years. No exam labs are mentioned.
+Five domains: monitoring, logging, analysis, remediation and performance optimization 22%;
+reliability and business continuity 22%; deployment, provisioning and automation 22%; security
+and compliance 16%; networking and content delivery 18%. Thirteen tasks, each with numbered
+skills; the definition maps the tasks, and each skill of the `aws-operations` track names the
+guide skills it covers. Out of scope for the candidate: designing architectures, CI/CD pipelines
+and hybrid networking, developing software, defining security requirements, capacity planning
+and cost analysis.
+
+Each author read their domain page before writing. Facts checked on AWS documentation because
+they are recent or differ from older material:
+
+| Fact | Where |
+| --- | --- |
+| AWS DevOps Agent (named in the guide) is now AWS Ops Agent; content gives both names, at recognition level | Its documentation's "What's new" page |
+| AWS Security Agent is described as part of AWS Continuum; the original Security Hub is now Security Hub CSPM, next to a newer Security Hub | Their user guides |
+| Performance Insights is presented as CloudWatch Database Insights | RDS user guide |
+| Route 53 Resolver is named Route 53 VPC Resolver; regional NAT gateways exist next to zonal ones | Route 53 and VPC guides |
+| gp3 volumes go up to 80,000 IOPS and 2,000 MiB/s; Elastic Volumes allows four modifications in a rolling 24 hours | EBS user guide |
+| RDS storage autoscaling no longer has a six-hour rule; an encrypted read replica of an unencrypted instance is possible | RDS user guide |
+| ElastiCache engines are Valkey, Redis OSS and Memcached | ElastiCache guide |
+| Trusted Advisor's full checks need Business Support+ or higher, and the Support plans change on 1 Jan 2027, so content says "a higher Support plan" | AWS Support guide |
+| S3 uploads under suspended versioning, DynamoDB point-in-time restore including indexes, Recycle Bin rules, vCPU-based On-Demand quotas | Their user guides |
+
+Authors were sent back to open the page behind every keyed answer they had written from memory.
+That found one wrong key (RDS encrypted read replicas, rekeyed) and one unsupported question (S3
+policy evaluation before default encryption, removed), and about fifteen rewordings. Still not
+confirmed verbatim, and candidates for an expert's check: the behavior of `Bool` versus
+`BoolIfExists` on `aws:MultiFactorAuthPresent` and of `aws:SourceIp` through a VPC endpoint
+(read only as tool summaries); that a deployment stopped by an alarm is not rolled back when only
+rollback on failure is enabled; `ActionsSuppressor` semantics of composite alarms; that Systems
+Manager targets of EventBridge need a role; engine-specific wait event names (described in words).
+
+### HashiCorp Certified: Terraform Associate (004)
+
+Read on 27 Dec 2026:
+
+- Certification page: https://developer.hashicorp.com/certifications/terraform-associate
+- Exam content list: https://developer.hashicorp.com/terraform/tutorials/certification-004/associate-review-004
+- Overview of HashiCorp's infrastructure certifications:
+  https://developer.hashicorp.com/certifications/infrastructure-automation
+
+What the pages say: multiple choice, one hour, online proctored, English, valid two years, tests
+Terraform 1.12 and includes HCP Terraform; "provider-specific knowledge is not necessary".
+Eight objective areas with 37 sub-objectives (1a to 8d). **Not published:** the number of
+questions, the passing score and domain weights. The mock exam therefore takes seven questions
+from each area (56 in 60 minutes), which is PracStack's choice and is stated on the certification
+page. Not read: the sample questions page, so the exam's exact question formats are unverified.
+
+Content was written against the v1.12.x documentation. Checked there because older material
+says otherwise:
+
+| Fact | Page |
+| --- | --- |
+| The S3 backend locks with `use_lockfile`; `dynamodb_table` is deprecated | backend/s3 |
+| `terraform refresh` and `terraform taint` are deprecated in favor of `-refresh-only` and `-replace` | their command pages |
+| Ephemeral values exist from 1.10 and write-only arguments from 1.11 | manage-sensitive-data, resources/ephemeral |
+| `import` blocks and `-generate-config-out` (experimental); `removed` and `moved` blocks | language/import, block/removed, block/moved |
+| The product is "HCP Terraform" (formerly Terraform Cloud); a hard-mandatory Sentinel policy can be overridden only if the policy set allows it | cloud-docs |
+| Variable precedence, `tobool` accepting only `"true"` and `"false"`, `keys` in lexical order, no indexing of sets | values/variables and function pages |
+
+Known unverified statements (standard Terraform behavior that no page states outright):
+
+- A saved plan is refused after the state has changed; an `import` block or command without a
+  resource block is an error; any answer but `yes` cancels an apply.
+- Removing the first element of a list used with `count` shifts the remaining instances; with no
+  state, everything is planned as new; a renamed resource label plans one destroy and one create.
+- Modules are installed under `.terraform/modules`; local modules are read in place; per-workspace
+  state lives under `terraform.tfstate.d/<name>`; plan refuses to run until a changed backend is
+  initialized again.
+- CLI output shown in artifacts is described in words or kept short where its exact wording
+  could not be confirmed, so that no answer depends on it.
+- HCP Terraform pricing tiers are left out on purpose.
+
 ### Microsoft Azure Fundamentals (AZ-900)
 
 - Study guide: https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-900
@@ -318,16 +406,15 @@ verified. Do not assume historical codes.
 
 | Certification | What to verify first |
 | --- | --- |
-| AWS operations associate (historically "SysOps Administrator") | Current name and exam code |
 | Microsoft AZ-104, AZ-400 | Whether each is still active (AZ-204's retirement shows the associate lineup is changing) |
 | RHCSA (EX200) | The RHEL version the exam is delivered on, and the current objectives |
-| HashiCorp Terraform Associate | Current exam version number and the Terraform version it targets |
 | CompTIA Security+, Network+ | Current exam codes |
 
 ## Change log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | SOA-C03 (CloudOps Engineer, formerly SysOps) and Terraform Associate 004 verified and written; flagged keys re-verified on documentation pages. |
 | 2026-12-27 | Kubernetes track written against the v1.37 documentation; CKA and CKAD defined from the official pages (27 and 24 competencies, all hands-on) and listed as in progress. |
 | 2026-12-27 | Docker track written against the Docker documentation; CKA and CKAD pages read (Kubernetes v1.37). |
 | 2026-12-27 | AZ-900: study guide re-read; 13 skills written against its 11 skill groups. |

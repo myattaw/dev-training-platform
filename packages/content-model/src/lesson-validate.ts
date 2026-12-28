@@ -35,6 +35,8 @@ export const DOC_HOSTS: readonly string[] = [
   'developer.apple.com',
   'www.postgresql.org',
   'docs.aws.amazon.com',
+  'developer.hashicorp.com',
+  'registry.terraform.io',
   'cheatsheetseries.owasp.org',
   'owasp.org',
   'git-scm.com',

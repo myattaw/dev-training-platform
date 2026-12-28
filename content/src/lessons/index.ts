@@ -20,6 +20,8 @@ import { htmlLessons } from './html';
 import { javaLessons } from './java';
 import { dockerLessons } from './docker';
 import { kubernetesLessons } from './kubernetes';
+import { terraformLessons } from './terraform';
+import { awsOperationsLessons } from './aws-operations';
 import { linuxLessons } from './linux';
 import { oracleSqlLessons } from './oracle-sql';
 import { plsqlLessons } from './oracle-plsql';
@@ -61,12 +63,14 @@ export const LESSONS: readonly LessonSource[] = [
   ...awsLessons,
   ...awsDeveloperLessons,
   ...awsArchitectureLessons,
+  ...awsOperationsLessons,
   ...azureFundamentalsLessons,
   ...azureLessons,
   ...powerPlatformLessons,
   ...linuxLessons,
   ...dockerLessons,
   ...kubernetesLessons,
+  ...terraformLessons,
   ...engineeringLessons,
   ...systemDesignLessons,
 ];

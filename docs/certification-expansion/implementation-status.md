@@ -1,8 +1,9 @@
 # Certification expansion: implementation status
 
-Checkpoint of 27 December 2026. Everything up to the Docker track is merged into `main` and
-deployed to production (27 December 2026, smoke test and runner isolation checks passed). The
-Kubernetes track, CKA and CKAD were written after that; see "Kubernetes" below.
+Checkpoint of 27 December 2026. Everything up to the Kubernetes track (with CKA and CKAD) is
+merged into `main` and deployed to production (27 December 2026, smoke test and runner
+isolation checks passed). The AWS CloudOps Engineer (SOA-C03) and Terraform Associate (004)
+paths were written after that, on branch `terraform-cloudops`; see their sections below.
 Plan and constraints: [audit.md](audit.md). Sources: [objective-sources.md](objective-sources.md).
 How it works: [../certifications.md](../certifications.md).
 
@@ -20,13 +21,15 @@ aws-foundations`; none is typed in.
 | Certification catalog, syllabus, exam and results pages | DONE |
 | AWS Certified Developer - Associate (DVA-C03) path | DONE: 12 of 12 objectives covered. Expert human review of the bank is outstanding |
 | AWS Certified Solutions Architect - Associate (SAA-C03) path | DONE: 14 of 14 objectives covered. Expert human review of the bank is outstanding |
+| AWS Certified CloudOps Engineer - Associate (SOA-C03) path | DONE: 13 of 13 tasks covered. Expert human review of the bank is outstanding |
+| HashiCorp Terraform Associate (004) path | DONE: 37 of 37 sub-objectives covered. Mock exam size is our own choice (not published). Review by a practitioner is outstanding |
 | Microsoft Azure Fundamentals (AZ-900) path | DONE: 11 of 11 skill groups covered. Expert human review of the bank is outstanding |
 | Docker and containers track | DONE: 10 skills, scenario questions only (no container sandbox). Review by a practitioner is outstanding |
 | Kubernetes track | DONE: 16 skills, 544 scenario questions (no cluster). Review by a practitioner is outstanding |
 | CKA and CKAD | LISTED AS IN PROGRESS: every competency has lessons and practice, none has a hands-on lab, so 0 objectives count as covered and no practice exam is offered |
 | Hands-on labs | NOT STARTED; needs a feasibility, cost and security study and approval first |
 | Flashcards, spaced review queue, study-plan scheduling by exam date, dashboard card, search | NOT STARTED |
-| Job taxonomy | Docker now points at the 10 Docker skills and says there is no sandbox. Kubernetes points at 15 of the 16 Kubernetes skills (not cluster installation) with the same note. The AWS and Azure terms do not yet list the new foundations and architecture skills |
+| Job taxonomy | Docker now points at the 10 Docker skills and says there is no sandbox. Kubernetes points at 15 of the 16 Kubernetes skills (not cluster installation) with the same note. A new Terraform term points at 11 Terraform skills. The AWS and Azure terms do not yet list the new foundations and architecture skills |
 | Scheduled freshness check of official guides | NOT STARTED |
 
 ## What works now
@@ -78,6 +81,41 @@ aws-foundations`; none is typed in.
   30 / 26 / 24 / 20 weights. The bank supplies **seven full mock exams with no concept reused**.
 - The AWS Cloud Foundations skills and the IAM skill of the developer track are shown on the
   syllabus as introductions below the exam's depth; they are not part of the exam bank.
+
+### AWS Certified CloudOps Engineer - Associate (SOA-C03)
+
+- The exam formerly called SysOps Administrator - Associate; SOA-C02 ended on 29 September 2025.
+- New Skill Mastery track **AWS Cloud Operations** (`aws-operations`): 5 topics, one per exam
+  domain, **20 skills** covering the 13 tasks; each skill's comment names the guide skills it
+  covers. 20 lessons of 9 to 12 minutes, each with a diagram.
+- **643 original questions in 403 families**, 136 of them multiple response. They are operations
+  scenarios: an alarm definition, a metric summary, a flow log, an error, a template or a policy
+  in, the cause, the configuration or the next step out. Correct-answer positions across
+  single-answer questions: a 128, b 118, c 119, d 142.
+- Coverage (computed): 13 of 13 objectives; hands-on not required by this exam.
+- Mock exam: 65 questions in 130 minutes, split by the official 22 / 22 / 22 / 16 / 18 weights.
+  The bank supplies **five full mock exams with no concept reused**.
+- The guide names recent tools (AWS DevOps Agent, now AWS Ops Agent; AWS Security Agent; Kiro;
+  S3 file access). They are covered at recognition level only, from documentation read on the day.
+
+### HashiCorp Certified: Terraform Associate (004)
+
+- New Skill Mastery track **Terraform** (`terraform`): 6 topics, **14 skills** covering the 37
+  sub-objectives of the exam content list, written against Terraform 1.12 (the version the exam
+  tests) and current HCP Terraform; 14 lessons of 10 to 12 minutes, each with a diagram.
+- **453 original questions in 280 families**, 105 of them multiple response, almost all built
+  around an artifact: configuration, a command and its output, a plan excerpt, a state listing.
+  Correct-answer positions across single-answer questions: a 85, b 98, c 72, d 92.
+- Nothing is run; the track and every lesson say so and tell the learner to practice with
+  Terraform on their own machine (a local-only provider needs no cloud account).
+- Coverage (computed): 37 of 37 objectives.
+- Mock exam: **56 questions in 60 minutes, seven from each of the eight objective areas**.
+  HashiCorp publishes neither the number of questions nor weights nor the passing score, so
+  this is our own choice and the certification page says so. The bank supplies two mock exams
+  with no concept reused, the minimum the build accepts: the single-skill areas (infrastructure
+  as code, modules, maintenance, HCP Terraform) are the limit.
+- Model changes: certification provider `hashicorp`; documentation hosts
+  `developer.hashicorp.com` and `registry.terraform.io`.
 
 ### Microsoft Azure Fundamentals (AZ-900)
 
@@ -214,6 +252,24 @@ overflow on the certification page, caused by a screen-reader-only table label; 
 catalog, certification and results pages then measured 0 px overflow on a Pixel 7 viewport.
 A full rerun of the suite after the fix passed: 5 of 5 (4 desktop, 1 phone).
 
+### SOA-C03 and Terraform Associate (27 December 2026, branch `terraform-cloudops`)
+
+| Command | Result |
+| --- | --- |
+| `npm run content:check-track -- aws-operations` | 20 skills, 20 lessons, 0 errors |
+| `npm run content:check-track -- terraform` | 14 skills, 14 lessons, 0 errors |
+| `check-doc-links.ts` (run per group by each author) | SOA-C03 152 links, Terraform 101 links, 0 problems |
+| `npm run certifications:report` | SOA-C03 13/13 (5 mock forms), Terraform 004 37/37 (2 mock forms), both available; no validation errors |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | Pass |
+| `npm run build` (content build, Angular build, leak gate) | Passes: no private content in 757 bundle files |
+| `packages/content-model`, `services/api`, `content` (`PRACSTACK_SKIP_DOCKER_TESTS=1`), web | 149; 641 passed, 142 skipped; 252 passed, 47 skipped; 310 |
+| `npx playwright test certifications roadmap roles navigation side-nav` | 41 of 41 passed (40 desktop, 1 phone), on the production build with the leak gate |
+
+Not run: Docker-dependent suites and the rest of the end-to-end suite. Random samples read by the
+lead: 9 Terraform and 8 SOA-C03 questions at difficulties 4 and 5, no defects found. Authors
+re-verified the keyed answers they had flagged; what changed and what stays unverified is in
+objective-sources.md.
+
 ## Quality of the question bank: what was and was not done
 
 Done:
@@ -260,8 +316,8 @@ Not done:
 
 ## Next task
 
-1. Have a certified practitioner review the four certification banks and a container
-   practitioner the Docker track (the highest-value step), and add certification cases to
+1. Have a certified practitioner review the six certification banks and a container
+   practitioner the Docker, Kubernetes and Terraform tracks (the highest-value step), and add certification cases to
    `account-store.spec.ts` so the DynamoDB attempt store is exercised with Docker running.
 2. Write the lab feasibility, cost and security study before any lab infrastructure, and verify
    the status of every other Wave B exam before it is listed.

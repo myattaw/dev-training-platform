@@ -14,6 +14,8 @@ import { htmlTrack } from './html/track';
 import { javaTrack } from './java/track';
 import { dockerTrack } from './docker/track';
 import { kubernetesTrack } from './kubernetes/track';
+import { terraformTrack } from './terraform/track';
+import { awsOperationsTrack } from './aws-operations/track';
 import { linuxTrack } from './linux/track';
 import { oracleTrack } from './oracle/track';
 import { plsqlTrack } from './plsql/track';
@@ -46,12 +48,14 @@ export const TRACKS: readonly TrackSource[] = [
   awsFoundationsTrack,
   awsTrack,
   awsArchitectureTrack,
+  awsOperationsTrack,
   azureFundamentalsTrack,
   azureTrack,
   powerPlatformTrack,
   linuxTrack,
   dockerTrack,
   kubernetesTrack,
+  terraformTrack,
   engineeringTrack,
   systemDesignTrack,
 ];

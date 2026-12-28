@@ -1580,6 +1580,36 @@ export const TAXONOMY: readonly TaxonomyTerm[] = [
       ],
     },
   },
+  {
+    id: 'terraform',
+    label: 'Terraform',
+    category: 'devops',
+    aliases: ['HCP Terraform', 'Terraform Cloud'],
+    practice: skills(
+      'tf-iac',
+      'tf-providers',
+      'tf-state-purpose',
+      'tf-workflow',
+      'tf-apply-destroy',
+      'tf-resources-data',
+      'tf-variables-outputs',
+      'tf-expressions',
+      'tf-modules',
+      'tf-backends-locking',
+      'tf-drift-state',
+    ),
+    tracks: ['terraform'],
+    gap: {
+      notCovered:
+        'Scenario questions only: you read configuration, commands and plan output, but nothing is run. Practice with Terraform on your own machine as well.',
+      resources: [
+        {
+          label: 'Terraform tutorials',
+          url: 'https://developer.hashicorp.com/terraform/tutorials',
+        },
+      ],
+    },
+  },
 
   /* ---------------- Cloud ---------------- */
   {

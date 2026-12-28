@@ -18,12 +18,14 @@ import { ID_PATTERN, type ValidationIssue } from './validate';
  * never questions or answers.
  */
 
-export type CertificationProvider = 'aws' | 'microsoft' | 'linux-foundation' | 'red-hat' | 'other';
+export type CertificationProvider =
+  'aws' | 'microsoft' | 'linux-foundation' | 'hashicorp' | 'red-hat' | 'other';
 
 export const CERTIFICATION_PROVIDERS: Readonly<Record<CertificationProvider, string>> = {
   aws: 'Amazon Web Services',
   microsoft: 'Microsoft',
   'linux-foundation': 'The Linux Foundation',
+  hashicorp: 'HashiCorp',
   'red-hat': 'Red Hat',
   other: 'Other',
 };
@@ -586,6 +588,7 @@ const OFFICIAL_HOSTS: Readonly<Record<CertificationProvider, readonly string[]>>
   aws: ['docs.aws.amazon.com', 'aws.amazon.com'],
   microsoft: ['learn.microsoft.com'],
   'linux-foundation': ['training.linuxfoundation.org', 'www.cncf.io', 'github.com'],
+  hashicorp: ['developer.hashicorp.com', 'www.hashicorp.com'],
   'red-hat': ['www.redhat.com'],
   other: [],
 };

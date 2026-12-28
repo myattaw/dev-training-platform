@@ -22,12 +22,14 @@
 | AWS Cloud Foundations (`aws-foundations`) | cloud | 5 | 19 | 19 | 155 | 574 | 268 | 124 |
 | AWS for developers (`aws`) | cloud | 8 | 30 | 30 | 291 | 832 | 428 | 165 |
 | AWS Solutions Architecture (`aws-architecture`) | cloud | 4 | 20 | 20 | 214 | 654 | 397 | 152 |
+| AWS Cloud Operations (`aws-operations`) | cloud | 5 | 20 | 20 | 208 | 643 | 403 | 136 |
 | Azure Fundamentals (`azure-fundamentals`) | cloud | 3 | 13 | 13 | 116 | 381 | 221 | 88 |
 | Azure for developers (`azure`) | cloud | 3 | 5 | 5 | 41 | 104 | 38 | 0 |
 | Power Platform (`power-platform`) | enterprise | 4 | 7 | 7 | 53 | 153 | 61 | 7 |
 | Linux and RHEL (`linux`) | enterprise | 3 | 6 | 6 | 40 | 163 | 60 | 8 |
 | Docker and containers (`docker`) | enterprise | 4 | 10 | 10 | 105 | 323 | 194 | 74 |
 | Kubernetes (`kubernetes`) | enterprise | 5 | 16 | 16 | 182 | 544 | 374 | 126 |
+| Terraform (`terraform`) | enterprise | 6 | 14 | 14 | 156 | 453 | 280 | 105 |
 | Engineering practices (`engineering-practices`) | enterprise | 5 | 10 | 10 | 84 | 283 | 88 | 22 |
 | System design (`system-design`) | enterprise | 4 | 7 | 7 | 49 | 153 | 48 | 12 |
-| **Total** | | | **351** | **351** | | **14077** | **4242** | |
+| **Total** | | | **385** | **385** | | **15173** | **4925** | |

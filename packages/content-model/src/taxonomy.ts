@@ -155,6 +155,7 @@ export const RESOURCE_HOSTS: readonly string[] = [
   'git-scm.com',
   'docs.github.com',
   'kubernetes.io',
+  'developer.hashicorp.com',
   'docs.docker.com',
   'react.dev',
   'docs.python.org',
