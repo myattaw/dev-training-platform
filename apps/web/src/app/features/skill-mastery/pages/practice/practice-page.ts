@@ -22,7 +22,7 @@ import type {
   NextQuestionResponse,
   PracticeMode,
 } from '@pracstack/api-contracts';
-import { tierLabel } from '@pracstack/scoring';
+import { DEFAULT_SCORING_CONFIG, tierLabel } from '@pracstack/scoring';
 import { ApiClientError } from '../../../../core/api/api-client';
 import { readString, writeString } from '../../../../core/browser/browser-storage';
 import { SoundEffects } from '../../../../core/browser/sound-effects';
@@ -260,6 +260,8 @@ export class PracticePage {
   protected readonly tier = computed(
     () => this.feedback()?.tierAfter ?? this.served()?.skill.tier ?? 1,
   );
+  /** Mastery from which each correct answer is worth a point or two (docs/scoring.md). */
+  protected readonly zoneStart = DEFAULT_SCORING_CONFIG.mastery.zoneStart;
   protected readonly tierName = computed(() => tierLabel(this.tier()));
   protected readonly scoreChange = computed(
     () => this.score() - (this.session().startScore ?? this.score()),

@@ -189,12 +189,13 @@ describe('the real content', { timeout: 120_000 }, () => {
     expect(warnings).toEqual([]);
   });
 
-  it('gives every skill enough new questions to reach mastery without repeats', () => {
+  it('gives every skill enough questions at every tier', () => {
     for (const track of TRACKS) {
       for (const skill of track.topics.flatMap((t) => t.skills)) {
         const at = (d: number) => skill.questions.filter((q) => q.difficulty === d).length;
-        // Two first-time correct answers promote, so every tier needs at least two questions;
-        // a perfect run to 100 answers seven questions at tiers 4 and 5 (docs/scoring.md).
+        // Two first-time correct answers promote, so every tier needs at least two questions.
+        // A perfect run to 100 takes 20–26 answers (docs/scoring.md): the smallest skills repeat
+        // questions at the end, which count in full once nothing new is left.
         for (const d of [1, 2, 3, 4, 5])
           expect(at(d), `${skill.id} tier ${d}`).toBeGreaterThanOrEqual(2);
         expect(at(4) + at(5), `${skill.id} tiers 4-5`).toBeGreaterThanOrEqual(7);

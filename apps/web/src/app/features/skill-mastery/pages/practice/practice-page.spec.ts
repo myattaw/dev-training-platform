@@ -274,6 +274,33 @@ describe('PracticePage', () => {
     localStorage.clear();
   });
 
+  it('says what answers are worth from 90, and what the last point needs', async () => {
+    let scores = { scoreBefore: 92, scoreAfter: 93 };
+    const api = new FakeApiClient()
+      .on('POST /skill-mastery/practice/next', () => served())
+      .on('POST /skill-mastery/practice/answer', () => ({
+        ...answered,
+        result: 'correct',
+        ...scores,
+      }));
+    const { el, button, settle } = await setup(api);
+    const answerOnce = async () => {
+      el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+      await settle();
+      button('Submit answer')!.click();
+      await settle();
+    };
+    await answerOnce();
+    expect(el.textContent).toContain('Mastery 92 → 93');
+    expect(el.textContent).toContain('each correct answer is worth 1 point');
+
+    scores = { scoreBefore: 99, scoreAfter: 99 };
+    button('Next question')!.click();
+    await settle();
+    await answerOnce();
+    expect(el.textContent).toContain('The last point to 100 needs a correct answer without hints');
+  });
+
   it('keeps the question when an answer fails, and offers a new one if it expired', async () => {
     const api = new FakeApiClient()
       .on('POST /skill-mastery/practice/next', () => served())

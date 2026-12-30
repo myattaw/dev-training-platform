@@ -3,11 +3,13 @@
 PracStack's own algorithm, implemented in `packages/scoring`. It is pure and deterministic:
 `applyAttempt(state, attempt, config)` always gives the same result, so every score can be
 recomputed and explained. **Scores are only ever computed on the server**; the browser displays
-them. This is version 3 of the rules (`DEFAULT_SCORING_CONFIG.version`); see
+them. This is version 4 of the rules (`DEFAULT_SCORING_CONFIG.version`); see
 [the audit](skill-mastery-audit.md) for why version 1 was replaced. Version 3 fixed learners
 getting stuck: under version 2 a correct answer past a tier's cap earned nothing (even a missed
 question finally answered correctly), and answers given with the reference open never moved the
-tier up, so a learner could stay on capped Beginner questions.
+tier up, so a learner could stay on capped Beginner questions. Version 4 turned the gains around:
+they used to grow with the tier (6 up to 13 points), so the score sped up towards 90 and three
+answers in a row then jumped to 100. Now the score climbs fast at first and slows down.
 
 ## Goals
 
@@ -43,21 +45,24 @@ response reports `tierBefore` and `tierAfter`, and the practice page says "Up to
 
 ## Mastery gains and caps
 
-A correct, hint-free answer earns the gain of the **question's** difficulty, in full up to that
-difficulty's cap:
+A correct, hint-free answer earns points by the **score** the learner has: the most at the start,
+fewer the closer they get to mastery.
 
-| Difficulty     | Gain | Score cap |
-| -------------- | ---- | --------- |
-| 1 Beginner     | 6    | 30        |
-| 2 Elementary   | 7    | 50        |
-| 3 Intermediate | 8    | 70        |
-| 4 Advanced     | 9    | 90        |
-| 5 Expert       | 10   | 99        |
+| Mastery before the answer | Points                                                         |
+| ------------------------- | -------------------------------------------------------------- |
+| 0–49                      | 8                                                              |
+| 50–69                     | 5                                                              |
+| 70–79                     | 4                                                              |
+| 80–89                     | 3                                                              |
+| 90–99 (mastery zone)      | 1, or 2 for a new Expert question answered without any help |
+
+Below 90, a question earns them in full only up to its difficulty's cap, so easy questions cannot
+carry a learner to mastery: Beginner 30, Elementary 50, Intermediate 70, Advanced 90, Expert 99.
 
 Past the cap, a question still earns half (at least 1 point) the **first time it is answered
 correctly**, whether it is new or was missed earlier. That happens once per question, so it can't
 be farmed; other answers past the cap earn nothing. `cappedByTier` in the response marks both
-cases, and the page explains them. Gains are then adjusted:
+cases, and the page explains them. Below 90, gains are then adjusted:
 
 - **Hints**: × 1 with none, × 0.8 with one, × 0.5 with two or more. Opening the reference while
   answering counts as one more hint (so × 0.8 alone, × 0.5 with a hint), and the answer is not
@@ -68,8 +73,7 @@ cases, and the page explains them. Gains are then adjusted:
   full (the API reports `repeat: false`); otherwise a learner who answered everything could be
   stuck below 100.
 - **Partial** answers: × 0.5. They never lose points.
-- **Streak bonus**: +1 per correct answer in a row from the 3rd, at most +3.
-- Never more than 15 per answer.
+- Never more than 8 per answer.
 
 ## Incorrect answers
 
@@ -81,21 +85,28 @@ slip). Never more than 6 per answer.
 
 ## Reaching 100
 
-99 is the most the gains above can reach. 100 needs **3 correct answers in a row, first time
-seen, hint-free, at difficulty 4 or 5, while the score is 90 or more**. After that the skill is
-mastered for good: the score never drops below 90 and the skill stays "Mastered".
+From 90, every correct answer is worth 1 point. A **new Expert question** (first time correct, no
+hints or reference) is worth 2. Most skills have only a few Expert questions, so that is an
+occasional bonus. In the zone:
+
+- hints and the reference cost the Expert bonus, and the last point (99 to 100) needs an answer
+  without them;
+- a question easier than Advanced earns its point only the first time it is correct;
+- partial answers earn nothing, and lose nothing;
+- a miss costs the usual 4 points (2 after a streak of 3 or more).
+
+At 100 the skill is mastered for good: the score never drops below 90 and the skill stays
+"Mastered".
 
 ## What this looks like
 
-A learner who answers every question correctly, first time, without hints, sees:
+A learner who answers every question correctly, without hints, and gets no Expert bonus, sees:
 
-| Answer        | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   | 9   | 10  | 11  | 12  | 13  |
-| ------------- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Question tier | 1   | 1   | 2   | 2   | 3   | 3   | 4   | 4   | 5   | 5   | 5   | 5   | 5   |
-| Mastery after | 6   | 12  | 20  | 29  | 40  | 51  | 63  | 75  | 88  | 99  | 99  | 99  | 100 |
+8, 16, 24, 32, 40, 48, 56, 61, 66, 71, 75, 79, 83, 86, 89, 92, 93, 94, 95, 96, 97, 98, 99, 100
 
-That is the minimum: 13 answers. Mistakes, hints and repeats make it longer, as they should. The
-test suite asserts this exact path.
+That is 24 answers; the test suite asserts this exact path. Simulated over the real questions of all
+385 skills (2026-12-30), the median to reach 100 is 25 answers with no mistakes, 30 at 90% correct,
+41 at 80% and 75 at 70%, and every skill can be mastered.
 
 ## Choosing the next question
 
@@ -134,7 +145,8 @@ Each learner's state records the `configVersion` that produced it. `migrateState
 version 1 state on read: the score, attempts, streaks, checkpoint and mastery are kept as they
 were; the tier is derived from the old score band (0–24 → 1, 25–49 → 2, 50–69 → 3, 70–89 → 4,
 90+ → 5). A version 2 state whose score has reached its tier's cap moves to the first tier whose
-cap is above the score. No progress is lost and nothing has to be rewritten in the store.
+cap is above the score. Version 3 states need no change: scores are kept, and the next answer earns
+points by the version 4 rules. No progress is lost and nothing has to be rewritten in the store.
 
 ## Changing the numbers
 

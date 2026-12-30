@@ -37,7 +37,6 @@ const mastery = (revision: number, score: number): MasteryRecord => ({
     score,
     attempts: revision,
     correctStreak: 1,
-    masteryStreak: 0,
     tier: 1,
     tierCorrect: 0,
     tierMisses: 0,

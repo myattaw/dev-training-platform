@@ -25,8 +25,6 @@ export interface MasteryState {
   readonly score: number;
   readonly attempts: number;
   readonly correctStreak: number;
-  /** Consecutive hint-free, first-time correct answers in the mastery zone at sufficient difficulty. */
-  readonly masteryStreak: number;
   /** Highest checkpoint reached; the score never falls below it. */
   readonly checkpoint: number;
   /** True once the learner has reached 100. Never reset. */
@@ -61,7 +59,6 @@ export function initialState(config: ScoringConfig = DEFAULT_SCORING_CONFIG): Ma
     score: 0,
     attempts: 0,
     correctStreak: 0,
-    masteryStreak: 0,
     checkpoint: 0,
     mastered: false,
     tier: MIN_TIER,
@@ -92,7 +89,6 @@ export function migrateState(state: Partial<MasteryState> & { score: number }): 
   return {
     attempts: 0,
     correctStreak: 0,
-    masteryStreak: 0,
     checkpoint: 0,
     mastered: false,
     configVersion: 1,
@@ -127,10 +123,10 @@ export function applyAttempt(
 
   let score = state.score;
   let correctStreak = state.correctStreak;
-  let masteryStreak = state.masteryStreak;
   let tierCorrect = state.tierCorrect;
   let tierMisses = state.tierMisses;
   let cappedByTier = false;
+  const inZone = state.score >= config.mastery.zoneStart;
 
   switch (attempt.result) {
     case 'correct': {
@@ -139,20 +135,22 @@ export function applyAttempt(
       // First-time answers at or above the current tier show readiness for more; with help, less so.
       if (!repeat && difficulty >= state.tier)
         tierCorrect += hintFree ? 1 : config.progression.helpedWeight;
-      const inZone = state.score >= config.mastery.zoneStart;
-      const countsForMastery =
-        inZone && hintFree && !repeat && difficulty >= config.mastery.minDifficulty;
-      masteryStreak = countsForMastery ? masteryStreak + 1 : 0;
-      const gain = gainFor(rules.gain, attempt.hintsUsed, repeat, correctStreak, config);
+      if (inZone) {
+        const gain = zoneGain(attempt, difficulty, config);
+        score += gain;
+        cappedByTier = gain === 0;
+        break;
+      }
+      const gain = gainFor(state.score, attempt.hintsUsed, repeat, config);
       const pastCap = attempt.firstCorrect === true ? config.pastCapMultiplier : 0;
       ({ score, cappedByTier } = raise(score, gain, rules.scoreCap, state.mastered, pastCap));
       break;
     }
     case 'partial': {
-      // Not a demonstration of mastery, but not a mistake either: no loss, streak kept.
-      masteryStreak = 0;
+      // Not a mistake: no loss, streak kept. In the mastery zone only full answers earn points.
+      if (inZone) break;
       const gain = Math.round(
-        gainFor(rules.gain, attempt.hintsUsed, repeat, 0, config) * config.partialCredit,
+        gainFor(state.score, attempt.hintsUsed, repeat, config) * config.partialCredit,
       );
       ({ score, cappedByTier } = raise(score, gain, rules.scoreCap, state.mastered, 0));
       break;
@@ -160,7 +158,6 @@ export function applyAttempt(
     case 'incorrect': {
       score -= lossFor(state.score, difficulty > state.tier, state.correctStreak, config);
       correctStreak = 0;
-      masteryStreak = 0;
       tierCorrect = 0;
       // A miss on a question above the learner's tier is expected, not a reason to step down.
       tierMisses = difficulty <= state.tier ? tierMisses + 1 : tierMisses;
@@ -192,11 +189,12 @@ export function applyAttempt(
     tierMisses = 0;
   }
 
-  // Reaching 100 must be earned with a streak in the mastery zone (unless already mastered once).
-  const masteredNow = !state.mastered && masteryStreak >= config.mastery.requiredStreak;
+  // The last point must be earned without help, and not by a repeat (unless already mastered once).
+  const canFinish = inZone && attempt.result === 'correct' && hintFree && !repeat;
+  const ceiling = state.mastered || canFinish ? 100 : 99;
+  score = Math.min(ceiling, Math.max(floor, score));
+  const masteredNow = !state.mastered && score === 100;
   const mastered = state.mastered || masteredNow;
-  const ceiling = mastered ? 100 : 99;
-  score = masteredNow ? 100 : Math.min(ceiling, Math.max(floor, score));
 
   const reached = config.checkpoints.filter((c) => score >= c && c > state.checkpoint);
   const checkpoint = Math.max(state.checkpoint, ...reached);
@@ -206,7 +204,6 @@ export function applyAttempt(
       score,
       attempts: state.attempts + 1,
       correctStreak,
-      masteryStreak: masteredNow ? 0 : masteryStreak,
       checkpoint,
       mastered,
       tier,
@@ -242,21 +239,23 @@ function raise(
   return { score: score + full + reduced, cappedByTier: rest > 0 };
 }
 
-function gainFor(
-  base: number,
-  hintsUsed: number,
-  repeat: boolean,
-  streak: number,
-  config: ScoringConfig,
-): number {
+/**
+ * Points for a correct answer in the mastery zone: 1, or 2 for a new Expert question answered
+ * without help. An easier question than the zone's earns its point only once.
+ */
+function zoneGain(attempt: Attempt, difficulty: number, config: ScoringConfig): number {
+  const { points, expertPoints, minDifficulty } = config.mastery;
+  const first = attempt.firstCorrect === true;
+  if (difficulty === MAX_TIER && first && attempt.hintsUsed === 0) return expertPoints;
+  return difficulty >= minDifficulty || first ? points : 0;
+}
+
+/** Points for a correct answer below the mastery zone: fewer the higher the score. */
+function gainFor(score: number, hintsUsed: number, repeat: boolean, config: ScoringConfig): number {
+  const base = [...config.gain].reverse().find((g) => score >= g.fromScore)?.points ?? 1;
   const hints = hintMultiplier(hintsUsed, config);
   const again = repeat ? config.repeatMultiplier : 1;
-  const { from, perAnswer, max } = config.streakBonus;
-  const bonus =
-    streak >= from && hintsUsed === 0 && !repeat
-      ? Math.min(max, (streak - from + 1) * perAnswer)
-      : 0;
-  const gain = Math.round(base * hints * again) + bonus;
+  const gain = Math.round(base * hints * again);
   return Math.min(config.maxGainPerAnswer, Math.max(1, gain));
 }
 

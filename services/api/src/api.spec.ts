@@ -59,7 +59,7 @@ describe('practice flow', () => {
     expect(res.body).toMatchObject({
       result: 'correct',
       scoreBefore: 0,
-      scoreAfter: 6, // a Beginner question is worth 6 (docs/scoring.md)
+      scoreAfter: 8, // answers below 50 are worth 8 (docs/scoring.md)
       xpAwarded: 10,
       masteredNow: false,
       tierBefore: 1,
@@ -68,7 +68,7 @@ describe('practice flow', () => {
       cappedByTier: false,
       correctAnswer: { format: 'multiple-choice', correct: ['a'] },
       explanation: [{ kind: 'paragraph', text: 'A is right.' }],
-      skill: { skillId: 'demo-skill', score: 6, tier: 1, attempts: 1 },
+      skill: { skillId: 'demo-skill', score: 8, tier: 1, attempts: 1 },
     });
 
     const me = (await api.call('GET', '/api/me')).body as MeResponse;
@@ -76,7 +76,7 @@ describe('practice flow', () => {
     const progress = (await api.call('GET', '/api/skill-mastery/progress?technologyId=demo'))
       .body as ProgressResponse;
     expect(progress.skills).toEqual([
-      expect.objectContaining({ skillId: 'demo-skill', score: 6, attempts: 1 }),
+      expect.objectContaining({ skillId: 'demo-skill', score: 8, attempts: 1 }),
     ]);
   });
 
@@ -157,7 +157,7 @@ describe('hints', () => {
     const answer = (
       await api.call('POST', '/api/skill-mastery/practice/answer', { token, answer: pickA })
     ).body as AnswerResponse;
-    expect(answer.scoreAfter).toBe(3); // 6 × 0.5 with two hints
+    expect(answer.scoreAfter).toBe(4); // 8 × 0.5 with two hints
     const history = (await api.call('GET', '/api/skill-mastery/skills/demo-skill/history'))
       .body as HistoryResponse;
     expect(history.attempts[0]!.hintsUsed).toBe(2);
@@ -381,7 +381,7 @@ describe('concurrency', () => {
       answer: pickA,
     });
     expect(res.status).toBe(200);
-    expect((res.body as AnswerResponse).scoreAfter).toBe(6);
+    expect((res.body as AnswerResponse).scoreAfter).toBe(8);
   });
 });
 

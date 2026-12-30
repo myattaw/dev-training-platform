@@ -154,11 +154,12 @@
         question on screen.
       </p>
       <p>
-        <strong>Mastery</strong> (0–100) is how much you have shown you know. Each tier earns full
-        points up to a limit (Beginner 30, Elementary 50, Intermediate 70, Advanced 90) and about
-        half past it. A question you missed earns points when you get it right later. Reaching 100
-        needs three first-time correct answers in a row at Advanced or Expert. Hints and repeated
-        questions earn less, and so does opening the reference.
+        <strong>Mastery</strong> (0–100) is how much you have shown you know. A correct answer is
+        worth the most up to 50, then less and less up to 90. From 90 each one is worth 1 point, or
+        2 for a new Expert question answered without help. Hints, the reference and repeated
+        questions earn less, and so do questions too easy for your mastery (Beginner past 30,
+        Elementary past 50, Intermediate past 70). A question you missed earns points when you get
+        it right later.
       </p>
     </div>
   }
@@ -440,10 +441,14 @@
       <p class="text-secondary small">
         You had answered this question before, and the skill still has new ones: reduced credit.
       </p>
-    } @else if (f.result === 'correct' && f.scoreAfter === 99) {
+    } @else if (f.result === 'correct' && f.scoreBefore === 99 && f.scoreAfter === 99) {
       <p class="text-secondary small">
-        Reaching 100 needs three first-time correct answers in a row at Advanced or Expert, without
-        hints or the reference.
+        The last point to 100 needs a correct answer without hints or the reference.
+      </p>
+    } @else if (f.scoreBefore >= zoneStart && f.scoreAfter > f.scoreBefore) {
+      <p class="text-secondary small">
+        From {{ zoneStart }}, each correct answer is worth 1 point, or 2 for a new Expert question
+        answered without help.
       </p>
     } @else if (f.cappedByTier && f.result === 'correct') {
       <p class="text-secondary small">
@@ -459,7 +464,7 @@
 
   @if (f.masteredNow) {
     <app-alert type="success" heading="Skill mastered">
-      You answered consistently at the highest level. This skill is now mastered.
+      You reached 100. This skill is now mastered.
     </app-alert>
   } @else if (f.checkpointReached) {
     <app-alert type="info" heading="Checkpoint reached">

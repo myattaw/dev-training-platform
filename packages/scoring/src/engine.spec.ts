@@ -55,17 +55,21 @@ describe('default config', () => {
     const broken: ScoringConfig = {
       ...DEFAULT_SCORING_CONFIG,
       tiers: [
-        { gain: 6, scoreCap: 30 },
-        { gain: 0, scoreCap: 20 },
-        { gain: 8, scoreCap: 70 },
-        { gain: 9, scoreCap: 80 },
-        { gain: 10, scoreCap: 100 },
+        { scoreCap: 30 },
+        { scoreCap: 20 },
+        { scoreCap: 70 },
+        { scoreCap: 80 },
+        { scoreCap: 100 },
+      ],
+      gain: [
+        { fromScore: 0, points: 5 },
+        { fromScore: 50, points: 8 },
       ],
       checkpoints: [95],
     };
     expect(validateScoringConfig(broken)).toEqual(
       expect.arrayContaining([
-        'tier 2 needs a positive gain',
+        'gains must shrink as the score rises',
         'tier 2 must have a higher score cap than tier 1',
         'score caps must be at most 99',
         'the mastery difficulty must be able to reach the mastery zone',
@@ -164,11 +168,15 @@ describe('difficulty tier (separate from the score)', () => {
 });
 
 describe('mastery score', () => {
-  it('gains more for harder questions', () => {
-    const gains = [1, 2, 3, 4, 5].map(
-      (d) => applyAttempt(at(0, { tier: d }), correct(d)).scoreDelta,
-    );
-    expect(gains).toEqual([6, 7, 8, 9, 10]);
+  it('gives the most points up to 50, then fewer and fewer up to 90', () => {
+    const gainAt = (score: number, difficulty = 5) =>
+      applyAttempt(at(score, { tier: 5 }), correct(difficulty)).scoreDelta;
+    expect([0, 25, 49, 50, 69, 70, 79, 80, 89].map((s) => gainAt(s))).toEqual([
+      8, 8, 8, 5, 5, 4, 4, 3, 3,
+    ]);
+    // The score decides, not the difficulty (below the difficulty's cap) or a streak.
+    expect([1, 2, 3, 4, 5].map((d) => gainAt(0, d))).toEqual([8, 8, 8, 8, 8]);
+    expect(applyAttempt(at(0, { correctStreak: 9 }), correct(1)).scoreDelta).toBe(8);
   });
 
   it('caps the score per tier, so easy questions cannot farm mastery', () => {
@@ -185,13 +193,11 @@ describe('mastery score', () => {
   it('always rewards the first correct answer to a question, at half the gain past the cap', () => {
     const first = (score: number, extra: Partial<Attempt> = {}) =>
       applyAttempt(at(score), correct(1, { firstCorrect: true, ...extra }));
-    expect(first(34).scoreDelta).toBe(3);
+    expect(first(34).scoreDelta).toBe(4);
     expect(first(34).cappedByTier).toBe(true);
-    // Full up to the cap (2), half past it (4 → 2).
-    expect(first(28).scoreDelta).toBe(4);
+    // Full up to the cap (2), half past it (6 → 3).
+    expect(first(28).scoreDelta).toBe(5);
     expect(first(34, { hintsUsed: 9 }).scoreDelta).toBeGreaterThan(0);
-    // 99 stays the limit until mastery is demonstrated.
-    expect(first(98).state.score).toBe(99);
   });
 
   it('carries a learner who reads the reference and misses some well past the Beginner cap', () => {
@@ -209,7 +215,7 @@ describe('mastery score', () => {
       if (attempt.result === 'correct') expect(outcome.scoreDelta).toBeGreaterThan(0);
       state = outcome.state;
     }
-    expect(state.score).toBeGreaterThanOrEqual(55);
+    expect(state.score).toBeGreaterThanOrEqual(50);
   });
 
   it('reduces the gain for hints and repeats', () => {
@@ -221,14 +227,6 @@ describe('mastery score', () => {
       applyAttempt(at(0, { tier: 3 }), correct(3, { hintsUsed: 1 })).scoreDelta,
     );
     expect(applyAttempt(at(0, { tier: 3 }), correct(3, { repeat: true })).scoreDelta).toBe(4);
-  });
-
-  it('adds a streak bonus from the third correct answer in a row, capped, hint-free only', () => {
-    const streak = (n: number) => at(0, { tier: 5, correctStreak: n });
-    expect(applyAttempt(streak(1), correct(5)).scoreDelta).toBe(10);
-    expect(applyAttempt(streak(2), correct(5)).scoreDelta).toBe(11);
-    expect(applyAttempt(streak(9), correct(5)).scoreDelta).toBe(13);
-    expect(applyAttempt(streak(9), correct(5, { hintsUsed: 1 })).scoreDelta).toBe(8);
   });
 
   it('loses a few points for a miss, fewer for a question above the tier or after a streak', () => {
@@ -250,35 +248,39 @@ describe('mastery score', () => {
   });
 });
 
-describe('reaching 100', () => {
-  const zone = (extra: Partial<MasteryState> = {}) => at(95, { tier: 5, ...extra });
+describe('the mastery zone (90 to 100)', () => {
+  const zone = (score = 90, extra: Partial<MasteryState> = {}) => at(score, { tier: 5, ...extra });
 
-  it('caps the score at 99 until mastery is demonstrated', () => {
-    expect(applyAttempt(at(97, { tier: 5 }), correct(5)).state.score).toBe(99);
+  it('gives 1 point per question, and 2 for a new Expert question answered without help', () => {
+    const gain = (attempt: Attempt) => applyAttempt(zone(), attempt).scoreDelta;
+    expect(gain(correct(4, { firstCorrect: true }))).toBe(1);
+    expect(gain(correct(5, { firstCorrect: true }))).toBe(2);
+    expect(gain(correct(5, { firstCorrect: true, hintsUsed: 1 }))).toBe(1);
+    expect(gain(correct(5))).toBe(1);
+    expect(gain(partial(5))).toBe(0);
+    // An easier question earns its point only the first time.
+    expect(gain(correct(2, { firstCorrect: true }))).toBe(1);
+    expect(applyAttempt(zone(), correct(2))).toMatchObject({ scoreDelta: 0, cappedByTier: true });
   });
 
-  it('requires three first-time, hint-free correct answers in a row in the zone at tier 4+', () => {
-    const outcomes = replay([correct(5), correct(4), correct(5)], DEFAULT_SCORING_CONFIG, zone());
-    expect(outcomes.map((o) => o.state.score)).toEqual([99, 99, 100]);
-    expect(outcomes[2]?.masteredNow).toBe(true);
+  it('reaches 100 point by point, not by a streak', () => {
+    const outcomes = replay(
+      Array.from({ length: 10 }, () => correct(4, { firstCorrect: true })),
+      DEFAULT_SCORING_CONFIG,
+      zone(),
+    );
+    expect(outcomes.map((o) => o.state.score)).toEqual([91, 92, 93, 94, 95, 96, 97, 98, 99, 100]);
+    expect(outcomes.map((o) => o.masteredNow).indexOf(true)).toBe(9);
+    // Never past 100.
+    expect(applyAttempt(zone(99), correct(5, { firstCorrect: true })).state.score).toBe(100);
   });
 
-  it('does not count hinted answers, repeats or easy questions toward mastery', () => {
-    for (const breaker of [
-      correct(5, { hintsUsed: 1 }),
-      correct(5, { repeat: true }),
-      correct(3),
-    ]) {
-      const outcomes = replay(
-        [correct(5), correct(5), breaker, correct(5)],
-        DEFAULT_SCORING_CONFIG,
-        zone(),
-      );
-      expect(
-        outcomes.some((o) => o.masteredNow),
-        JSON.stringify(breaker),
-      ).toBe(false);
+  it('gives the last point only for an answer without help that is not a repeat', () => {
+    for (const attempt of [correct(5, { hintsUsed: 1 }), correct(5, { repeat: true })]) {
+      const outcome = applyAttempt(zone(99), attempt);
+      expect(outcome.state, JSON.stringify(attempt)).toMatchObject({ score: 99, mastered: false });
     }
+    expect(applyAttempt(zone(99), correct(5)).masteredNow).toBe(true);
   });
 
   it('keeps mastery once earned, with a floor of 90', () => {
@@ -291,17 +293,21 @@ describe('reaching 100', () => {
     expect(after.at(-1)?.state.score).toBe(90);
     expect(after.at(-1)?.state.mastered).toBe(true);
     // Back to 100 with correct answers.
-    const back = replay([correct(5), correct(5)], DEFAULT_SCORING_CONFIG, after.at(-1)!.state);
+    const back = replay(
+      Array.from({ length: 10 }, () => correct(5)),
+      DEFAULT_SCORING_CONFIG,
+      after.at(-1)!.state,
+    );
     expect(back.at(-1)?.state.score).toBe(100);
   });
 
   it(`takes a realistic number of answers: ${answersToMastery()} perfect answers from 0`, () => {
     const n = answersToMastery();
-    expect(n).toBeGreaterThanOrEqual(10);
+    expect(n).toBeGreaterThanOrEqual(20);
     expect(n).toBeLessThanOrEqual(30);
   });
 
-  it('climbs one tier per two answers, then needs sustained success at Expert', () => {
+  it('climbs quickly at first, slower towards 90, then a point at a time', () => {
     let state = initialState();
     const path: { tier: number; score: number }[] = [];
     for (let i = 0; i < answersToMastery(); i++) {
@@ -309,8 +315,11 @@ describe('reaching 100', () => {
       state = applyAttempt(state, correct(tier)).state;
       path.push({ tier, score: state.score });
     }
-    expect(path.map((p) => p.tier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5]);
-    expect(path.map((p) => p.score)).toEqual([6, 12, 20, 29, 40, 51, 63, 75, 88, 99, 99, 99, 100]);
+    expect(path.slice(0, 9).map((p) => p.tier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5]);
+    expect(path.map((p) => p.score)).toEqual([
+      8, 16, 24, 32, 40, 48, 56, 61, 66, 71, 75, 79, 83, 86, 89, 92, 93, 94, 95, 96, 97, 98, 99,
+      100,
+    ]);
   });
 
   it('cannot be reached by answering only easy questions, however many', () => {
@@ -355,11 +364,12 @@ describe('migration from version 1', () => {
         checkpoint: 50,
         mastered: false,
         configVersion: 1,
-      } as MasteryState,
+      } as unknown as MasteryState,
       correct(3),
     );
-    expect(outcome.state.score).toBe(63);
-    expect(outcome.state.configVersion).toBe(3);
+    expect(outcome.state.score).toBe(60);
+    expect(outcome.state.configVersion).toBe(4);
+    expect(outcome.state).not.toHaveProperty('masteryStreak');
   });
 });
 

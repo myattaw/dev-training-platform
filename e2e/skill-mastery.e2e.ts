@@ -58,7 +58,7 @@ test.describe('Skill Mastery', () => {
     await page.getByRole('button', { name: 'Submit answer' }).click();
 
     await expect(page.getByRole('heading', { name: 'Correct' })).toBeVisible();
-    await expect(page.getByText('Mastery 0 → 6')).toBeVisible();
+    await expect(page.getByText('Mastery 0 → 8')).toBeVisible();
     await expect(page.locator('app-panel.feedback')).toContainText('widened primitive type');
 
     // Next: a question from another family, still Beginner and not seen before.
@@ -68,7 +68,7 @@ test.describe('Skill Mastery', () => {
     await page.getByRole('radio', { name: 'string', exact: true }).check();
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(page.getByRole('heading', { name: 'Correct' })).toBeVisible();
-    await expect(page.getByText('Mastery 6 → 12')).toBeVisible();
+    await expect(page.getByText('Mastery 8 → 16')).toBeVisible();
     // Two first-time correct answers in a row: up a tier.
     await expect(page.locator('.score-change')).toContainText('Up to Elementary');
     await expect(progress).toContainText('Next questions');
@@ -79,7 +79,7 @@ test.describe('Skill Mastery', () => {
     await expect(page).toHaveURL('/skills/typescript/ts-primitive-types');
     await expect(page.getByRole('meter', { name: 'Primitive types mastery' })).toHaveAttribute(
       'aria-valuenow',
-      '12',
+      '16',
     );
     await expect(page.locator('tbody tr')).toHaveCount(2);
     // Total XP of the shared local user: other tests running in parallel may add to it.
@@ -190,7 +190,7 @@ test.describe('Skill Mastery', () => {
       'true',
     );
     await expect(page.locator('pre.reference')).toContainText('SELECT name, salary FROM employees');
-    await expect(page.getByText('Mastery 0 → 6')).toBeVisible();
+    await expect(page.getByText('Mastery 0 → 8')).toBeVisible();
   });
 
   test('PostgreSQL: answers hard-coded from the sample data are caught by hidden data', async ({

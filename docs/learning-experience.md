@@ -112,8 +112,7 @@ which submitting an answer always is.
 
 None to the algorithm or its configuration (`DEFAULT_SCORING_CONFIG` is unchanged). A check
 answer goes through `applyAttempt` exactly like a hint-free practice answer. Full mastery (100)
-already requires three first-time, hint-free correct answers in a row at Advanced or Expert,
-so it rests on independent answers; worked examples and the reference are not the answer to any
+is earned a point at a time from 90, and its last point needs an answer without help; worked examples and the reference are not the answer to any
 question (validated), and hints reduce gains as before.
 
 All new stored fields are optional (`mode`, `checkId`, `checkLength` on tokens; `mode`,
