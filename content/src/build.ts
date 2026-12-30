@@ -210,16 +210,17 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
     publicFiles.set(lessonFile(lesson.skillId, lesson.version), lesson);
   }
 
-  // Certification paths: public objectives, mapped skills and computed coverage.
+  // Certification paths (objectives, mapped skills, computed coverage): private, served by
+  // the API to signed-in (invited) users only.
   const certifications = options.certifications ?? (options.tracks ? [] : CERTIFICATIONS);
   issues.push(...validateCertifications(certifications, tracks, lessons));
   const certificationSummaries: CertificationSummary[] = [];
   for (const source of certifications) {
     const { certification, summary } = publishCertification(source, tracks, lessons);
     certificationSummaries.push(summary);
-    publicFiles.set(certificationFile(certification.id), certification);
+    privateFiles.set(certificationFile(certification.id), certification);
   }
-  publicFiles.set(CERTIFICATIONS_FILE, {
+  privateFiles.set(CERTIFICATIONS_FILE, {
     certifications: certificationSummaries,
   } satisfies CertificationsFile);
 
@@ -258,7 +259,6 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
     preparation: { rolesFile: ROLES_FILE, taxonomyFile: TAXONOMY_FILE },
     scenariosFile: SCENARIOS_FILE,
     webChallenges: webSummaries,
-    certificationsFile: CERTIFICATIONS_FILE,
   } satisfies PublicManifest);
   privateFiles.set(MANIFEST_FILE, {
     schemaVersion: SCHEMA_VERSION,

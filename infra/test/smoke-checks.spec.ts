@@ -33,6 +33,8 @@ function healthySite(): Site {
         },
       ),
     [`${SITE}/api/me`]: () => new Response('{"message":"Unauthorized"}', { status: 401 }),
+    [`${SITE}/api/certifications`]: () =>
+      new Response('{"message":"Unauthorized"}', { status: 401 }),
     [`${SITE}/main-AB12cd_-.js`]: () =>
       new Response('console.log(1)', {
         status: 200,
@@ -98,6 +100,16 @@ describe('post-deployment smoke checks', () => {
     expect(await failures(site)).toEqual(
       expect.arrayContaining(['API rejects anonymous requests', 'API rejects a forged token']),
     );
+  });
+
+  it('catch certifications readable without signing in', async () => {
+    const site = healthySite();
+    site[`${SITE}/api/certifications`] = () => new Response('{}', { status: 200 });
+    site[`${SITE}/content/certifications.json`] = () => new Response('{}', { status: 200 });
+    expect(await failures(site)).toEqual([
+      'certifications need sign-in',
+      'certifications are not a public file',
+    ]);
   });
 
   it('accept the list of code languages in config.json, but only plain names', async () => {

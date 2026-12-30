@@ -13,16 +13,6 @@ app-panel {
   flex-wrap: wrap;
   gap: var(--space-1);
 }
-.signed-out {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.signed-out p {
-  margin: 0;
-}
 .modes {
   display: grid;
   gap: var(--space-3);

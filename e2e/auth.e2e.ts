@@ -155,6 +155,23 @@ test.describe('sign-in with Cognito (fake identity provider)', () => {
     expect(fake.tokenRequests).toHaveLength(1);
   });
 
+  test('certifications need an account: signed-out visitors get the sign-in page', async ({
+    page,
+  }) => {
+    const fake = await cognitoMode(page);
+    await page.goto('/certifications/aws-clf-c02');
+    await expect(page).toHaveURL(/\/account\/sign-in\?returnTo=/);
+    expect(fake.apiAuthHeaders).toEqual([]);
+    await page.goto('/certifications');
+    await expect(page).toHaveURL(/\/account\/sign-in\?returnTo=/);
+    await page.getByRole('button', { name: 'Sign in with email' }).click();
+    await expect(page).toHaveURL(/\/certifications$/);
+    await expect(page.getByRole('table', { name: /Certifications/ })).toBeVisible();
+    // The syllabus is not available as a public file either.
+    const file = await page.request.get('/content/certifications.json');
+    expect(await file.text()).not.toContain('CLF-C02');
+  });
+
   test('signing out clears the session and revokes the refresh token', async ({ page }) => {
     const fake = await cognitoMode(page);
     await page.goto('/challenges/pangram/workspace');

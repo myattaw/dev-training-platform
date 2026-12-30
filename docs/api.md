@@ -53,6 +53,8 @@ server never trusts them: every body is validated at runtime (`src/validation.ts
 | GET    | `/api/interview-sessions/:id`                |                            | session + server time  |
 | POST   | `/api/interview-sessions/:id/submit`         | `{ language, code }`       | graded submission (before the deadline only) |
 | POST   | `/api/interview-sessions/:id/finish`         | `{ outcome }`              | finished session (idempotent) |
+| GET    | `/api/certifications`                        |                            | the certification catalog |
+| GET    | `/api/certifications/:id`                    |                            | one certification: objectives, mapped skills, coverage |
 | GET    | `/api/certifications/progress`               |                            | practice exams taken per certification |
 | GET    | `/api/certifications/:id/attempts`           |                            | the learner's practice exams, the open one, results per objective |
 | POST   | `/api/certifications/:id/attempts`           | `{ mode, domainId?, clientRequestId }` | a new practice exam: its questions (no answers) and server deadline |

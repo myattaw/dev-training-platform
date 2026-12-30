@@ -21,6 +21,7 @@ import {
 } from '@pracstack/api-contracts';
 import type {
   Certification,
+  CertificationsFile,
   MultipleChoiceQuestion,
   PublicQuestion,
   SplitQuestion,
@@ -77,6 +78,7 @@ const FALLBACK_WEAK_OBJECTIVES = 3;
 export interface CertificationContent {
   readonly contentVersion: string;
   findCertification(id: string): Certification | undefined;
+  certificationCatalog(): CertificationsFile;
   certificationIds(): readonly string[];
   questions(skillId: string): readonly SplitQuestion[];
   findQuestion(questionId: string): SplitQuestion | undefined;
@@ -118,6 +120,16 @@ export function isCorrect(selected: readonly string[], correct: readonly string[
 
 export class CertificationService {
   constructor(private readonly deps: CertificationServiceDeps) {}
+
+  /** The catalog. Only reachable by signed-in users, like everything here. */
+  catalog(): CertificationsFile {
+    return this.deps.content.certificationCatalog();
+  }
+
+  /** One certification's syllabus: objectives, mapped skills and coverage. */
+  describe(certificationId: string): Certification {
+    return this.certification(certificationId);
+  }
 
   async create(
     caller: Caller,

@@ -419,7 +419,27 @@ export const FIXTURE_RETIRED_CERTIFICATION: Certification = {
   },
 };
 
-const FIXTURE_CERTIFICATIONS = [FIXTURE_CERTIFICATION, FIXTURE_RETIRED_CERTIFICATION];
+/** What `GET /api/certifications` returns for the fixtures. */
+export const FIXTURE_CERTIFICATION_CATALOG: CertificationsFile = {
+  certifications: [FIXTURE_CERTIFICATION, FIXTURE_RETIRED_CERTIFICATION].map((c) => ({
+    id: c.id,
+    version: c.version,
+    provider: c.provider,
+    title: c.title,
+    examCode: c.examCode,
+    level: c.level,
+    examStatus: c.examStatus,
+    availability: c.availability,
+    summary: c.summary,
+    checkedAt: c.source.checkedAt,
+    ...(c.source.retiresAt ? { retiresAt: c.source.retiresAt } : {}),
+    domainCount: c.domains.length,
+    objectiveCount: c.coverage.objectiveCount,
+    coveredCount: c.coverage.coveredCount,
+    questions: c.coverage.questions,
+    hasMockExam: c.availability === 'available',
+  })),
+};
 
 export class InMemoryContentRepository extends ContentRepository {
   constructor(
@@ -456,38 +476,6 @@ export class InMemoryContentRepository extends ContentRepository {
   override taxonomy(): Promise<TaxonomyFile> {
     if (this.failure) return Promise.reject(this.failure);
     return Promise.resolve({ terms: FIXTURE_TAXONOMY });
-  }
-
-  override certifications(): Promise<CertificationsFile> {
-    if (this.failure) return Promise.reject(this.failure);
-    return Promise.resolve({
-      certifications: FIXTURE_CERTIFICATIONS.map((c) => ({
-        id: c.id,
-        version: c.version,
-        provider: c.provider,
-        title: c.title,
-        examCode: c.examCode,
-        level: c.level,
-        examStatus: c.examStatus,
-        availability: c.availability,
-        summary: c.summary,
-        checkedAt: c.source.checkedAt,
-        ...(c.source.retiresAt ? { retiresAt: c.source.retiresAt } : {}),
-        domainCount: c.domains.length,
-        objectiveCount: c.coverage.objectiveCount,
-        coveredCount: c.coverage.coveredCount,
-        questions: c.coverage.questions,
-        hasMockExam: c.availability === 'available',
-      })),
-    });
-  }
-
-  override certification(id: string): Promise<Certification> {
-    if (this.failure) return Promise.reject(this.failure);
-    const found = FIXTURE_CERTIFICATIONS.find((c) => c.id === id);
-    return found
-      ? Promise.resolve(found)
-      : Promise.reject(new Error(`No fixture certification ${id}`));
   }
 
   override scenarios(): Promise<ScenariosFile> {

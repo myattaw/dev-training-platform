@@ -132,6 +132,15 @@ describe('the real content', { timeout: 120_000 }, () => {
     }
   });
 
+  it('keeps certifications private (served by the API to signed-in users)', () => {
+    const isCertification = (p: string) => p.startsWith('certifications');
+    expect([...result.publicFiles.keys()].filter(isCertification)).toEqual([]);
+    expect(result.publicFiles.get('manifest.json')).not.toHaveProperty('certificationsFile');
+    expect([...result.privateFiles.keys()].filter(isCertification)).toEqual(
+      expect.arrayContaining(['certifications.json', 'certifications/aws-clf-c02.json']),
+    );
+  });
+
   it('keeps company data private (served by the API to signed-in users)', () => {
     const publicPaths = [...result.publicFiles.keys()];
     expect(publicPaths.filter((p) => p.startsWith('companies/'))).toEqual([]);

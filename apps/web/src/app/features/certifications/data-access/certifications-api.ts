@@ -9,28 +9,27 @@ import type {
 } from '@pracstack/api-contracts';
 import type { Certification, CertificationsFile } from '@pracstack/content-model';
 import { ApiClient } from '../../../core/api/api-client';
-import { ContentRepository } from '../../../core/content/content-repository';
 
 const seg = encodeURIComponent;
 
 /**
- * Certification paths (public content) and practice exams (the API). The
+ * Certification paths and practice exams, all from the API: certifications are
+ * for signed-in (invited) users only, so nothing here is a public file. The
  * server draws the questions, keeps the clock and grades; this only shows it.
  */
 @Injectable({ providedIn: 'root' })
 export class CertificationsApi {
   private readonly api = inject(ApiClient);
-  private readonly content = inject(ContentRepository);
 
   /** Bumped after an attempt starts or is submitted, so lists refresh. */
   readonly version = signal(0);
 
   catalog(): Promise<CertificationsFile> {
-    return this.content.certifications();
+    return this.api.get('/certifications');
   }
 
   certification(id: string): Promise<Certification> {
-    return this.content.certification(id);
+    return this.api.get(`/certifications/${seg(id)}`);
   }
 
   progress(): Promise<CertificationProgressResponse> {

@@ -35,166 +35,150 @@
 
   @if (c.availability === 'available' && c.mockExam; as mock) {
     <app-panel heading="Practice exams" headingId="exams-heading">
-      @if (auth.status() === 'signed-out') {
-        <div class="signed-out">
-          <p>
-            Practice exams are free with an account. Sign in to take them and keep your results.
-          </p>
-          <button type="button" class="btn btn--primary" (click)="signIn()">Sign in</button>
-        </div>
-      } @else {
-        @if (startError(); as message) {
-          <app-alert type="error" heading="The practice exam could not be started">{{
-            message
-          }}</app-alert>
-        }
-        @if (h.activeAttemptId; as open) {
-          <app-alert type="info" heading="You have a practice exam in progress">
-            Resume it, or submit it, before starting another. If it is timed, its clock is still
-            running.
-            <a alertAction class="btn btn--sm btn--primary" [routerLink]="['exams', open]"
-              >Resume</a
-            >
-          </app-alert>
-        } @else {
-          <ul class="modes">
-            <li>
-              <div>
-                <h3>Mock exam</h3>
-                <p class="text-secondary">
-                  {{ mock.questionCount }} questions in {{ mock.durationMinutes }} minutes, drawn
-                  from each domain in proportion to its official weight. No hints, no references and
-                  no answers until you submit.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn btn--primary"
-                [disabled]="starting()"
-                (click)="start(c, 'mock')"
-              >
-                Start mock exam
-              </button>
-            </li>
-            <li>
-              <div>
-                <h3>Diagnostic</h3>
-                <p class="text-secondary">
-                  A shorter, weighted sample at the pace of the real exam. A good first step: it
-                  shows which objectives to study.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn"
-                [disabled]="starting()"
-                (click)="start(c, 'diagnostic')"
-              >
-                Start diagnostic
-              </button>
-            </li>
-            <li>
-              <div>
-                <h3>Domain quiz</h3>
-                <p class="text-secondary">Ten untimed questions from one domain.</p>
-                <label class="domain-select">
-                  <span class="sr-only">Domain for the quiz</span>
-                  <select class="input" (change)="selectDomain($event)">
-                    @for (d of c.domains; track d.id) {
-                      <option [value]="d.id">{{ d.title }}</option>
-                    }
-                  </select>
-                </label>
-              </div>
-              <button
-                type="button"
-                class="btn"
-                [disabled]="starting()"
-                (click)="start(c, 'domain')"
-              >
-                Start domain quiz
-              </button>
-            </li>
-            <li>
-              <div>
-                <h3>Weak-areas quiz</h3>
-                <p class="text-secondary">
-                  Untimed questions from the objectives you have answered worst so far.
-                  @if (!h.canPracticeWeakAreas) {
-                    Available after your first diagnostic, quiz or mock exam.
-                  }
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn"
-                [disabled]="starting() || !h.canPracticeWeakAreas"
-                (click)="start(c, 'weak-areas')"
-              >
-                Start weak-areas quiz
-              </button>
-            </li>
-          </ul>
-        }
-
-        @if (h.attempts.length > 0) {
-          <h3 id="history-heading" class="history-heading">Your results</h3>
-          <div class="table-scroll">
-            <table class="table" aria-labelledby="history-heading">
-              <thead>
-                <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Type</th>
-                  <th scope="col" class="num">Score</th>
-                  <th scope="col">Result</th>
-                  <th scope="col"><span class="sr-only">Open</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (t of h.attempts; track t.id) {
-                  <tr>
-                    <td>{{ formatDate(t.startedAt) }}</td>
-                    <td>
-                      {{ modes[t.mode] }}
-                      @if (t.domainId) {
-                        <span class="sub text-secondary">{{ domainTitle(c, t.domainId) }}</span>
-                      }
-                    </td>
-                    <td class="num">
-                      @if (t.percent !== undefined) {
-                        {{ t.correct }} of {{ t.questionCount }} ({{ t.percent }}%)
-                      } @else {
-                        <span class="text-secondary">—</span>
-                      }
-                    </td>
-                    <td>
-                      @if (t.status === 'active') {
-                        <app-status-indicator type="in-progress">In progress</app-status-indicator>
-                      } @else if (t.metBenchmark === true) {
-                        <app-status-indicator type="success">Benchmark met</app-status-indicator>
-                      } @else if (t.metBenchmark === false) {
-                        <app-status-indicator type="warning">Below benchmark</app-status-indicator>
-                      } @else {
-                        <span class="text-secondary">Completed</span>
-                      }
-                    </td>
-                    <td class="num">
-                      <a [routerLink]="['exams', t.id]">{{
-                        t.status === 'active' ? 'Resume' : 'Review'
-                      }}</a>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-        <p class="text-secondary fine">
-          The practice benchmark is {{ mock.benchmarkPercent }}% of questions correct in a full mock
-          exam. It is PracStack's own yardstick, not the official passing score: the real exam is
-          scored on a scaled score, so the two cannot be converted into each other.
-        </p>
+      @if (startError(); as message) {
+        <app-alert type="error" heading="The practice exam could not be started">{{
+          message
+        }}</app-alert>
       }
+      @if (h.activeAttemptId; as open) {
+        <app-alert type="info" heading="You have a practice exam in progress">
+          Resume it, or submit it, before starting another. If it is timed, its clock is still
+          running.
+          <a alertAction class="btn btn--sm btn--primary" [routerLink]="['exams', open]">Resume</a>
+        </app-alert>
+      } @else {
+        <ul class="modes">
+          <li>
+            <div>
+              <h3>Mock exam</h3>
+              <p class="text-secondary">
+                {{ mock.questionCount }} questions in {{ mock.durationMinutes }} minutes, drawn from
+                each domain in proportion to its official weight. No hints, no references and no
+                answers until you submit.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="starting()"
+              (click)="start(c, 'mock')"
+            >
+              Start mock exam
+            </button>
+          </li>
+          <li>
+            <div>
+              <h3>Diagnostic</h3>
+              <p class="text-secondary">
+                A shorter, weighted sample at the pace of the real exam. A good first step: it shows
+                which objectives to study.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="starting()"
+              (click)="start(c, 'diagnostic')"
+            >
+              Start diagnostic
+            </button>
+          </li>
+          <li>
+            <div>
+              <h3>Domain quiz</h3>
+              <p class="text-secondary">Ten untimed questions from one domain.</p>
+              <label class="domain-select">
+                <span class="sr-only">Domain for the quiz</span>
+                <select class="input" (change)="selectDomain($event)">
+                  @for (d of c.domains; track d.id) {
+                    <option [value]="d.id">{{ d.title }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <button type="button" class="btn" [disabled]="starting()" (click)="start(c, 'domain')">
+              Start domain quiz
+            </button>
+          </li>
+          <li>
+            <div>
+              <h3>Weak-areas quiz</h3>
+              <p class="text-secondary">
+                Untimed questions from the objectives you have answered worst so far.
+                @if (!h.canPracticeWeakAreas) {
+                  Available after your first diagnostic, quiz or mock exam.
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="starting() || !h.canPracticeWeakAreas"
+              (click)="start(c, 'weak-areas')"
+            >
+              Start weak-areas quiz
+            </button>
+          </li>
+        </ul>
+      }
+
+      @if (h.attempts.length > 0) {
+        <h3 id="history-heading" class="history-heading">Your results</h3>
+        <div class="table-scroll">
+          <table class="table" aria-labelledby="history-heading">
+            <thead>
+              <tr>
+                <th scope="col">Started</th>
+                <th scope="col">Type</th>
+                <th scope="col" class="num">Score</th>
+                <th scope="col">Result</th>
+                <th scope="col"><span class="sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of h.attempts; track t.id) {
+                <tr>
+                  <td>{{ formatDate(t.startedAt) }}</td>
+                  <td>
+                    {{ modes[t.mode] }}
+                    @if (t.domainId) {
+                      <span class="sub text-secondary">{{ domainTitle(c, t.domainId) }}</span>
+                    }
+                  </td>
+                  <td class="num">
+                    @if (t.percent !== undefined) {
+                      {{ t.correct }} of {{ t.questionCount }} ({{ t.percent }}%)
+                    } @else {
+                      <span class="text-secondary">—</span>
+                    }
+                  </td>
+                  <td>
+                    @if (t.status === 'active') {
+                      <app-status-indicator type="in-progress">In progress</app-status-indicator>
+                    } @else if (t.metBenchmark === true) {
+                      <app-status-indicator type="success">Benchmark met</app-status-indicator>
+                    } @else if (t.metBenchmark === false) {
+                      <app-status-indicator type="warning">Below benchmark</app-status-indicator>
+                    } @else {
+                      <span class="text-secondary">Completed</span>
+                    }
+                  </td>
+                  <td class="num">
+                    <a [routerLink]="['exams', t.id]">{{
+                      t.status === 'active' ? 'Resume' : 'Review'
+                    }}</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <p class="text-secondary fine">
+        The practice benchmark is {{ mock.benchmarkPercent }}% of questions correct in a full mock
+        exam. It is PracStack's own yardstick, not the official passing score: the real exam is
+        scored on a scaled score, so the two cannot be converted into each other.
+      </p>
     </app-panel>
   }
 

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   type Certification,
   certificationFile,
+  CERTIFICATIONS_FILE,
   type CertificationsFile,
   type Challenge,
   challengeFile,
@@ -65,6 +66,8 @@ export interface ContentSource {
   webChallengeIds(): readonly string[];
   /** A certification path: objectives, the skills mapped to them and its mock exam blueprint. */
   findCertification(id: string): Certification | undefined;
+  /** The certification catalog. Private: served to signed-in users. */
+  certificationCatalog(): CertificationsFile;
   /** Certification ids, in catalog order. */
   certificationIds(): readonly string[];
 }
@@ -111,6 +114,7 @@ export function createContentSource(
   scenarios: readonly ScenarioWithGrading[] = [],
   webChallenges: readonly WebChallengeWithGrading[] = [],
   certifications: readonly Certification[] = [],
+  certificationCatalog: CertificationsFile = { certifications: [] },
 ): ContentSource {
   const certificationMap = new Map(certifications.map((c) => [c.id, c]));
   const webMap = new Map(webChallenges.map((w) => [w.challenge.id, w]));
@@ -151,6 +155,7 @@ export function createContentSource(
     findWebChallenge: (id) => webMap.get(id),
     webChallengeIds: () => webChallenges.map((w) => w.challenge.id),
     findCertification: (id) => certificationMap.get(id),
+    certificationCatalog: () => certificationCatalog,
     certificationIds: () => certifications.map((c) => c.id),
   };
 }
@@ -222,11 +227,14 @@ export function loadContentSource(contentDist: string): ContentSource {
       grading: read<WebChallengeGrading>('private', webChallengeGradingFile(w.id, w.version)),
     };
   });
-  const certifications: Certification[] = manifest.certificationsFile
-    ? read<CertificationsFile>('public', manifest.certificationsFile).certifications.map((c) =>
-        read<Certification>('public', certificationFile(c.id)),
-      )
-    : [];
+  const certificationCatalog: CertificationsFile = existsSync(
+    join(contentDist, 'private', CERTIFICATIONS_FILE),
+  )
+    ? read<CertificationsFile>('private', CERTIFICATIONS_FILE)
+    : { certifications: [] };
+  const certifications = certificationCatalog.certifications.map((c) =>
+    read<Certification>('private', certificationFile(c.id)),
+  );
   return createContentSource(
     manifest.contentVersion,
     catalogs,
@@ -238,5 +246,6 @@ export function loadContentSource(contentDist: string): ContentSource {
     scenarios,
     webChallenges,
     certifications,
+    certificationCatalog,
   );
 }

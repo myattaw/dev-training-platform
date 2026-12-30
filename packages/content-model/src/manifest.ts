@@ -1,5 +1,4 @@
 import type { ChallengeSummary } from './challenge';
-import type { CERTIFICATIONS_FILE } from './certification';
 import type { PlannedChallenge } from './company';
 import type { Technology } from './skill';
 import type { ROLES_FILE } from './roles';
@@ -18,8 +17,6 @@ import type { WebChallengeSummary } from './web-challenge';
  *   taxonomy.json                    TaxonomyFile (roles and the job description analyzer)
  *   scenarios.json                   ScenariosFile (Enterprise Scenarios catalog)
  *   scenarios/<id>@<version>.json    Scenario; immutable (answer keys are private)
- *   certifications.json              CertificationsFile (the certification catalog)
- *   certifications/<id>.json         Certification: objectives, mapped skills, coverage
  */
 
 /** Bump when the shape of the generated files changes incompatibly. */
@@ -52,8 +49,6 @@ export interface PublicManifest {
    * Optional so older manifests still load.
    */
   readonly webChallenges?: readonly WebChallengeSummary[];
-  /** Certification paths. Optional so older manifests still load. */
-  readonly certificationsFile?: typeof CERTIFICATIONS_FILE;
 }
 
 export const MANIFEST_FILE = 'manifest.json';

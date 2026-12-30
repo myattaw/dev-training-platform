@@ -6,8 +6,15 @@ import type {
   CertificationHistoryResponse,
   ExamQuestion,
 } from '@pracstack/api-contracts';
-import { provideTestContent } from '../../../testing/content-fixtures';
+import { AuthService } from '../../core/auth/auth.service';
+import {
+  FIXTURE_CERTIFICATION,
+  FIXTURE_CERTIFICATION_CATALOG,
+  FIXTURE_RETIRED_CERTIFICATION,
+  provideTestContent,
+} from '../../../testing/content-fixtures';
 import { FakeApiClient, provideFakeApi } from '../../../testing/fake-api';
+import { CERTIFICATION_ROUTES } from './certifications.routes';
 import { CertificationCatalog } from './pages/catalog/certification-catalog';
 import { CertificationDetail } from './pages/detail/certification-detail';
 import { ExamSession } from './pages/exam/exam-session';
@@ -151,6 +158,38 @@ const HISTORY: CertificationHistoryResponse = {
   canPracticeWeakAreas: true,
 };
 
+/** The catalog and syllabi come from the API, like the exams. */
+const withCertifications = (api: FakeApiClient): FakeApiClient =>
+  api
+    .on('GET /certifications', () => FIXTURE_CERTIFICATION_CATALOG)
+    .on('GET /certifications/demo-cert', () => FIXTURE_CERTIFICATION)
+    .on('GET /certifications/old-cert', () => FIXTURE_RETIRED_CERTIFICATION);
+
+describe('certification access', () => {
+  it('sends signed-out visitors to sign-in from every page, without calling the API', async () => {
+    const api = withCertifications(new FakeApiClient());
+    const ensureSignedIn = vi.fn(() => false);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'certifications', children: CERTIFICATION_ROUTES }]),
+        provideTestContent(),
+        provideFakeApi(api),
+        { provide: AuthService, useValue: { ensureSignedIn } },
+      ],
+    });
+    const router = TestBed.inject(Router);
+    for (const url of [
+      '/certifications',
+      '/certifications/demo-cert',
+      `/certifications/demo-cert/exams/${ACTIVE.id}`,
+    ]) {
+      expect(await router.navigateByUrl(url)).toBe(false);
+      expect(ensureSignedIn).toHaveBeenLastCalledWith(url);
+    }
+    expect(api.calls).toEqual([]);
+  });
+});
+
 describe('certification labels', () => {
   it('describes an objective by what exists for it', () => {
     const base = { objectiveId: 'o', lessons: 0, skills: 0, families: 0, questions: 0, gaps: [] };
@@ -179,7 +218,7 @@ describe('CertificationCatalog', () => {
   async function setup(api: FakeApiClient) {
     await TestBed.configureTestingModule({
       imports: [CertificationCatalog],
-      providers: [provideRouter([]), provideTestContent(), provideFakeApi(api)],
+      providers: [provideRouter([]), provideTestContent(), provideFakeApi(withCertifications(api))],
     }).compileComponents();
     const fixture = TestBed.createComponent(CertificationCatalog);
     await fixture.whenStable();
@@ -226,7 +265,7 @@ describe('CertificationDetail', () => {
   async function setup(id: string, api: FakeApiClient) {
     await TestBed.configureTestingModule({
       imports: [CertificationDetail],
-      providers: [provideRouter([]), provideTestContent(), provideFakeApi(api)],
+      providers: [provideRouter([]), provideTestContent(), provideFakeApi(withCertifications(api))],
     }).compileComponents();
     const fixture = TestBed.createComponent(CertificationDetail);
     fixture.componentRef.setInput('certificationId', id);
@@ -320,7 +359,7 @@ describe('ExamSession', () => {
   async function setup(api: FakeApiClient) {
     await TestBed.configureTestingModule({
       imports: [ExamSession],
-      providers: [provideRouter([]), provideTestContent(), provideFakeApi(api)],
+      providers: [provideRouter([]), provideTestContent(), provideFakeApi(withCertifications(api))],
     }).compileComponents();
     const fixture = TestBed.createComponent(ExamSession);
     fixture.componentRef.setInput('certificationId', 'demo-cert');

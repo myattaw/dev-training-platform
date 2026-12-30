@@ -20,6 +20,10 @@ export const SCHEMA_VOCABULARY: ReadonlySet<string> = new Set<string>([
   ...Object.keys(COMPETENCIES),
   ...Object.keys(OBSERVATION_WINDOW_LABELS),
   'timed-session',
+  // Certifications: schema values the pages compare with or label (coverage, exam depth, provider).
+  'not-required',
+  'performance-based',
+  'linux-foundation',
   // Reviewed values that are public on purpose but also appear as exact values in
   // private files. Each entry needs a reason; never add real content here.
   // Synthetic seed data shown in the public Employee Management scenario and in the

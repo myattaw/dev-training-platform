@@ -384,16 +384,24 @@ export function createApi(deps: ApiDeps): ApiHandler {
   }
 
   /**
-   * /api/certifications and /api/certification-attempts: practice exams whose
-   * questions, clock and grading are the server's.
+   * /api/certifications and /api/certification-attempts: the catalog and
+   * syllabi (signed-in users only, never public files), and practice exams
+   * whose questions, clock and grading are the server's.
    */
   async function routeCertifications(
     request: ApiRequest,
     user: Caller,
   ): Promise<ApiResponse | undefined> {
     const { method, path } = request;
+    if (method === 'GET' && path === '/api/certifications') {
+      return ok(certifications.catalog());
+    }
     if (method === 'GET' && path === '/api/certifications/progress') {
       return ok(await certifications.progress(user));
+    }
+    const detail = /^\/api\/certifications\/([^/]+)$/.exec(path);
+    if (method === 'GET' && detail) {
+      return ok(certifications.describe(segment(detail[1], 'certificationId')));
     }
     const attempts = /^\/api\/certifications\/([^/]+)\/attempts$/.exec(path);
     if (attempts) {

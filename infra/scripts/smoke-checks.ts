@@ -127,6 +127,21 @@ export async function runSmokeChecks(
     header(anonymous, 'cache-control'),
   );
 
+  // Certifications are for signed-in (invited) users: API only, never a public file. An old
+  // copy can survive in the bucket, because deployments do not prune it.
+  const certifications = await get('/api/certifications');
+  check(
+    'certifications need sign-in',
+    certifications.status === 401,
+    `HTTP ${certifications.status}`,
+  );
+  const certificationsFile = await get('/content/certifications.json');
+  check(
+    'certifications are not a public file',
+    certificationsFile.status !== 200,
+    `HTTP ${certificationsFile.status}`,
+  );
+
   // 6. Hashed bundles are cached long-term and ship without source maps.
   const main = /\b(main-[A-Za-z0-9_-]{8}\.js)\b/.exec(html)?.[1];
   if (main) {

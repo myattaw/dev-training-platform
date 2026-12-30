@@ -23,20 +23,22 @@ const certificationTitle: ResolveFn<string> = (route) =>
     );
 
 /**
- * Certification preparation. The catalog and each syllabus are public content
- * and work signed out; practice exams record results, so they need an account
- * (or local mode).
+ * Certification preparation, for signed-in users only (or local mode): accounts
+ * are invite-only, and the API serves none of this without one. Every route here
+ * needs the guard.
  */
 export const CERTIFICATION_ROUTES: Routes = [
   {
     path: '',
     title: 'Certifications',
+    canActivate: [requireSignIn],
     loadComponent: () =>
       import('./pages/catalog/certification-catalog').then((m) => m.CertificationCatalog),
   },
   {
     path: ':certificationId',
     title: certificationTitle,
+    canActivate: [requireSignIn],
     loadComponent: () =>
       import('./pages/detail/certification-detail').then((m) => m.CertificationDetail),
   },

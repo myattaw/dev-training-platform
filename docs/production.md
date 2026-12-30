@@ -83,6 +83,13 @@ Then add, in Cloudflare:
 The Cognito address (`pracstack-production-<suffix>.auth.us-east-2.amazoncognito.com`) keeps
 working as well.
 
+## Files removed from the site
+
+Deployments do not prune the web bucket, so a file that is no longer built stays public until it
+is deleted. The certification files were public until 2026-12-30. After the first deploy without
+them, delete `content/certifications.json` and `content/certifications/` from the web bucket and
+invalidate `/content/certifications*` in CloudFront. The smoke test fails while they are served.
+
 ## Inviting people
 
 `-c signUpAllowlist=` takes comma-separated entries: emails, domains (`@example.com`) and

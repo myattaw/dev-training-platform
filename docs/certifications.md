@@ -63,12 +63,21 @@ same numbers to [certification-expansion/coverage/](certification-expansion/cove
 ### Published files
 
 ```
-content/dist/public/certifications.json        catalog: status, availability, coverage counts
-content/dist/public/certifications/<id>.json   objectives, resolved skills, per-objective coverage
+content/dist/private/certifications.json        catalog: status, availability, coverage counts
+content/dist/private/certifications/<id>.json   objectives, resolved skills, per-objective coverage
 ```
 
-Both are public and contain no question text, answers or explanations. Questions stay in the
-private bundle and reach a browser only through the API, one exam at a time.
+Both are in the private bundle, and contain no question text, answers or explanations. The API
+serves them to signed-in users only (`GET /api/certifications` and `/api/certifications/:id`).
+Questions also reach a browser only through the API, one exam at a time.
+
+### Who has access
+
+Certifications are for people invited to the site. The sign-up allowlist
+([production.md](production.md#inviting-people)) decides who can create an account, and every
+certification page and API route needs one. If sign-up is ever opened to everyone, that stops
+being a restriction and certifications need their own check. The lessons and practice of the
+skills a certification maps to belong to Skill Mastery and follow its rules, not these.
 
 ## Practice exams
 
@@ -144,8 +153,8 @@ holds question ids, saved answers and grades, never question text.
 | `/certifications/:id` | Exam facts and official sources, the syllabus with coverage and your results per objective, practice exams and history |
 | `/certifications/:id/exams/:attemptId` | The exam (one question at a time, navigator, mark for review, autosave, countdown), and after submission the result and review |
 
-The catalog and syllabus are public content and work signed out. Practice exams need an account
-(or local mode), like all scored practice.
+Every page needs an account (or local mode); signed-out visitors are sent to sign-in and returned
+to the page they asked for.
 
 Accessibility: the exam is fully usable from the keyboard; moving to a question moves focus to
 it; the navigator names each question's state in words ("Question 3, answered, marked for

@@ -7,6 +7,7 @@ import type {
   SaveExamAnswerResponse,
 } from '@pracstack/api-contracts';
 import {
+  type CertificationsFile,
   type CertificationSource,
   publishCertification,
   type QuestionSource,
@@ -14,6 +15,7 @@ import {
   type TrackSource,
 } from '@pracstack/content-model';
 import { describe, expect, it } from 'vitest';
+import { VerifiedJwtAuthenticator } from '../auth';
 import { createContentSource } from '../content/content-source';
 import { testApi } from '../testing/fixtures';
 import { examBank, NOTHING_SEEN, selectFromPool, selectWeighted } from './select-exam';
@@ -131,6 +133,9 @@ function content() {
     [],
     [],
     [published(CERT), published(PLANNED)],
+    {
+      certifications: [CERT, PLANNED].map((c) => publishCertification(c, [TRACK], []).summary),
+    },
   );
 }
 
@@ -234,6 +239,37 @@ describe('exam selection', () => {
   it('returns what there is when the pool is smaller than the request', () => {
     const pool = bank.filter((b) => b.question.familyId === 's1-f2');
     expect(selectFromPool(pool, 5, NOTHING_SEEN, 'x')).toHaveLength(1);
+  });
+});
+
+describe('certification catalog', () => {
+  it('serves the catalog and a syllabus to signed-in users', async () => {
+    const api = setup();
+    const catalog = await api.call('GET', '/api/certifications');
+    expect(catalog.status).toBe(200);
+    expect((catalog.body as CertificationsFile).certifications.map((c) => c.id)).toEqual([
+      'demo-cert',
+      'planned-cert',
+    ]);
+    const detail = await api.call('GET', '/api/certifications/demo-cert');
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({ id: 'demo-cert', examCode: 'DEMO-01' });
+    expect((await api.call('GET', '/api/certifications/nope')).status).toBe(404);
+  });
+
+  it('serves nothing about certifications without a user', async () => {
+    const auth = new VerifiedJwtAuthenticator({ issuer: 'https://issuer.test', audience: 'app' });
+    const api = testApi({ content: content(), auth });
+    for (const path of [
+      '/api/certifications',
+      '/api/certifications/demo-cert',
+      '/api/certifications/progress',
+      '/api/certifications/demo-cert/attempts',
+    ]) {
+      const response = await api.callWithHeaders('GET', path, undefined, {});
+      expect(response.status).toBe(401);
+      expect(JSON.stringify(response.body)).not.toContain('Demo Certification');
+    }
   });
 });
 

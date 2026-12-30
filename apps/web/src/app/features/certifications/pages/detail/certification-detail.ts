@@ -61,7 +61,7 @@ export class CertificationDetail {
   /** Route parameter. */
   readonly certificationId = input.required<string>();
 
-  protected readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
   private readonly api = inject(CertificationsApi);
   private readonly router = inject(Router);
 
@@ -121,10 +121,6 @@ export class CertificationDetail {
 
   protected selectDomain(event: Event): void {
     this.quizDomain.set((event.target as HTMLSelectElement).value);
-  }
-
-  protected signIn(): void {
-    this.auth.openSignInPage();
   }
 
   protected async start(c: Certification, mode: CertificationAttemptMode): Promise<void> {

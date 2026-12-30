@@ -1,8 +1,5 @@
 import { Injectable } from '@angular/core';
 import {
-  type Certification,
-  certificationFile,
-  type CertificationsFile,
   type Challenge,
   challengeFile,
   type Lesson,
@@ -37,10 +34,6 @@ export abstract class ContentRepository {
   abstract scenario(id: string, version: number): Promise<Scenario>;
   /** A skill's lesson (public learning material; never questions or answers). */
   abstract lesson(skillId: string, version: number): Promise<Lesson>;
-  /** The certification catalog. */
-  abstract certifications(): Promise<CertificationsFile>;
-  /** One certification: objectives, mapped skills and computed coverage. */
-  abstract certification(id: string): Promise<Certification>;
 }
 
 export class ContentLoadError extends Error {
@@ -105,18 +98,6 @@ export class HttpContentRepository extends ContentRepository {
   override lesson(skillId: string, version: number): Promise<Lesson> {
     // Versioned file names never change content.
     return this.get<Lesson>(lessonFile(skillId, version), 'default');
-  }
-
-  override async certifications(): Promise<CertificationsFile> {
-    const file = (await this.manifest()).certificationsFile;
-    if (!file)
-      throw new ContentLoadError('Certifications are not available in this content version.');
-    return this.get<CertificationsFile>(file, 'no-cache');
-  }
-
-  override certification(id: string): Promise<Certification> {
-    // Not versioned in the file name (coverage changes with the content), so revalidate.
-    return this.get<Certification>(certificationFile(id), 'no-cache');
   }
 
   private get<T>(path: string, cache: RequestCache): Promise<T> {
