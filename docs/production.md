@@ -90,6 +90,10 @@ is deleted. The certification files were public until 2026-12-30. After the firs
 them, delete `content/certifications.json` and `content/certifications/` from the web bucket and
 invalidate `/content/certifications*` in CloudFront. The smoke test fails while they are served.
 
+The lessons certifications use became private after that: delete every version of them
+(`content/lessons/<skill>@*.json` for skills marked `signInRequired` in the catalog) and invalidate
+`/content/lessons/*`.
+
 ## Inviting people
 
 `-c signUpAllowlist=` takes comma-separated entries: emails, domains (`@example.com`) and

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  type CatalogSkill,
   type Certification,
   certificationFile,
   CERTIFICATIONS_FILE,
@@ -13,6 +14,8 @@ import {
   companyFile,
   type CompanyIndexFile,
   type JobRole,
+  type Lesson,
+  lessonFile,
   type PlannedChallenge,
   MANIFEST_FILE,
   type RolesFile,
@@ -41,6 +44,8 @@ export interface ContentSource {
   readonly contentVersion: string;
   hasTechnology(technologyId: string): boolean;
   findSkill(skillId: string): { readonly technologyId: string; readonly skill: Skill } | undefined;
+  /** A lesson that is not a public file (a certification uses it): for signed-in users. */
+  findPrivateLesson(skillId: string): Lesson | undefined;
   /** The ids of a technology's skills. */
   skillIds(technologyId: string): readonly string[];
   questions(skillId: string): readonly SplitQuestion[];
@@ -115,6 +120,7 @@ export function createContentSource(
   webChallenges: readonly WebChallengeWithGrading[] = [],
   certifications: readonly Certification[] = [],
   certificationCatalog: CertificationsFile = { certifications: [] },
+  readPrivateLesson: (skillId: string, version: number) => Lesson | undefined = () => undefined,
 ): ContentSource {
   const certificationMap = new Map(certifications.map((c) => [c.id, c]));
   const webMap = new Map(webChallenges.map((w) => [w.challenge.id, w]));
@@ -124,7 +130,7 @@ export function createContentSource(
   const companyMap = new Map(companies.companies.map((c) => [c.company.id, c]));
   const plannedMap = new Map(planned.map((p) => [p.id, p]));
   const challengeMap = new Map(challenges.map((c) => [c.challenge.id, c]));
-  const skills = new Map<string, { technologyId: string; skill: Skill }>();
+  const skills = new Map<string, { technologyId: string; skill: CatalogSkill }>();
   for (const catalog of catalogs) {
     for (const skill of catalog.skills) {
       skills.set(skill.id, { technologyId: catalog.technology.id, skill });
@@ -140,6 +146,13 @@ export function createContentSource(
     contentVersion,
     hasTechnology: (id) => technologies.has(id),
     findSkill: (id) => skills.get(id),
+    findPrivateLesson: (skillId) => {
+      // Only ids and versions from the catalog reach the reader, never request input.
+      const skill = skills.get(skillId)?.skill;
+      return skill?.lesson?.signInRequired
+        ? readPrivateLesson(skill.id, skill.lesson.version)
+        : undefined;
+    },
     skillIds: (technologyId) =>
       [...skills.entries()].filter(([, s]) => s.technologyId === technologyId).map(([id]) => id),
     questions: (skillId) => questionsBySkill[skillId] ?? [],
@@ -247,5 +260,7 @@ export function loadContentSource(contentDist: string): ContentSource {
     webChallenges,
     certifications,
     certificationCatalog,
+    // Read when asked for: most requests need no lesson, and startup stays fast.
+    (skillId, version) => read<Lesson>('private', lessonFile(skillId, version)),
   );
 }

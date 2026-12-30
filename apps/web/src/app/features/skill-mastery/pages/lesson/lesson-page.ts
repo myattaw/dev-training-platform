@@ -13,7 +13,8 @@ import { SkillCatalog } from '../../data-access/skill-catalog';
 import { LessonView, presentSections } from '../../ui/lesson-view';
 
 /**
- * A skill's lesson, for reading before practice. Public: no sign-in needed.
+ * A skill's lesson, for reading before practice. Public, except
+ * lessons a certification uses, which need sign-in (see the route's guard).
  * Ends with the next steps: practice, then a Knowledge Check.
  */
 @Component({

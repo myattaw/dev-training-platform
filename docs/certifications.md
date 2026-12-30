@@ -76,8 +76,14 @@ Questions also reach a browser only through the API, one exam at a time.
 Certifications are for people invited to the site. The sign-up allowlist
 ([production.md](production.md#inviting-people)) decides who can create an account, and every
 certification page and API route needs one. If sign-up is ever opened to everyone, that stops
-being a restriction and certifications need their own check. The lessons and practice of the
-skills a certification maps to belong to Skill Mastery and follow its rules, not these.
+being a restriction and certifications need their own check.
+
+The lessons of every skill a certification maps to are restricted the same way, wherever they are
+opened from. The build works out which ones from the mappings: it marks them `signInRequired` in
+the catalog and writes them to the private bundle, and the API serves them
+(`GET /api/skill-mastery/lessons/:skillId`). Mapping a skill whose lesson was public therefore makes
+it restricted; delete the old public file from the bucket
+([production.md](production.md#files-removed-from-the-site)). Skill names and descriptions stay public.
 
 ## Practice exams
 

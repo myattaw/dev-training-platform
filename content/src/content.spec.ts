@@ -6,10 +6,12 @@ import {
   type QuestionSource,
   type RolesFile,
   type TaxonomyFile,
+  type TrackCatalog,
   type TrackSource,
 } from '@pracstack/content-model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildContent, type ContentBuild } from './build';
+import { CERTIFICATIONS } from './certifications';
 import { CHALLENGES } from './challenges';
 import { SqlCheckPool } from './checks/sql-check-pool';
 import { ROLES } from './roles/roles';
@@ -139,6 +141,27 @@ describe('the real content', { timeout: 120_000 }, () => {
     expect([...result.privateFiles.keys()].filter(isCertification)).toEqual(
       expect.arrayContaining(['certifications.json', 'certifications/aws-clf-c02.json']),
     );
+  });
+
+  it('keeps exactly the lessons a certification uses private, and marks them in the catalog', () => {
+    const used = new Set(
+      CERTIFICATIONS.flatMap((c) =>
+        c.domains.flatMap((d) => d.objectives.flatMap((o) => o.skills.map((s) => s.skillId))),
+      ),
+    );
+    let restricted = 0;
+    for (const [path, file] of result.publicFiles) {
+      if (!path.startsWith('skill-mastery/')) continue;
+      for (const { id, lesson } of (file as TrackCatalog).skills) {
+        if (!lesson) continue;
+        const lessonPath = `lessons/${id}@${lesson.version}.json`;
+        expect(lesson.signInRequired ?? false, id).toBe(used.has(id));
+        expect(result.publicFiles.has(lessonPath), id).toBe(!used.has(id));
+        expect(result.privateFiles.has(lessonPath), id).toBe(used.has(id));
+        if (used.has(id)) restricted++;
+      }
+    }
+    expect(restricted).toBeGreaterThan(100);
   });
 
   it('keeps company data private (served by the API to signed-in users)', () => {

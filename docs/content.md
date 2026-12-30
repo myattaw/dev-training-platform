@@ -120,6 +120,7 @@ objective fails the build. See [certifications.md](certifications.md).
 ## Lessons
 
 Lessons (`content/src/lessons/`) are public learning material, one per skill, validated and
-compiled like questions, and published as `lessons/<skill>@<version>.json`. A lesson must never
+compiled like questions, and published as `lessons/<skill>@<version>.json` (privately, for signed-in
+users, when a certification uses the skill: see [certifications.md](certifications.md)). A lesson must never
 repeat a question's code, hints or explanations. See [lesson-authoring.md](lesson-authoring.md)
 and [learning-experience.md](learning-experience.md).

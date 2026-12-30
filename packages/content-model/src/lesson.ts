@@ -133,6 +133,11 @@ export interface Lesson extends Omit<LessonSource, 'objectives'> {
 export interface LessonSummary {
   readonly version: number;
   readonly readingMinutes: number;
+  /**
+   * A certification uses this lesson, so it is not a public file: the API serves it to
+   * signed-in (invited) users. Set by the build from the certification mappings.
+   */
+  readonly signInRequired?: true;
 }
 
 export const lessonFile = (skillId: string, version: number): string =>

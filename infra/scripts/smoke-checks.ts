@@ -142,6 +142,27 @@ export async function runSmokeChecks(
     `HTTP ${certificationsFile.status}`,
   );
 
+  // The same for the lessons certifications use: marked in the public catalog, served by the API.
+  const track = await get('/content/skill-mastery/aws-foundations.json');
+  const skills =
+    track.status === 200
+      ? (
+          (await track.json()) as {
+            skills: { id: string; lesson?: { version: number; signInRequired?: boolean } }[];
+          }
+        ).skills
+      : [];
+  const restricted = skills.find((s) => s.lesson?.signInRequired);
+  const lessonFile = await get(
+    `/content/lessons/${restricted?.id}@${restricted?.lesson?.version}.json`,
+  );
+  const lessonApi = await get(`/api/skill-mastery/lessons/${restricted?.id}`);
+  check(
+    'certification lessons need sign-in',
+    restricted !== undefined && lessonFile.status !== 200 && lessonApi.status === 401,
+    `${restricted?.id}: file HTTP ${lessonFile.status}, API HTTP ${lessonApi.status}`,
+  );
+
   // 6. Hashed bundles are cached long-term and ship without source maps.
   const main = /\b(main-[A-Za-z0-9_-]{8}\.js)\b/.exec(html)?.[1];
   if (main) {

@@ -542,6 +542,12 @@ export function createApi(deps: ApiDeps): ApiHandler {
           ),
         );
       }
+      const lessonRoute = /^\/api\/skill-mastery\/lessons\/([^/]+)$/.exec(path);
+      if (method === 'GET' && lessonRoute) {
+        const lesson = deps.content.findPrivateLesson(segment(lessonRoute[1], 'skillId'));
+        if (!lesson) throw notFound('There is no such lesson.');
+        return ok(lesson);
+      }
       const history = /^\/api\/skill-mastery\/skills\/([^/]+)\/history$/.exec(path);
       if (method === 'GET' && history) {
         return ok(

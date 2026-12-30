@@ -9,6 +9,8 @@ import type {
 import {
   type CertificationsFile,
   type CertificationSource,
+  type Lesson,
+  type LessonSummary,
   publishCertification,
   type QuestionSource,
   splitTrack,
@@ -270,6 +272,47 @@ describe('certification catalog', () => {
       expect(response.status).toBe(401);
       expect(JSON.stringify(response.body)).not.toContain('Demo Certification');
     }
+  });
+});
+
+describe('lessons a certification uses', () => {
+  const lesson = { skillId: 's1', version: 2, summary: 'PRIVATE-LESSON' } as unknown as Lesson;
+  const { catalog } = splitTrack(
+    TRACK,
+    new Map<string, LessonSummary>([
+      ['s1', { version: 2, readingMinutes: 5, signInRequired: true }],
+      ['s2', { version: 1, readingMinutes: 5 }],
+    ]),
+  );
+  const withLessons = createContentSource(
+    'test-content',
+    [catalog],
+    {},
+    [],
+    undefined,
+    [],
+    undefined,
+    [],
+    [],
+    [],
+    undefined,
+    (id, version) => (id === 's1' && version === 2 ? lesson : undefined),
+  );
+  const auth = new VerifiedJwtAuthenticator({ issuer: 'https://issuer.test', audience: 'app' });
+
+  it('are served to signed-in users; public and unknown ones are not found here', async () => {
+    const api = testApi({ content: withLessons });
+    const response = await api.call('GET', '/api/skill-mastery/lessons/s1');
+    expect(response).toMatchObject({ status: 200, body: { summary: 'PRIVATE-LESSON' } });
+    for (const id of ['s2', 's3', 'nope'])
+      expect((await api.call('GET', `/api/skill-mastery/lessons/${id}`)).status).toBe(404);
+  });
+
+  it('are refused without a user', async () => {
+    const api = testApi({ content: withLessons, auth });
+    const response = await api.call('GET', '/api/skill-mastery/lessons/s1');
+    expect(response.status).toBe(401);
+    expect(JSON.stringify(response.body)).not.toContain('PRIVATE-LESSON');
   });
 });
 

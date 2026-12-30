@@ -197,22 +197,33 @@ export async function buildContent(options: BuildOptions = {}): Promise<ContentB
   issues.push(...companies.issues);
   for (const [path, value] of companies.files) privateFiles.set(path, value);
 
-  // Lessons: public, versioned files; the catalog lists which skills have one.
+  // Lessons: versioned files; the catalog lists which skills have one. Public, except the
+  // lessons a certification uses: like certifications, those are for signed-in users (API).
+  const certifications = options.certifications ?? (options.tracks ? [] : CERTIFICATIONS);
+  const certificationSkills = new Set(
+    certifications.flatMap((c) =>
+      c.domains.flatMap((d) => d.objectives.flatMap((o) => o.skills.map((s) => s.skillId))),
+    ),
+  );
   const lessonSummaries = new Map<string, LessonSummary>();
   for (const source of lessons) {
     const technologyId = technologyOf.get(source.skillId);
     if (!technologyId) continue; // reported by validateLessons
     const lesson = publishLesson(source, technologyId, tracks);
+    const signInRequired = certificationSkills.has(lesson.skillId);
     lessonSummaries.set(lesson.skillId, {
       version: lesson.version,
       readingMinutes: lesson.readingMinutes,
+      ...(signInRequired ? { signInRequired } : {}),
     });
-    publicFiles.set(lessonFile(lesson.skillId, lesson.version), lesson);
+    (signInRequired ? privateFiles : publicFiles).set(
+      lessonFile(lesson.skillId, lesson.version),
+      lesson,
+    );
   }
 
   // Certification paths (objectives, mapped skills, computed coverage): private, served by
   // the API to signed-in (invited) users only.
-  const certifications = options.certifications ?? (options.tracks ? [] : CERTIFICATIONS);
   issues.push(...validateCertifications(certifications, tracks, lessons));
   const certificationSummaries: CertificationSummary[] = [];
   for (const source of certifications) {

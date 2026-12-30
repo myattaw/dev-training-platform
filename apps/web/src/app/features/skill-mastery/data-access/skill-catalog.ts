@@ -6,6 +6,7 @@ import type {
   Topic,
   TrackCatalog,
 } from '@pracstack/content-model';
+import { ApiClient } from '../../../core/api/api-client';
 import { ContentRepository } from '../../../core/content/content-repository';
 
 export interface SkillLocation {
@@ -20,6 +21,9 @@ export interface SkillLocation {
 @Injectable({ providedIn: 'root' })
 export class SkillCatalog {
   private readonly repository = inject(ContentRepository);
+  private readonly api = inject(ApiClient);
+  /** Lessons from the API, kept for the session like the public ones. */
+  private readonly privateLessons = new Map<string, Promise<Lesson>>();
 
   async technologies(): Promise<readonly (Technology & { readonly skillCount: number })[]> {
     return (await this.repository.manifest()).technologies;
@@ -46,8 +50,19 @@ export class SkillCatalog {
     return { technology: track.technology, topic, skill, prerequisites };
   }
 
-  /** The skill's lesson, or `undefined` when it has none (never a placeholder). */
+  /**
+   * The skill's lesson, or `undefined` when it has none (never a placeholder).
+   * Lessons a certification uses come from the API and need a signed-in user.
+   */
   async lesson(skill: CatalogSkill): Promise<Lesson | undefined> {
-    return skill.lesson ? this.repository.lesson(skill.id, skill.lesson.version) : undefined;
+    if (!skill.lesson) return undefined;
+    if (!skill.lesson.signInRequired) return this.repository.lesson(skill.id, skill.lesson.version);
+    let request = this.privateLessons.get(skill.id);
+    if (!request) {
+      request = this.api.get<Lesson>(`/skill-mastery/lessons/${encodeURIComponent(skill.id)}`);
+      request.catch(() => this.privateLessons.delete(skill.id));
+      this.privateLessons.set(skill.id, request);
+    }
+    return request;
   }
 }

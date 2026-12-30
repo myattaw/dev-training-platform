@@ -35,6 +35,11 @@ function healthySite(): Site {
     [`${SITE}/api/me`]: () => new Response('{"message":"Unauthorized"}', { status: 401 }),
     [`${SITE}/api/certifications`]: () =>
       new Response('{"message":"Unauthorized"}', { status: 401 }),
+    [`${SITE}/content/skill-mastery/aws-foundations.json`]: () =>
+      Response.json({
+        skills: [{ id: 'cloud', lesson: { version: 2, readingMinutes: 5, signInRequired: true } }],
+      }),
+    [`${SITE}/api/skill-mastery/lessons/cloud`]: () => new Response('{}', { status: 401 }),
     [`${SITE}/main-AB12cd_-.js`]: () =>
       new Response('console.log(1)', {
         status: 200,
@@ -110,6 +115,12 @@ describe('post-deployment smoke checks', () => {
       'certifications need sign-in',
       'certifications are not a public file',
     ]);
+  });
+
+  it('catch a certification lesson left as a public file', async () => {
+    const site = healthySite();
+    site[`${SITE}/content/lessons/cloud@2.json`] = () => new Response('{}', { status: 200 });
+    expect(await failures(site)).toEqual(['certification lessons need sign-in']);
   });
 
   it('accept the list of code languages in config.json, but only plain names', async () => {
