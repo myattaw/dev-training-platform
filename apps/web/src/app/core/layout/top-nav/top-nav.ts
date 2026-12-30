@@ -5,6 +5,7 @@ import { PracStackLogo } from '../../../shared/ui/logo/pracstack-logo';
 import { AuthService } from '../../auth/auth.service';
 import { SessionService } from '../../session/session.service';
 import { LayoutService } from '../layout.service';
+import { StudyPlanReturn } from '../study-plan-return';
 
 @Component({
   selector: 'app-top-nav',
@@ -37,6 +38,16 @@ import { LayoutService } from '../layout.service';
       <a routerLink="/" class="brand" aria-label="PracStack home">
         <app-pracstack-logo [size]="24" />
       </a>
+
+      @if (planReturn.target(); as plan) {
+        <a
+          class="btn btn--sm plan-back"
+          [routerLink]="['/roles/plans', plan.id]"
+          [title]="plan.title"
+        >
+          <span aria-hidden="true">←</span> <span class="plan-back-verb">Back to </span>study plan
+        </a>
+      }
 
       @if (auth.status() === 'signed-out') {
         <p class="user account-actions">
@@ -96,6 +107,9 @@ import { LayoutService } from '../layout.service';
     .brand:hover {
       text-decoration: none;
     }
+    .plan-back {
+      white-space: nowrap;
+    }
     .user {
       display: inline-flex;
       align-items: center;
@@ -123,7 +137,9 @@ import { LayoutService } from '../layout.service';
       font-variant-numeric: tabular-nums;
     }
     @media (max-width: 599px) {
-      .name {
+      .plan-back-verb,
+      .name,
+      .plan-back ~ .user .xp {
         display: none;
       }
     }
@@ -137,6 +153,7 @@ import { LayoutService } from '../layout.service';
 })
 export class TopNav {
   protected readonly layout = inject(LayoutService);
+  protected readonly planReturn = inject(StudyPlanReturn);
   protected readonly session = inject(SessionService);
   protected readonly auth = inject(AuthService);
 

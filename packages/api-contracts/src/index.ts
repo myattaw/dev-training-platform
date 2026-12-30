@@ -133,8 +133,8 @@ export interface NextQuestionResponse {
 
 /**
  * `new`: not answered before. `review`: answered wrongly earlier, back for
- * review. `repeat`: every question in the skill has been answered; repeats earn
- * reduced credit and don't count toward mastery.
+ * review. `repeat`: every question in the skill has been answered, so
+ * this one comes back and counts in full.
  */
 export interface QuestionSelection {
   readonly reason: 'new' | 'review' | 'repeat';
@@ -206,7 +206,7 @@ export interface AnswerResponse {
   readonly repeat: boolean;
   /** The reference was open while answering (reduced credit, like one hint). */
   readonly referenceUsed?: boolean;
-  /** The score did not rise (fully) because this question's tier caps it lower. */
+  /** The score rose less (or not at all) because it is past the cap of this question's tier. */
   readonly cappedByTier: boolean;
 }
 

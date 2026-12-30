@@ -36,7 +36,13 @@ import type {
   QuestionToken,
 } from '../store/progress-store';
 import { gradeAnswer } from './grading';
-import { countUnseen, type HistoryEntry, REVIEW_AFTER, selectQuestion } from './select-question';
+import {
+  countUnseen,
+  type HistoryEntry,
+  REVIEW_AFTER,
+  REVIEW_NOTE,
+  selectQuestion,
+} from './select-question';
 import { shuffleOptions } from './shuffle-options';
 import { SqlGrader } from './sql-grading';
 
@@ -253,9 +259,10 @@ export class PracticeService {
       token.skillId,
       SELECTION_HISTORY_LIMIT,
     );
-    const repeat =
-      history.some((a) => a.questionId === token.questionId && a.result === 'correct') &&
-      countUnseen(this.servable(token.skillId), history) > 0;
+    const answeredCorrectly = history.some(
+      (a) => a.questionId === token.questionId && a.result === 'correct',
+    );
+    const repeat = answeredCorrectly && countUnseen(this.servable(token.skillId), history) > 0;
     // A Knowledge Check is complete with this answer when it is the last of its questions.
     const inCheck = token.checkId ? history.filter((a) => a.checkId === token.checkId) : [];
     const completesCheck =
@@ -274,6 +281,8 @@ export class PracticeService {
           difficulty: served.question.difficulty,
           hintsUsed: token.hintsRevealed + (referenceUsed ? 1 : 0),
           repeat,
+          // New, or missed until now: getting it right always earns points.
+          firstCorrect: !answeredCorrectly,
         },
         this.scoring,
       );
@@ -558,7 +567,7 @@ function resumedSelection(
   const index = history.findIndex((a) => a.questionId === questionId);
   if (index === -1) return { reason: 'new' };
   if (history[index]?.result !== 'correct' && index >= REVIEW_AFTER - 1)
-    return { reason: 'review', note: 'Review: you missed this question earlier.' };
+    return { reason: 'review', note: REVIEW_NOTE };
   return {
     reason: 'repeat',
     note: 'You have answered this question before.',

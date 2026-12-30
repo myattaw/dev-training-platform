@@ -217,10 +217,16 @@ Requirements:
     const planUrl = page.url();
     const href = await page.locator('.item[data-key^="skill:"] a').first().getAttribute('href');
     expect(href).toMatch(/^\/skills\/[a-z0-9-]+\/[a-z0-9-]+$/);
-    await page.goto(href!);
+    await page.locator('.item[data-key^="skill:"] a').first().click();
+    await expect(page).toHaveURL(href!);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByText(/not found/i)).toHaveCount(0);
-    await page.goto(planUrl);
+    // The header leads back to the plan, from deeper pages and after a reload too.
+    await page.getByRole('link', { name: /^Read lesson/ }).click();
+    await expect(page).toHaveURL(/\/lesson$/);
+    await page.reload();
+    await page.getByRole('link', { name: 'Back to study plan' }).click();
+    await expect(page).toHaveURL(planUrl);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await page.getByRole('button', { name: 'Delete plan' }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete plan' }).click();

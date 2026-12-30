@@ -9,6 +9,11 @@
  *   explicit promotion/demotion rules based on recent answers; and
  * - the MASTERY SCORE (0–100), which answers raise or lower, capped per tier so
  *   that easy questions cannot carry a learner to mastery.
+ *
+ * Version 3 stops correct answers from being worth nothing: the first correct
+ * answer to a question still earns part of its gain past the tier cap, answers
+ * given with help count toward promotion (less), and a learner is never kept at
+ * a tier whose cap they have reached.
  */
 
 /** Names of the difficulty tiers, shown to learners instead of "Level X of 5". */
@@ -30,7 +35,7 @@ export function tierLabel(tier: number): string {
 export interface TierRules {
   /** Mastery points for a correct, hint-free answer at this difficulty. */
   readonly gain: number;
-  /** Highest score answers at this difficulty can reach (the anti-farming cap). */
+  /** Score up to which answers at this difficulty earn their full gain (the anti-farming cap). */
   readonly scoreCap: number;
 }
 
@@ -43,7 +48,14 @@ export interface ScoringConfig {
     readonly promoteAfter: number;
     /** Consecutive incorrect answers that move the learner down one tier. */
     readonly demoteAfter: number;
+    /** How much a first-time correct answer given with help counts toward `promoteAfter` (0–1). */
+    readonly helpedWeight: number;
   };
+  /**
+   * Fraction of the gain a question still earns past its tier's cap, the first time it is
+   * answered correctly. Once per question, so it can't be farmed.
+   */
+  readonly pastCapMultiplier: number;
   /** Points lost for an incorrect answer, by the score the learner had. */
   readonly loss: readonly { readonly fromScore: number; readonly points: number }[];
   /** Loss multiplier when the missed question was above the learner's tier. */
@@ -81,7 +93,7 @@ export interface ScoringConfig {
 }
 
 export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
-  version: 2,
+  version: 3,
   tiers: [
     { gain: 6, scoreCap: 30 },
     { gain: 7, scoreCap: 50 },
@@ -89,7 +101,8 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
     { gain: 9, scoreCap: 90 },
     { gain: 10, scoreCap: 99 },
   ],
-  progression: { promoteAfter: 2, demoteAfter: 2 },
+  progression: { promoteAfter: 2, demoteAfter: 2, helpedWeight: 0.5 },
+  pastCapMultiplier: 0.5,
   loss: [
     { fromScore: 0, points: 2 },
     { fromScore: 50, points: 3 },
@@ -97,7 +110,7 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
   ],
   harderMissMultiplier: 0.5,
   partialCredit: 0.5,
-  hintMultipliers: [1, 0.6, 0.3],
+  hintMultipliers: [1, 0.8, 0.5],
   repeatMultiplier: 0.5,
   checkpoints: [50, 80],
   streakBonus: { from: 3, perAnswer: 1, max: 3 },
@@ -124,6 +137,10 @@ export function validateScoringConfig(config: ScoringConfig): string[] {
     problems.push('the mastery difficulty must be able to reach the mastery zone');
   if (config.progression.promoteAfter < 1 || config.progression.demoteAfter < 1)
     problems.push('promotion and demotion need at least one answer');
+  if (config.progression.helpedWeight < 0 || config.progression.helpedWeight > 1)
+    problems.push('helpedWeight must be 0–1');
+  if (config.pastCapMultiplier < 0 || config.pastCapMultiplier > 1)
+    problems.push('pastCapMultiplier must be 0–1');
   if (config.loss[0]?.fromScore !== 0) problems.push('loss must start at score 0');
   if (config.hintMultipliers.length === 0) problems.push('hintMultipliers must not be empty');
   for (const c of config.checkpoints) {

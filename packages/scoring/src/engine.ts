@@ -12,6 +12,11 @@ export interface Attempt {
    * Repeats earn reduced credit and never count toward promotion or mastery.
    */
   readonly repeat?: boolean;
+  /**
+   * The learner has never answered this exact question correctly before (new, or missed
+   * earlier). A correct answer then always earns something, even past the tier's cap.
+   */
+  readonly firstCorrect?: boolean;
 }
 
 /** Per-learner, per-skill state. Stored by the server; never computed only in the browser. */
@@ -28,7 +33,7 @@ export interface MasteryState {
   readonly mastered: boolean;
   /** Difficulty tier (1–5) of the questions the learner is offered. Separate from the score. */
   readonly tier: number;
-  /** Consecutive qualifying correct answers at the current tier (toward promotion). */
+  /** Progress toward promotion: qualifying correct answers in a row, those given with help counting less. */
   readonly tierCorrect: number;
   /** Consecutive incorrect answers at the current tier or below (toward demotion). */
   readonly tierMisses: number;
@@ -47,7 +52,7 @@ export interface AttemptOutcome {
   /** True only on the attempt that first reached 100. */
   readonly masteredNow: boolean;
   readonly tierChange: TierChange;
-  /** True when the score could not rise because the question's tier caps it below the score. */
+  /** True when the question's tier cap reduced the gain (or left none). */
   readonly cappedByTier: boolean;
 }
 
@@ -70,10 +75,19 @@ export function initialState(config: ScoringConfig = DEFAULT_SCORING_CONFIG): Ma
  * Brings a stored state up to the current shape. States from version 1 had no
  * tier: they get the tier version 1 would have offered at their score, so a
  * returning learner continues at a familiar difficulty. Scores, streaks,
- * checkpoints and mastery are kept unchanged.
+ * checkpoints and mastery are kept unchanged. States from before version 3 could
+ * be stuck at a tier whose cap they had reached: they move to the first tier
+ * that can still raise their score in full.
  */
 export function migrateState(state: Partial<MasteryState> & { score: number }): MasteryState {
-  if (typeof state.tier === 'number') return state as MasteryState;
+  if (typeof state.tier === 'number') {
+    const current = state as MasteryState;
+    if (current.configVersion >= 3) return current;
+    const { tiers } = DEFAULT_SCORING_CONFIG;
+    const useful = tiers.findIndex((t) => t.scoreCap > current.score) + 1 || MAX_TIER;
+    if (useful <= current.tier) return current;
+    return { ...current, tier: useful, tierCorrect: 0, tierMisses: 0 };
+  }
   const legacyTier = [24, 49, 69, 89, 99].findIndex((max) => Math.min(99, state.score) <= max) + 1;
   return {
     attempts: 0,
@@ -122,14 +136,16 @@ export function applyAttempt(
     case 'correct': {
       correctStreak += 1;
       tierMisses = 0;
-      // Only first-time, hint-free answers at or above the current tier show readiness for more.
-      tierCorrect = hintFree && !repeat && difficulty >= state.tier ? tierCorrect + 1 : tierCorrect;
+      // First-time answers at or above the current tier show readiness for more; with help, less so.
+      if (!repeat && difficulty >= state.tier)
+        tierCorrect += hintFree ? 1 : config.progression.helpedWeight;
       const inZone = state.score >= config.mastery.zoneStart;
       const countsForMastery =
         inZone && hintFree && !repeat && difficulty >= config.mastery.minDifficulty;
       masteryStreak = countsForMastery ? masteryStreak + 1 : 0;
       const gain = gainFor(rules.gain, attempt.hintsUsed, repeat, correctStreak, config);
-      ({ score, cappedByTier } = raise(score, gain, rules.scoreCap, state.mastered));
+      const pastCap = attempt.firstCorrect === true ? config.pastCapMultiplier : 0;
+      ({ score, cappedByTier } = raise(score, gain, rules.scoreCap, state.mastered, pastCap));
       break;
     }
     case 'partial': {
@@ -138,7 +154,7 @@ export function applyAttempt(
       const gain = Math.round(
         gainFor(rules.gain, attempt.hintsUsed, repeat, 0, config) * config.partialCredit,
       );
-      ({ score, cappedByTier } = raise(score, gain, rules.scoreCap, state.mastered));
+      ({ score, cappedByTier } = raise(score, gain, rules.scoreCap, state.mastered, 0));
       break;
     }
     case 'incorrect': {
@@ -152,13 +168,22 @@ export function applyAttempt(
     }
   }
 
-  // Tier moves one step at a time, and its counters restart after every move.
+  // Tier moves one step at a time, and its counters restart after every move. A learner whose
+  // score has reached a tier's cap belongs above it: they move up, and never back down to it.
+  const reachedCap = (t: number) => score >= (config.tiers[t - 1]?.scoreCap ?? Infinity);
   let tier = state.tier;
   let tierChange: TierChange = 'none';
-  if (tierCorrect >= config.progression.promoteAfter && tier < MAX_TIER) {
+  const ready =
+    tierCorrect >= config.progression.promoteAfter ||
+    (attempt.result !== 'incorrect' && reachedCap(tier));
+  if (ready && tier < MAX_TIER) {
     tier += 1;
     tierChange = 'up';
-  } else if (tierMisses >= config.progression.demoteAfter && tier > MIN_TIER) {
+  } else if (
+    tierMisses >= config.progression.demoteAfter &&
+    tier > MIN_TIER &&
+    !reachedCap(tier - 1)
+  ) {
     tier -= 1;
     tierChange = 'down';
   }
@@ -198,17 +223,23 @@ export function applyAttempt(
   };
 }
 
-/** Adds a gain without passing the tier's cap; a score already above the cap stays where it is. */
+/**
+ * Adds a gain in full up to the tier's cap; the part past the cap is multiplied by
+ * `pastCap` (0 stops at the cap). With a `pastCap`, a gain is always at least 1.
+ */
 function raise(
   score: number,
   gain: number,
   cap: number,
   mastered: boolean,
+  pastCap: number,
 ): { score: number; cappedByTier: boolean } {
   const limit = mastered ? 100 : cap;
-  if (score >= limit) return { score, cappedByTier: gain > 0 };
-  const next = Math.min(limit, score + gain);
-  return { score: next, cappedByTier: score + gain > limit };
+  const full = Math.min(gain, Math.max(0, limit - score));
+  const rest = gain - full;
+  const reduced =
+    pastCap > 0 && rest > 0 ? Math.max(full > 0 ? 0 : 1, Math.round(rest * pastCap)) : 0;
+  return { score: score + full + reduced, cappedByTier: rest > 0 };
 }
 
 function gainFor(

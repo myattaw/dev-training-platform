@@ -18,6 +18,9 @@ export interface Selection {
 
 /** Missed questions come back for review once at least this many other answers have passed. */
 export const REVIEW_AFTER = 3;
+/** Shown with a missed question that comes back. */
+export const REVIEW_NOTE =
+  'Review: you missed this question earlier. Get it right now to earn points for it.';
 /** A family seen within this many answers counts as "recent". */
 const RECENT_FAMILY = 3;
 /** Never serve one of the last this-many questions again if anything else exists. */
@@ -94,7 +97,7 @@ export function selectQuestion(
     return found;
   };
   const reasonFor = (r: number): SelectionReason => (r === 2 ? 'review' : 'new');
-  const reviewNote = 'Review: you missed this question earlier.';
+  const reviewNote = REVIEW_NOTE;
 
   // 1. Something new (or due for review) at the learner's tier.
   const here = best(byTier.get(tier) ?? [], 3);

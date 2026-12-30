@@ -157,7 +157,7 @@ describe('hints', () => {
     const answer = (
       await api.call('POST', '/api/skill-mastery/practice/answer', { token, answer: pickA })
     ).body as AnswerResponse;
-    expect(answer.scoreAfter).toBe(2); // 6 × 0.3 with two hints
+    expect(answer.scoreAfter).toBe(3); // 6 × 0.5 with two hints
     const history = (await api.call('GET', '/api/skill-mastery/skills/demo-skill/history'))
       .body as HistoryResponse;
     expect(history.attempts[0]!.hintsUsed).toBe(2);
@@ -314,6 +314,32 @@ describe('adaptive practice', () => {
     const second = await answerServed(api, await next(api));
     expect(second).toMatchObject({ tierBefore: 1, tierAfter: 2, skill: { tier: 2 } });
     expect((await next(api)).skill.tier).toBe(2);
+  });
+
+  it('gives points for a missed question answered correctly later, even past the cap of its tier', async () => {
+    const api = testApi();
+    const missed = await next(api);
+    const grading = api.content.findQuestion(missed.question.id)!.grading.answer;
+    expect(grading.format).toBe('multiple-choice');
+    if (missed.question.format !== 'multiple-choice' || grading.format !== 'multiple-choice')
+      return;
+    const wrong = missed.question.options.find((o) => !grading.correct.includes(o.id))!.id;
+    const res = await api.call('POST', '/api/skill-mastery/practice/answer', {
+      token: missed.token,
+      answer: { format: 'multiple-choice', selected: [wrong] },
+    });
+    expect((res.body as AnswerResponse).result).toBe('incorrect');
+    for (let i = 0; i < 40; i++) {
+      api.advance(1000); // answers are ordered by time
+      const served = await next(api);
+      const reply = await answerServed(api, served);
+      if (served.question.id !== missed.question.id) continue;
+      expect(served.selection.reason).toBe('review');
+      // Beginner questions earn full points up to 30, and part of them past it.
+      expect(reply.scoreAfter).toBeGreaterThan(Math.max(30, reply.scoreBefore));
+      return;
+    }
+    expect.fail('the missed question never came back');
   });
 
   it('serves every question before repeating; once all are answered, repeats count in full', async () => {

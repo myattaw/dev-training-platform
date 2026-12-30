@@ -3,8 +3,11 @@
 PracStack's own algorithm, implemented in `packages/scoring`. It is pure and deterministic:
 `applyAttempt(state, attempt, config)` always gives the same result, so every score can be
 recomputed and explained. **Scores are only ever computed on the server**; the browser displays
-them. This is version 2 of the rules (`DEFAULT_SCORING_CONFIG.version`); see
-[the audit](skill-mastery-audit.md) for why version 1 was replaced.
+them. This is version 3 of the rules (`DEFAULT_SCORING_CONFIG.version`); see
+[the audit](skill-mastery-audit.md) for why version 1 was replaced. Version 3 fixed learners
+getting stuck: under version 2 a correct answer past a tier's cap earned nothing (even a missed
+question finally answered correctly), and answers given with the reference open never moved the
+tier up, so a learner could stay on capped Beginner questions.
 
 ## Goals
 
@@ -25,18 +28,23 @@ Every learner starts a skill at tier 1. The tier only moves after a run of answe
 
 | Event                                                                               | Effect        |
 | ----------------------------------------------------------------------------------- | ------------- |
-| 2 correct answers in a row, first time seen, no hints, at or above the current tier | up one tier   |
+| 2 correct answers without a miss between, not repeats, at or above the current tier | up one tier   |
+| The score reaches the current tier's cap (on a correct or partial answer)           | up one tier   |
 | 2 incorrect answers in a row at or below the current tier                           | down one tier |
 
+A correct answer given with a hint or the reference counts half toward promotion (so 4 of them
+move the tier). A learner never moves down to a tier whose cap their score has reached: its
+questions could hardly raise the score.
+
 Both counters reset whenever the tier moves, so changes are never more than one tier at a time
-and never happen on a single answer. Partial answers, hinted answers and repeats don't count
+and never happen on a single answer. Partial answers and repeats don't count
 toward promotion; a miss on a question _above_ the tier doesn't count toward demotion. The answer
 response reports `tierBefore` and `tierAfter`, and the practice page says "Up to Intermediate".
 
 ## Mastery gains and caps
 
-A correct, hint-free answer earns the gain of the **question's** difficulty, but can't take the
-score past that difficulty's cap:
+A correct, hint-free answer earns the gain of the **question's** difficulty, in full up to that
+difficulty's cap:
 
 | Difficulty     | Gain | Score cap |
 | -------------- | ---- | --------- |
@@ -46,11 +54,13 @@ score past that difficulty's cap:
 | 4 Advanced     | 9    | 90        |
 | 5 Expert       | 10   | 99        |
 
-Above a cap, that difficulty earns nothing more (`cappedByTier` in the response; the page says
-"Beginner questions can't raise your mastery further"). Gains are then adjusted:
+Past the cap, a question still earns half (at least 1 point) the **first time it is answered
+correctly**, whether it is new or was missed earlier. That happens once per question, so it can't
+be farmed; other answers past the cap earn nothing. `cappedByTier` in the response marks both
+cases, and the page explains them. Gains are then adjusted:
 
-- **Hints**: × 1 with none, × 0.6 with one, × 0.3 with two or more. Opening the reference while
-  answering counts as one more hint (so × 0.6 alone, × 0.3 with a hint), and the answer is not
+- **Hints**: × 1 with none, × 0.8 with one, × 0.5 with two or more. Opening the reference while
+  answering counts as one more hint (so × 0.8 alone, × 0.5 with a hint), and the answer is not
   hint-free.
 - **Repeats** (a question this learner has already answered correctly) while the skill still has
   questions they have never seen: × 0.5, and they don't count toward promotion or mastery. Once
@@ -123,7 +133,8 @@ multipliers), `incorrect: 1 × difficulty`, minimum 1. Mastered skills still ear
 Each learner's state records the `configVersion` that produced it. `migrateState` upgrades a
 version 1 state on read: the score, attempts, streaks, checkpoint and mastery are kept as they
 were; the tier is derived from the old score band (0–24 → 1, 25–49 → 2, 50–69 → 3, 70–89 → 4,
-90+ → 5). No progress is lost and nothing has to be rewritten in the store.
+90+ → 5). A version 2 state whose score has reached its tier's cap moves to the first tier whose
+cap is above the score. No progress is lost and nothing has to be rewritten in the store.
 
 ## Changing the numbers
 

@@ -116,13 +116,30 @@ describe('difficulty tier (separate from the score)', () => {
     expect(outcomes.map((o) => o.state.tier)).toEqual([1, 2, 2, 2]);
   });
 
-  it('ignores hinted answers, repeats and easier questions for promotion', () => {
+  it('counts answers given with help half toward promotion', () => {
+    const helped = correct(2, { hintsUsed: 1 });
+    const outcomes = replay(
+      [helped, helped, helped, helped],
+      DEFAULT_SCORING_CONFIG,
+      at(5, { tier: 2 }),
+    );
+    expect(outcomes.map((o) => o.state.tier)).toEqual([2, 2, 2, 3]);
+  });
+
+  it('moves up when the score reaches the cap of the tier, and not back down to it', () => {
+    const up = applyAttempt(at(28), correct(1, { hintsUsed: 2 }));
+    expect(up.state).toMatchObject({ score: 30, tier: 2 });
+    const missed = replay(
+      [incorrect(2), incorrect(2)],
+      DEFAULT_SCORING_CONFIG,
+      at(40, { tier: 2 }),
+    );
+    expect(missed.at(-1)?.state.tier).toBe(2);
+  });
+
+  it('ignores repeats and easier questions for promotion', () => {
     const start = at(20, { tier: 2 });
-    for (const attempt of [
-      correct(2, { hintsUsed: 1 }),
-      correct(2, { repeat: true }),
-      correct(1),
-    ]) {
+    for (const attempt of [correct(2, { repeat: true }), correct(1)]) {
       const outcomes = replay([attempt, attempt], DEFAULT_SCORING_CONFIG, start);
       expect(outcomes.at(-1)?.state.tier, JSON.stringify(attempt)).toBe(2);
     }
@@ -165,6 +182,36 @@ describe('mastery score', () => {
     expect(applyAttempt(at(60), correct(1)).state.score).toBe(60);
   });
 
+  it('always rewards the first correct answer to a question, at half the gain past the cap', () => {
+    const first = (score: number, extra: Partial<Attempt> = {}) =>
+      applyAttempt(at(score), correct(1, { firstCorrect: true, ...extra }));
+    expect(first(34).scoreDelta).toBe(3);
+    expect(first(34).cappedByTier).toBe(true);
+    // Full up to the cap (2), half past it (4 → 2).
+    expect(first(28).scoreDelta).toBe(4);
+    expect(first(34, { hintsUsed: 9 }).scoreDelta).toBeGreaterThan(0);
+    // 99 stays the limit until mastery is demonstrated.
+    expect(first(98).state.score).toBe(99);
+  });
+
+  it('carries a learner who reads the reference and misses some well past the Beginner cap', () => {
+    // 19 answers, 14 correct, all with the reference open; missed questions come back.
+    const missedAt = new Set([2, 5, 8, 11, 14]);
+    let state = initialState();
+    for (let i = 1; i <= 19; i++) {
+      const attempt: Attempt = {
+        result: missedAt.has(i) ? 'incorrect' : 'correct',
+        difficulty: targetDifficulty(state),
+        hintsUsed: 1,
+        firstCorrect: true,
+      };
+      const outcome = applyAttempt(state, attempt);
+      if (attempt.result === 'correct') expect(outcome.scoreDelta).toBeGreaterThan(0);
+      state = outcome.state;
+    }
+    expect(state.score).toBeGreaterThanOrEqual(55);
+  });
+
   it('reduces the gain for hints and repeats', () => {
     const full = applyAttempt(at(0, { tier: 3 }), correct(3)).scoreDelta;
     expect(applyAttempt(at(0, { tier: 3 }), correct(3, { hintsUsed: 1 })).scoreDelta).toBeLessThan(
@@ -181,7 +228,7 @@ describe('mastery score', () => {
     expect(applyAttempt(streak(1), correct(5)).scoreDelta).toBe(10);
     expect(applyAttempt(streak(2), correct(5)).scoreDelta).toBe(11);
     expect(applyAttempt(streak(9), correct(5)).scoreDelta).toBe(13);
-    expect(applyAttempt(streak(9), correct(5, { hintsUsed: 1 })).scoreDelta).toBe(6);
+    expect(applyAttempt(streak(9), correct(5, { hintsUsed: 1 })).scoreDelta).toBe(8);
   });
 
   it('loses a few points for a miss, fewer for a question above the tier or after a streak', () => {
@@ -291,6 +338,13 @@ describe('migration from version 1', () => {
     expect(migrateState({ score: 100, mastered: true }).tier).toBe(5);
   });
 
+  it('frees version 2 learners stuck at a tier whose cap they had reached', () => {
+    const stuck = at(34, { tier: 1, tierCorrect: 1, configVersion: 2 });
+    expect(migrateState(stuck)).toMatchObject({ score: 34, tier: 2, tierCorrect: 0 });
+    const fine = at(34, { tier: 4, configVersion: 2 });
+    expect(migrateState(fine)).toEqual(fine);
+  });
+
   it('applies attempts to old states without losing progress', () => {
     const outcome = applyAttempt(
       {
@@ -305,7 +359,7 @@ describe('migration from version 1', () => {
       correct(3),
     );
     expect(outcome.state.score).toBe(63);
-    expect(outcome.state.configVersion).toBe(2);
+    expect(outcome.state.configVersion).toBe(3);
   });
 });
 
@@ -313,7 +367,7 @@ describe('XP', () => {
   it('is separate from mastery, scales with difficulty, and is reduced by hints and repeats', () => {
     expect(applyAttempt(at(0), correct(1)).xpAwarded).toBe(10);
     expect(applyAttempt(at(0), correct(4)).xpAwarded).toBe(40);
-    expect(applyAttempt(at(0), correct(4, { hintsUsed: 1 })).xpAwarded).toBe(24);
+    expect(applyAttempt(at(0), correct(4, { hintsUsed: 1 })).xpAwarded).toBe(32);
     expect(applyAttempt(at(0), correct(4, { repeat: true })).xpAwarded).toBe(20);
     expect(applyAttempt(at(0), incorrect(4)).xpAwarded).toBe(4);
     // Still earned when the tier cap stops the score.
@@ -349,6 +403,7 @@ describe('invariants over random sessions (seeded, so failures are reproducible)
           difficulty: 1 + Math.floor(random() * 5),
           hintsUsed: Math.floor(random() * 3),
           repeat: random() < 0.2,
+          firstCorrect: random() < 0.5,
         };
         const outcome = applyAttempt(state, attempt);
         const { state: next, scoreDelta, xpAwarded } = outcome;
@@ -373,6 +428,7 @@ describe('invariants over random sessions (seeded, so failures are reproducible)
           next.mastered ||
             attempt.result !== 'correct' ||
             scoreDelta === 0 ||
+            attempt.firstCorrect === true ||
             next.score <=
               Math.max(state.score, DEFAULT_SCORING_CONFIG.tiers[attempt.difficulty - 1]!.scoreCap),
           `${where}: passed the tier cap`,

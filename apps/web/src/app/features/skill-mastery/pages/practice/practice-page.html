@@ -147,16 +147,18 @@
       <p>
         <strong>This question</strong> is the difficulty the question was written at; it never
         changes. <strong>Your level</strong> is the tier of the questions you get: Beginner,
-        Elementary, Intermediate, Advanced, Expert. Two first-time correct answers in a row without
-        hints move you up a tier; two misses in a row move you down, one tier at a time. After an
+        Elementary, Intermediate, Advanced, Expert. Two first-time correct answers in a row move you
+        up a tier (an answer with a hint or the reference counts half), and so does reaching the
+        tier's mastery limit; two misses in a row can move you down, one tier at a time. After an
         answer it shows the level of your <strong>next</strong> questions, so it can differ from the
         question on screen.
       </p>
       <p>
-        <strong>Mastery</strong> (0–100) is how much you have shown you know. Each tier can only
-        take your mastery so far (Beginner up to 30, Elementary 50, Intermediate 70, Advanced 90),
-        and 100 needs three first-time correct answers in a row at Advanced or Expert. Hints and
-        repeated questions earn less, and so does opening the reference.
+        <strong>Mastery</strong> (0–100) is how much you have shown you know. Each tier earns full
+        points up to a limit (Beginner 30, Elementary 50, Intermediate 70, Advanced 90) and about
+        half past it. A question you missed earns points when you get it right later. Reaching 100
+        needs three first-time correct answers in a row at Advanced or Expert. Hints and repeated
+        questions earn less, and so does opening the reference.
       </p>
     </div>
   }
@@ -438,10 +440,19 @@
       <p class="text-secondary small">
         You had answered this question before, and the skill still has new ones: reduced credit.
       </p>
+    } @else if (f.result === 'correct' && f.scoreAfter === 99) {
+      <p class="text-secondary small">
+        Reaching 100 needs three first-time correct answers in a row at Advanced or Expert, without
+        hints or the reference.
+      </p>
     } @else if (f.cappedByTier && f.result === 'correct') {
       <p class="text-secondary small">
-        {{ difficultyName(served()?.question?.difficulty ?? 1) }} questions can't raise your mastery
-        further. Harder questions will.
+        {{ difficultyName(served()?.question?.difficulty ?? 1) }} questions
+        {{
+          f.scoreAfter > f.scoreBefore
+            ? 'earn fewer points at your mastery. Harder questions earn more.'
+            : "you have already answered can't raise your mastery further. Harder questions will."
+        }}
       </p>
     }
   </div>

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -29,6 +30,7 @@ import {
   type StudyPlanInput,
   viewStoredSchedule,
 } from '@pracstack/content-model';
+import { StudyPlanReturn } from '../../../../core/layout/study-plan-return';
 import { NotFound } from '../../../../core/not-found/not-found';
 import { asyncResource, type AsyncState, errorMessage } from '../../../../shared/async/async-state';
 import { Alert } from '../../../../shared/ui/alert/alert';
@@ -285,6 +287,7 @@ export class SavedPlanPage {
   private readonly submissions = inject(ChallengeSubmissions);
   private readonly scenarioProgress = scenarioProgressSignal();
   private readonly router = inject(Router);
+  private readonly planReturn = inject(StudyPlanReturn);
 
   protected readonly today = localToday();
   protected readonly busy = signal(false);
@@ -313,6 +316,14 @@ export class SavedPlanPage {
     const s = this.state();
     return s.status === 'ready' ? s.value.data.index : undefined;
   });
+
+  constructor() {
+    // Activities opened from here get a link back to this plan in the header.
+    effect(() => {
+      const p = this.plan();
+      if (p) this.planReturn.remember({ id: p.id, title: p.title });
+    });
+  }
 
   /** Edits in progress; reset whenever the saved plan changes. */
   protected readonly settings = linkedSignal<InterviewSettings>(
