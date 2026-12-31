@@ -85,3 +85,50 @@ describe('leak check', { timeout: 300_000 }, () => {
     expect(findLeaks(sensitive, bundle)).toHaveLength(1);
   });
 });
+
+describe('findLeaks', () => {
+  const leaksIn = (text: string, ...values: string[]) =>
+    findLeaks(values, new Map([['a.js', text]])).map((l) => l.value);
+
+  it('finds values that contain quotes, raw or JSON-escaped', () => {
+    const value = 'print("hello")\nprint(\'bye\')';
+    expect(leaksIn(JSON.stringify([value]), value)).toEqual([value]);
+    expect(leaksIn(`\`${value}\``, value)).toEqual([value]);
+  });
+
+  it('finds every value when some start the same or are nested', () => {
+    const values = [
+      'a shared beginning',
+      'a shared beginning, then more',
+      "say 'a nested value' now",
+    ];
+    const text = JSON.stringify([...values].reverse());
+    expect(leaksIn(text, ...values, 'a nested value')).toEqual([...values, 'a nested value']);
+  });
+
+  it('needs the same quote on both sides', () => {
+    expect(leaksIn(`"some private text'`, 'some private text')).toEqual([]);
+    expect(leaksIn('"some private text', 'some private text')).toEqual([]);
+  });
+
+  it('agrees with a plain search for each quoted value', () => {
+    // Every value and text over a tiny alphabet of quotes and escapes, pseudo-randomly.
+    let seed = 1;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const word = (length: number) =>
+      Array.from({ length }, () => 'ab"\'`\\\n'.charAt(random(7))).join('');
+    let hits = 0;
+    for (let i = 0; i < 2000; i++) {
+      const values = [...new Set(Array.from({ length: 8 }, () => word(1 + random(4))))];
+      const text = word(40);
+      const expected = values.filter((v) =>
+        [v, JSON.stringify(v).slice(1, -1)].some((form) =>
+          ['"', "'", '`'].some((q) => text.includes(q + form + q)),
+        ),
+      );
+      hits += expected.length;
+      expect(leaksIn(text, ...values)).toEqual(expected);
+    }
+    expect(hits).toBeGreaterThan(1000);
+  });
+});

@@ -230,40 +230,53 @@ export function sensitiveStrings(privateFiles: FileSet, publicFiles: FileSet): s
   return [...sensitive];
 }
 
-/** `bundle` maps bundle file paths to their text content. */
+/**
+ * `bundle` maps bundle file paths to their text content.
+ *
+ * Content can only reach a bundle as a complete string value (JSON or a JS
+ * string literal), so a leak is a value wrapped in matching quotes, raw or
+ * JSON-escaped. Matching bare substrings would flag ordinary phrases that
+ * happen to appear inside third-party code (e.g. compiler error messages).
+ *
+ * Each file is read once: at every quote, the characters after it select the
+ * few values that could start there. Searching every file for every value
+ * took over 10 minutes (117,000 values, 40 MB of files).
+ */
 export function findLeaks(
   sensitive: readonly string[],
   bundle: ReadonlyMap<string, string>,
 ): Leak[] {
+  const forms = sensitive.flatMap((value, index) =>
+    [...new Set([value, JSON.stringify(value).slice(1, -1)])].map((form) => ({ form, index })),
+  );
+  // No longer than the shortest form, so that every form has a full key.
+  const keyLength = forms.reduce((n, { form }) => Math.min(n, form.length), 24);
+  const byKey = new Map<string, { form: string; index: number }[]>();
+  for (const entry of forms) {
+    const key = entry.form.slice(0, keyLength);
+    const entries = byKey.get(key);
+    if (entries) entries.push(entry);
+    else byKey.set(key, [entry]);
+  }
+
   const leaks: Leak[] = [];
   for (const [file, text] of bundle) {
     if (/\.(grading|questions)\.json$/.test(file)) {
       leaks.push({ file, value: '(private file copied into the bundle)' });
       continue;
     }
-    for (const value of sensitive) {
-      if (containsStringLiteral(text, value)) leaks.push({ file, value });
+    const found = new Set<number>();
+    for (const { index: at, 0: quote } of text.matchAll(/["'`]/g)) {
+      const start = at + 1;
+      for (const { form, index } of byKey.get(text.slice(start, start + keyLength)) ?? []) {
+        if (text[start + form.length] === quote && text.startsWith(form, start)) found.add(index);
+      }
+    }
+    for (const index of [...found].sort((x, y) => x - y)) {
+      leaks.push({ file, value: sensitive[index]! });
     }
   }
   return leaks;
-}
-
-/**
- * Content can only reach a bundle as a complete string value (JSON or a JS
- * string literal), so look for the value wrapped in matching quotes, raw or
- * JSON-escaped. Matching bare substrings would flag ordinary phrases that
- * happen to appear inside third-party code (e.g. compiler error messages).
- */
-function containsStringLiteral(text: string, value: string): boolean {
-  const forms = new Set([value, JSON.stringify(value).slice(1, -1)]);
-  for (const form of forms) {
-    // One plain search first: almost every value is absent, and then no quoted form can match.
-    if (!text.includes(form)) continue;
-    for (const quote of ['"', "'", '`']) {
-      if (text.includes(quote + form + quote)) return true;
-    }
-  }
-  return false;
 }
 
 function collectStrings(value: unknown, add: (s: string) => void): void {
