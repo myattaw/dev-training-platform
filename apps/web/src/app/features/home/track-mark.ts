@@ -19,6 +19,9 @@ const MONOGRAMS: Readonly<Record<string, string>> = {
   'system-design': 'SD',
   'power-platform': 'PP',
   linux: 'LX',
+  docker: 'DO',
+  kubernetes: 'K8S',
+  terraform: 'TF',
   python: 'PY',
   django: 'DJ',
   java: 'JA',
@@ -27,12 +30,25 @@ const MONOGRAMS: Readonly<Record<string, string>> = {
   challenges: '</>',
 };
 
+/** Tracks that share the logo and color of another track on the same platform. */
+const SAME_MARK_AS: Readonly<Record<string, string>> = {
+  'aws-foundations': 'aws',
+  'aws-architecture': 'aws',
+  'aws-operations': 'aws',
+  'azure-fundamentals': 'azure',
+};
+
+function markId(trackId: string): string {
+  return SAME_MARK_AS[trackId] ?? trackId;
+}
+
 /** Accent colors exist for these ids (styles/tokens.css → --color-track-*). */
 const ACCENTED = new Set(Object.keys(MONOGRAMS));
 
 /** Accent color for a track, for use as a CSS value. */
 export function trackAccent(id: string): string {
-  return ACCENTED.has(id) ? `var(--color-track-${id})` : 'var(--color-primary)';
+  const mark = markId(id);
+  return ACCENTED.has(mark) ? `var(--color-track-${mark})` : 'var(--color-primary)';
 }
 
 /**
@@ -101,9 +117,10 @@ export function trackAccent(id: string): string {
 export class TrackMark {
   readonly trackId = input.required<string>();
   readonly large = input(false);
-  protected readonly logo = computed(() => TECH_LOGOS[this.trackId()]);
+  private readonly mark = computed(() => markId(this.trackId()));
+  protected readonly logo = computed(() => TECH_LOGOS[this.mark()]);
   protected readonly label = computed(
-    () => MONOGRAMS[this.trackId()] ?? this.trackId().slice(0, 2).toUpperCase(),
+    () => MONOGRAMS[this.mark()] ?? this.mark().slice(0, 2).toUpperCase(),
   );
   protected readonly accent = computed(() => trackAccent(this.trackId()));
 }
